@@ -66,6 +66,8 @@ export async function fetchJuris(
     court,
     topicFilter: options.topicFilter,
     stance: options.stance,
+    client_sphere: options.client_sphere,
+    client_regime: options.client_regime,
   });
 
   const l1a = prelimSlice.layers.layer_1A_metadata;
@@ -85,6 +87,8 @@ export async function fetchJuris(
     topicFilter: options.topicFilter,
     stance: options.stance,
     fullRelLink,
+    client_sphere: options.client_sphere,
+    client_regime: options.client_regime,
   });
 
   // 4. Determinação de Destinos em Disco (Estágio 2 e Estágio 3 integralmente em state/)

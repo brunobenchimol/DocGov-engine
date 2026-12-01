@@ -147,6 +147,12 @@ export function generateSlicedDossierMarkdown(
 
   md += `## 6. Quórum & Fecho\n`;
   md += `- **Quórum:** ${layers.layer_6A_closing_quorum.quorum} (${layers.layer_6A_closing_quorum.votos})\n`;
+  if (layers.layer_6A_closing_quorum.eficacia_relacional) {
+    md += `- **Eficácia Relacional (AGU):** \`${layers.layer_6A_closing_quorum.eficacia_relacional}\` (Esfera: \`${layers.layer_6A_closing_quorum.client_sphere || "NAO_INFORMADA"}\` | Regime: \`${layers.layer_6A_closing_quorum.client_regime || "NAO_INFORMADO"}\`)\n`;
+    if (layers.layer_6A_closing_quorum.justificativa_relacional) {
+      md += `- **Fundamento Relacional:** ${layers.layer_6A_closing_quorum.justificativa_relacional}\n`;
+    }
+  }
   md += `- **Data:** ${layers.layer_6A_closing_quorum.data || l1a.dataSessao || "N/A"}\n`;
 
   if (fullRelLink) {
@@ -192,6 +198,9 @@ export function generateFullAnatomicalMarkdown(
 
   md += `## 6. Fecho e Quórum\n`;
   md += `- **Quórum:** ${layers.layer_6A_closing_quorum.quorum}\n`;
+  if (layers.layer_6A_closing_quorum.eficacia_relacional) {
+    md += `- **Eficácia Relacional (AGU):** \`${layers.layer_6A_closing_quorum.eficacia_relacional}\` (${layers.layer_6A_closing_quorum.justificativa_relacional || ""})\n`;
+  }
   md += `- **Data da Sessão:** ${l1a.dataSessao || "N/A"}\n`;
 
   return md.trim() + "\n";

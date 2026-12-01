@@ -172,4 +172,57 @@ Ministra Relatora
     expect(tcuNoQuorum.dossieMarkdown).not.toContain("undefined");
     expect(tcuNoQuorum.fullMarkdown).not.toContain("undefined");
   });
+
+  it("v1.7.8 AGU relacional: layer_6A e Markdown refletem eficácia nativa vs downgrade (ESTATAL_13303 / Art. 132 CF/88 / fail-safe) e vigência", () => {
+    const art40Raw = {
+      id: "PARECER-ART40-JM-12",
+      tribunal: "AGU",
+      numero: "JM-12",
+      ano: 2026,
+      ementa: "Parecer aprovado nos termos do Art. 40 da LC 73/1993.",
+      revogado: "0",
+    };
+
+    const fedPublico = sliceAcordaoAnatomically(art40Raw, {
+      court: "AGU",
+      client_sphere: "FEDERAL",
+      client_regime: "DIREITO_PUBLICO",
+    });
+    expect(fedPublico.layers.layer_6A_closing_quorum.eficacia_relacional).toBe("vinculante_adm_federal");
+    expect(fedPublico.layers.layer_6A_closing_quorum.quorum).toContain("Art. 40");
+    expect(fedPublico.layers.layer_6A_closing_quorum.votos).toContain("Status: VIGENTE");
+    expect(fedPublico.dossieMarkdown).toContain("Eficácia Relacional (AGU)");
+    expect(fedPublico.dossieMarkdown).toContain("vinculante_adm_federal");
+    expect(fedPublico.fullMarkdown).toContain("vinculante_adm_federal");
+
+    const estatal = sliceAcordaoAnatomically(art40Raw, {
+      court: "AGU",
+      client_sphere: "FEDERAL",
+      client_regime: "ESTATAL_13303",
+    });
+    expect(estatal.layers.layer_6A_closing_quorum.eficacia_relacional).toBe("referencial_doutrinario");
+    expect(estatal.layers.layer_6A_closing_quorum.quorum).toContain("Lei nº 13.303/2016");
+    expect(estatal.layers.layer_6A_closing_quorum.quorum).toContain("Art. 173 da CF/88");
+
+    const estadual = sliceAcordaoAnatomically(art40Raw, {
+      court: "AGU",
+      client_sphere: "ESTADUAL",
+      client_regime: "DIREITO_PUBLICO",
+    });
+    expect(estadual.layers.layer_6A_closing_quorum.eficacia_relacional).toBe("referencial_doutrinario");
+    expect(estadual.layers.layer_6A_closing_quorum.quorum).toContain("Pacto Federativo");
+    expect(estadual.layers.layer_6A_closing_quorum.quorum).toContain("Art. 132 da CF/88");
+
+    const revokedSumulaTcu = sliceAcordaoAnatomically(
+      {
+        tribunal: "TCU",
+        numero: "101",
+        VIGENTE: "false",
+        CABECALHO: "Súmula revogada teste.",
+      },
+      { court: "TCU" }
+    );
+    expect(revokedSumulaTcu.layers.layer_2A_indexing_tags).toContain("VIGÊNCIA: REVOGADA/NÃO VIGENTE");
+    expect(revokedSumulaTcu.layers.layer_6A_closing_quorum.votos).toContain("NÃO VIGENTE/REVOGADA");
+  });
 });

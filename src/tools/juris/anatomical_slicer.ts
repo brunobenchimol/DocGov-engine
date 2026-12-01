@@ -5,6 +5,8 @@
 
 import type {
   AnatomicalLayers,
+  ClientRegime,
+  ClientSphere,
   SlicedDossierResult,
   TopicSectionSlice,
   JurisStance,
@@ -12,6 +14,10 @@ import type {
 } from "./types.ts";
 import { hasProcurementContext, isStateItEntity } from "./statutory_bridge.ts";
 import { classifyDecisionOutcome } from "./relevance_scorer.ts";
+import {
+  detectAguSpeciesFromHit,
+  evaluateAguRelationalEfficacy,
+} from "./agu_relational_evaluator.ts";
 import {
   generateFullAnatomicalMarkdown,
   generateSlicedDossierMarkdown,
@@ -105,6 +111,8 @@ export function sliceAcordaoAnatomically(
     topicFilter?: string;
     stance?: JurisStance;
     fullRelLink?: string;
+    client_sphere?: ClientSphere;
+    client_regime?: ClientRegime;
   } = {}
 ): SlicedDossierResult {
   const court = options.court || rawInput.tribunal || rawInput.court || "TCU";
@@ -278,27 +286,85 @@ export function sliceAcordaoAnatomically(
   }
   const outcomeSummary = classifyDecisionOutcome(acordaoRaw, enunciadoTese, court);
 
-  // 6A. Quórum de Fecho
+  // 6A. Quórum de Fecho & Eficácia Relacional (AGU) + Vigência
   const isAgu = court === "AGU" || /AGU/i.test(court);
   const isUnanime = /\b(unânime|unanimidade)\b/i.test(acordaoRaw);
   const aguFailSafeNote =
     "Eficácia condicionada à esfera federal e ao regime de direito público (não presumida)";
-  const quorum = isAgu
-    ? aguFailSafeNote
-    : obj.QUORUM
-    ? cleanHtmlAndNormalize(obj.QUORUM)
-    : isUnanime
-    ? "Unânime"
-    : "NAO_INFORMADO";
-  const closingQuorum = {
-    quorum,
-    votos: isAgu
-      ? aguFailSafeNote
+
+  const rawRevogado = obj.revogado;
+  const rawVigente = obj.VIGENTE ?? obj.vigente;
+  const isRevokedFlag =
+    rawRevogado === true ||
+    rawRevogado === "1" ||
+    rawVigente === false ||
+    String(rawVigente).toLowerCase() === "false";
+  const hasVigenciaMeta = rawRevogado !== undefined || rawVigente !== undefined;
+  if (hasVigenciaMeta) {
+    const vigenciaTag = isRevokedFlag ? "VIGÊNCIA: REVOGADA/NÃO VIGENTE" : "VIGÊNCIA: VIGENTE";
+    if (!indexingTags.some((t) => t.toUpperCase().includes("VIGÊNCIA:"))) {
+      indexingTags.push(vigenciaTag);
+    }
+  }
+
+  let closingQuorum: AnatomicalLayers["layer_6A_closing_quorum"];
+  if (isAgu) {
+    const species = detectAguSpeciesFromHit({
+      id: obj.id ? String(obj.id) : undefined,
+      numero: String(numero),
+      colegiado,
+      indexacao: indexingTags.join("; "),
+      rawPayload: obj,
+    });
+    const rel = evaluateAguRelationalEfficacy(
+      species,
+      options.client_sphere,
+      options.client_regime
+    );
+    const isOmittedProfile =
+      rel.client_sphere === "NAO_INFORMADA" || rel.client_regime === "NAO_INFORMADO";
+    const quorumText = isOmittedProfile ? aguFailSafeNote : rel.justificativa;
+    const votosBase = isOmittedProfile
+      ? rel.justificativa
+      : rel.is_binding
+      ? `Eficácia vinculante ativa (${rel.eficacia_label})`
+      : rel.downgraded
+      ? `Downgrade automático para ${rel.eficacia_label}`
+      : `Orientação consultiva (${rel.eficacia_label})`;
+    const vigenciaSuffix = hasVigenciaMeta
+      ? isRevokedFlag
+        ? " | Status: REVOGADO/NÃO VIGENTE"
+        : " | Status: VIGENTE"
+      : "";
+    closingQuorum = {
+      quorum: quorumText,
+      votos: `${votosBase}${vigenciaSuffix}`,
+      data: dataSessao || (ano !== undefined ? String(ano) : undefined),
+      client_sphere: rel.client_sphere,
+      client_regime: rel.client_regime,
+      eficacia_relacional: rel.eficacia_label,
+      justificativa_relacional: rel.justificativa,
+    };
+  } else {
+    const quorum = obj.QUORUM
+      ? cleanHtmlAndNormalize(obj.QUORUM)
       : isUnanime
+      ? "Unânime"
+      : "NAO_INFORMADO";
+    const baseVotos = isUnanime
       ? "Votação unânime dos membros do colegiado"
-      : "NAO_INFORMADO",
-    data: dataSessao || (ano !== undefined ? String(ano) : undefined),
-  };
+      : "NAO_INFORMADO";
+    const vigenciaSuffix = hasVigenciaMeta
+      ? isRevokedFlag
+        ? " | Vigência: NÃO VIGENTE/REVOGADA"
+        : " | Vigência: VIGENTE"
+      : "";
+    closingQuorum = {
+      quorum,
+      votos: hasVigenciaMeta ? `${baseVotos}${vigenciaSuffix}` : baseVotos,
+      data: dataSessao || (ano !== undefined ? String(ano) : undefined),
+    };
+  }
 
   const layers: AnatomicalLayers = {
     layer_1A_metadata: {
