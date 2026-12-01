@@ -16,6 +16,11 @@ import {
 import { expandQueryWithStatutoryBridge } from "./statutory_bridge.ts";
 import { scoreJurisItem } from "./relevance_scorer.ts";
 import {
+  compactBridgeLabel,
+  compactPayloadOverheadStage,
+  jsonUtf8Bytes,
+} from "./precedent_triage_core.ts";
+import {
   compactTstTriageToBudget,
   mergeTstTriageResults,
   type TstTriageResult,
@@ -23,6 +28,8 @@ import {
 import {
   compactAguTriageToBudget,
   mergeAguTriageResults,
+  normalizeClientRegime,
+  normalizeClientSphere,
   type AguTriageResult,
 } from "./agu_precedent_triage.ts";
 import {
@@ -70,6 +77,12 @@ export async function searchJuris(
   const stance = options.stance || "NEUTRAL";
   const regime = options.regime || "AUTO";
   const limit = options.limit || 10;
+  const resolvedClientSphere = options.client_sphere
+    ? normalizeClientSphere(options.client_sphere)
+    : undefined;
+  const resolvedClientRegime = options.client_regime
+    ? normalizeClientRegime(options.client_regime)
+    : undefined;
 
   // 1. Roteamento Jurisdicional e Graceful Fallback
   const { selectedProviders, routingInfo } = (registry || defaultJurisdictionRegistry).resolveRouting(
@@ -119,8 +132,8 @@ export async function searchJuris(
             ...((isTst || isAgu || isTcu) && options.triage_mode
               ? { triage_mode: options.triage_mode }
               : {}),
-            ...(isAgu && options.client_sphere ? { client_sphere: options.client_sphere } : {}),
-            ...(isAgu && options.client_regime ? { client_regime: options.client_regime } : {}),
+            ...(isAgu && resolvedClientSphere ? { client_sphere: resolvedClientSphere } : {}),
+            ...(isAgu && resolvedClientRegime ? { client_regime: resolvedClientRegime } : {}),
           });
           for (const h of res.hits) {
             rawHits.push({ raw: h, matchedQuery: q });
@@ -301,8 +314,8 @@ export async function searchJuris(
       queries_executed: rawQueries,
       stance,
       regime,
-      ...(options.client_sphere ? { client_sphere: options.client_sphere } : {}),
-      ...(options.client_regime ? { client_regime: options.client_regime } : {}),
+      ...(resolvedClientSphere ? { client_sphere: resolvedClientSphere } : {}),
+      ...(resolvedClientRegime ? { client_regime: resolvedClientRegime } : {}),
       total_hits: currentHits.length,
       statutory_bridge_applied: appliedBridges,
       normative_bridge: appliedBridges,
@@ -325,14 +338,18 @@ export async function searchJuris(
 }
 
 /**
- * Formata o retorno sintético MCP estritamente abaixo de 900 bytes (Lei 2).
+ * Formata o retorno sintético MCP.
+ * Quando `options.compact !== false` (chamada legada direta), aplica teto < 900 bytes (Lei 2).
+ * Em chamadas bimodais (`compact: false`), devolve payload integral para decisão INLINE/POINTER.
  */
 export function formatSearchJurisSyntheticResult(
   fileResult: SearchJurisFileResult,
   mdPath: string,
   baseDir: string = process.cwd(),
-  currentHits?: JurisSearchResultItem[]
+  currentHits?: JurisSearchResultItem[],
+  options: { compact?: boolean } = {}
 ): SearchJurisSyntheticResult {
+  const compact = options.compact !== false;
   const relMd = formatCompactMcpPath(mdPath, baseDir);
   const roundSource = currentHits ?? fileResult.results;
 
@@ -341,11 +358,16 @@ export function formatSearchJurisSyntheticResult(
     court: h.court,
     score: h.relevance_score,
     relevance_score: h.relevance_score,
+    stance_alignment: h.stance_alignment || "NEUTRAL",
     outcome: h.outcome || "DECISAO",
     tese_short: (h.tese_short || h.tese || "").slice(0, 110),
   }));
 
   const liveDegraded = buildLiveDegradedNotices(fileResult.court_diagnostics);
+  const resolvedClientSphere =
+    fileResult.client_sphere ?? fileResult.agu_triage?.client_sphere;
+  const resolvedClientRegime =
+    fileResult.client_regime ?? fileResult.agu_triage?.client_regime;
 
   const payload: SearchJurisSyntheticResult = {
     status: "success",
@@ -353,10 +375,14 @@ export function formatSearchJurisSyntheticResult(
     queries_executed: fileResult.queries_executed.length,
     stance: fileResult.stance,
     regime: fileResult.regime,
+    ...(resolvedClientSphere ? { client_sphere: resolvedClientSphere } : {}),
+    ...(resolvedClientRegime ? { client_regime: resolvedClientRegime } : {}),
     total_hits: fileResult.total_hits,
     total_accumulated: fileResult.total_accumulated ?? fileResult.results.length,
-    statutory_bridge_applied: fileResult.statutory_bridge_applied.slice(0, 2),
-    jurisdiction_routing: fileResult.jurisdiction_routing,
+    statutory_bridge_applied: compact
+      ? fileResult.statutory_bridge_applied.slice(0, 2)
+      : [...fileResult.statutory_bridge_applied],
+    jurisdiction_routing: structuredClone(fileResult.jurisdiction_routing),
     ...(liveDegraded.length > 0 ? { live_degraded: liveDegraded } : {}),
     top_hits: topHits,
     ...(fileResult.tst_triage ? { tst_triage: structuredClone(fileResult.tst_triage) } : {}),
@@ -366,67 +392,40 @@ export function formatSearchJurisSyntheticResult(
     next_step_hint: `Consulte ${relMd} e execute 'fetch_juris' nos leading cases escolhidos.`,
   };
 
+  if (!compact) {
+    return payload;
+  }
+
   if (payload.tst_triage || payload.agu_triage || payload.tcu_triage) {
     if (payload.tst_triage) compactTstTriageToBudget(payload, relMd, 880);
     if (payload.agu_triage) compactAguTriageToBudget(payload, relMd, 880);
     if (payload.tcu_triage) compactTcuTriageToBudget(payload, relMd, 880);
-    if (Buffer.byteLength(JSON.stringify(payload), "utf-8") > 880) {
+    if (jsonUtf8Bytes(payload) > 880) {
       if (payload.tcu_triage && payload.agu_triage) delete payload.tcu_triage;
-      if (Buffer.byteLength(JSON.stringify(payload), "utf-8") > 880 && payload.agu_triage) {
-        delete payload.agu_triage;
-      }
-      if (Buffer.byteLength(JSON.stringify(payload), "utf-8") > 880 && payload.tcu_triage) {
-        delete payload.tcu_triage;
-      }
-      if (Buffer.byteLength(JSON.stringify(payload), "utf-8") > 880 && payload.tst_triage) {
-        delete payload.tst_triage;
-      }
+      if (jsonUtf8Bytes(payload) > 880 && payload.tcu_triage) delete payload.tcu_triage;
+      if (jsonUtf8Bytes(payload) > 880 && payload.agu_triage) delete payload.agu_triage;
+      if (jsonUtf8Bytes(payload) > 880 && payload.tst_triage) delete payload.tst_triage;
     }
     return payload;
   }
 
-  // Poda Progressiva Rigorosa garantindo < 900 bytes (Lei 2)
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
-    payload.top_hits = payload.top_hits.slice(0, 1);
-    if (payload.top_hits[0]) {
-      payload.top_hits[0].tese_short = payload.top_hits[0].tese_short.slice(0, 70);
-    }
-    payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
+  // Poda Progressiva Rigorosa garantindo < 900 bytes em chamadas legadas diretas (Lei 2)
+  const courtTag = payload.jurisdiction_routing.executed_courts[0] || "JURIS";
+  if (jsonUtf8Bytes(payload) >= 880) {
+    compactPayloadOverheadStage(payload, relMd, courtTag, 1);
   }
-
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
-    if (payload.jurisdiction_routing.fallback_notice) {
-      payload.jurisdiction_routing.fallback_notice = `UF '${payload.jurisdiction_routing.unimplemented_uf_requested}' não implementada; fallback federal executado.`;
-    }
-    if (payload.top_hits[0]) {
-      payload.top_hits[0].tese_short = payload.top_hits[0].tese_short.slice(0, 45);
-    }
-    payload.next_step_hint = `Consulte ${relMd}`;
+  if (jsonUtf8Bytes(payload) >= 880) {
+    compactPayloadOverheadStage(payload, relMd, courtTag, 2);
   }
-
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880 && payload.live_degraded) {
-    const courts = payload.live_degraded.map((s) => s.split("(")[0]).join(",");
-    payload.live_degraded = [`${courts}(ttl_cache;force_live=true)`];
-    if (payload.top_hits[0]) {
-      payload.top_hits[0].tese_short = payload.top_hits[0].tese_short.slice(0, 30);
-    }
+  if (jsonUtf8Bytes(payload) >= 880) {
+    compactPayloadOverheadStage(payload, relMd, courtTag, 3);
   }
-
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
-    payload.statutory_bridge_applied = payload.statutory_bridge_applied.map((s) =>
-      s.split(":")[0].slice(0, 8)
-    );
-    if (payload.jurisdiction_routing.fallback_notice) {
-      payload.jurisdiction_routing.fallback_notice = `UF '${payload.jurisdiction_routing.unimplemented_uf_requested}' -> fallback federal.`;
-    }
-    if (payload.top_hits[0]) {
-      payload.top_hits[0].tese_short = payload.top_hits[0].tese_short.slice(0, 18);
-    }
+  if (jsonUtf8Bytes(payload) >= 880 && payload.statutory_bridge_applied.length > 0) {
+    payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 12)];
   }
-
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
+  if (jsonUtf8Bytes(payload) >= 880) {
     payload.top_hits = [];
-    payload.statutory_bridge_applied = [];
+    if (jsonUtf8Bytes(payload) >= 880) payload.statutory_bridge_applied = [];
   }
 
   return payload;

@@ -3,7 +3,8 @@
 // docgov-engine — src/tools/juris/precedent_triage_core.ts
 // ============================================================================
 
-import type { RawJurisSearchResult } from "./types.ts";
+import { basename } from "node:path";
+import type { RawJurisSearchResult, SearchJurisSyntheticResult } from "./types.ts";
 
 export interface TriageBucketItem {
   id: string;
@@ -239,4 +240,103 @@ export function limitBucketsByPriorityGeneric<K extends string>(
     remaining -= take;
   }
   return out;
+}
+
+export function jsonUtf8Bytes(value: unknown): number {
+  return Buffer.byteLength(JSON.stringify(value), "utf-8");
+}
+
+export function compactBridgeLabel(label: string, maxLen: number): string {
+  const clean = String(label || "").trim();
+  if (clean.length <= maxLen) return clean;
+  const colonIdx = clean.indexOf(":");
+  if (colonIdx > 0 && colonIdx <= maxLen) {
+    return clean.slice(0, colonIdx).trim();
+  }
+  return maxLen <= 3 ? clean.slice(0, maxLen) : `${clean.slice(0, maxLen - 3)}...`;
+}
+
+export function slimTopHitsInPlace(
+  payload: SearchJurisSyntheticResult,
+  maxItems: number,
+  maxTeseLen: number
+): void {
+  if (!Array.isArray(payload.top_hits) || payload.top_hits.length === 0) return;
+  payload.top_hits = payload.top_hits.slice(0, maxItems).map((hit) => {
+    const slim: SearchJurisSyntheticResult["top_hits"][number] = {
+      id: hit.id,
+      court: hit.court,
+      score: hit.score,
+      relevance_score: hit.relevance_score,
+      ...(hit.stance_alignment ? { stance_alignment: hit.stance_alignment } : {}),
+      outcome: hit.outcome,
+    };
+    if (maxTeseLen > 0 && hit.tese_short) {
+      slim.tese_short = trimTitle(hit.tese_short, maxTeseLen);
+    }
+    return slim;
+  });
+}
+
+export function compactPayloadOverheadStage(
+  payload: SearchJurisSyntheticResult,
+  relMd: string,
+  courtTag: string,
+  level: 1 | 2 | 3
+): void {
+  if (level === 1) {
+    payload.next_step_hint = relMd.length > 44 ? "Ver results_md" : `Consulte ${relMd}`;
+    slimTopHitsInPlace(payload, 2, 36);
+    if (payload.statutory_bridge_applied.length > 2) {
+      payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 2);
+    }
+    return;
+  }
+
+  if (level === 2) {
+    payload.next_step_hint = "Ver results_md";
+    slimTopHitsInPlace(payload, 2, 0);
+    if (payload.statutory_bridge_applied.length > 1) {
+      payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
+    }
+    if (payload.live_degraded?.length) {
+      payload.live_degraded = [`${courtTag}(ttl_cache)`];
+    }
+    if (payload.jurisdiction_routing.fallback_notice) {
+      payload.jurisdiction_routing.fallback_notice = payload.jurisdiction_routing.unimplemented_uf_requested
+        ? `UF '${payload.jurisdiction_routing.unimplemented_uf_requested}' -> fallback.`
+        : "Fallback.";
+    }
+    return;
+  }
+
+  payload.next_step_hint = "Ver results_md";
+  payload.results_md = basename(payload.results_md || relMd);
+  const routingAny = payload.jurisdiction_routing as any;
+  delete routingAny.supported_ufs;
+  if (routingAny.unimplemented_uf_requested == null) {
+    delete routingAny.unimplemented_uf_requested;
+  }
+  if (routingAny.fallback_notice == null) {
+    delete routingAny.fallback_notice;
+  }
+  slimTopHitsInPlace(payload, 1, 0);
+  if (payload.statutory_bridge_applied.length > 0) {
+    payload.statutory_bridge_applied = [
+      compactBridgeLabel(payload.statutory_bridge_applied[0], 28),
+    ];
+  }
+}
+
+export function trimOptionalFieldsBeforeDrop(payload: SearchJurisSyntheticResult): void {
+  payload.next_step_hint = "md";
+  payload.results_md = "md";
+  delete (payload as any).total_accumulated;
+  if (payload.top_hits[0]) {
+    const h = payload.top_hits[0] as any;
+    if (typeof h.outcome === "string" && h.outcome.length > 7) {
+      h.outcome = h.outcome.slice(0, 7);
+    }
+    delete h.score;
+  }
 }

@@ -153,6 +153,8 @@ export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
   queries_executed: number;
   stance: JurisStance;
   regime: JurisLegalRegime;
+  client_sphere?: ClientSphere;
+  client_regime?: ClientRegime;
   total_hits: number;
   total_accumulated?: number;
   statutory_bridge_applied: string[];
@@ -163,8 +165,9 @@ export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
     court: string;
     score: number;
     relevance_score: number;
+    stance_alignment?: JurisStanceAlignment;
     outcome: string;
-    tese_short: string;
+    tese_short?: string;
   }>;
   tst_triage?: TstTriageResult;
   agu_triage?: AguTriageResult;

@@ -23,6 +23,21 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import type { BackgroundCopyInput } from "../types/index.ts";
 
+function getCliFlagValue(args: string[], flag: string): string | undefined {
+  const eqPrefix = `${flag}=`;
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+    if (token.startsWith(eqPrefix)) {
+      const val = token.slice(eqPrefix.length).trim();
+      return val || undefined;
+    }
+    if (token === flag && args[i + 1] && !args[i + 1].startsWith("--")) {
+      return args[i + 1];
+    }
+  }
+  return undefined;
+}
+
 export async function handleMaintenanceCli(args: string[]): Promise<boolean> {
   // Modo --dump-spec
   if (args.includes("--dump-spec")) {
@@ -207,9 +222,6 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     const stanceIdx = args.indexOf("--stance");
     const regimeIdx = args.indexOf("--regime");
     const limitIdx = args.indexOf("--limit");
-    const triageModeIdx = args.indexOf("--triage-mode");
-    const clientSphereIdx = args.indexOf("--client-sphere");
-    const clientRegimeIdx = args.indexOf("--client-regime");
 
     let query: string | undefined;
     if (queryIdx !== -1 && args[queryIdx + 1] && !args[queryIdx + 1].startsWith("--")) {
@@ -246,17 +258,15 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
       : undefined;
     const force_live = args.includes("--force-live");
     const triage_mode =
-      triageModeIdx !== -1 && args[triageModeIdx + 1] && !args[triageModeIdx + 1].startsWith("--")
-        ? (args[triageModeIdx + 1] as any)
-        : undefined;
-    const client_sphere =
-      clientSphereIdx !== -1 && args[clientSphereIdx + 1] && !args[clientSphereIdx + 1].startsWith("--")
-        ? (args[clientSphereIdx + 1].toUpperCase() as any)
-        : undefined;
-    const client_regime =
-      clientRegimeIdx !== -1 && args[clientRegimeIdx + 1] && !args[clientRegimeIdx + 1].startsWith("--")
-        ? (args[clientRegimeIdx + 1].toUpperCase() as any)
-        : undefined;
+      getCliFlagValue(args, "--triage-mode") as any;
+    const rawClientSphere = getCliFlagValue(args, "--client-sphere");
+    const client_sphere = rawClientSphere
+      ? (rawClientSphere.toUpperCase() as any)
+      : undefined;
+    const rawClientRegime = getCliFlagValue(args, "--client-regime");
+    const client_regime = rawClientRegime
+      ? (rawClientRegime.toUpperCase() as any)
+      : undefined;
 
     try {
       const res = await searchJuris({
@@ -295,9 +305,6 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     const caseDirIdx = args.indexOf("--case-dir");
     const shortnameIdx = args.indexOf("--shortname");
     const topicIdx = args.indexOf("--topic");
-    const stanceIdx = args.indexOf("--stance");
-    const clientSphereIdx = args.indexOf("--client-sphere");
-    const clientRegimeIdx = args.indexOf("--client-regime");
 
     let acordaoId: string | undefined;
     if (idIdx !== -1 && args[idIdx + 1] && !args[idIdx + 1].startsWith("--")) {
@@ -320,17 +327,11 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     const topicFilter = topicIdx !== -1 && args[topicIdx + 1] && !args[topicIdx + 1].startsWith("--")
       ? args[topicIdx + 1]
       : undefined;
-    const stance = stanceIdx !== -1 && args[stanceIdx + 1] && !args[stanceIdx + 1].startsWith("--")
-      ? (args[stanceIdx + 1] as any)
-      : undefined;
-    const client_sphere =
-      clientSphereIdx !== -1 && args[clientSphereIdx + 1] && !args[clientSphereIdx + 1].startsWith("--")
-        ? (args[clientSphereIdx + 1].toUpperCase() as any)
-        : undefined;
-    const client_regime =
-      clientRegimeIdx !== -1 && args[clientRegimeIdx + 1] && !args[clientRegimeIdx + 1].startsWith("--")
-        ? (args[clientRegimeIdx + 1].toUpperCase() as any)
-        : undefined;
+    const stance = getCliFlagValue(args, "--stance") as any;
+    const rawFetchSphere = getCliFlagValue(args, "--client-sphere");
+    const client_sphere = rawFetchSphere ? (rawFetchSphere.toUpperCase() as any) : undefined;
+    const rawFetchRegime = getCliFlagValue(args, "--client-regime");
+    const client_regime = rawFetchRegime ? (rawFetchRegime.toUpperCase() as any) : undefined;
     const force_live = args.includes("--force-live");
 
     try {

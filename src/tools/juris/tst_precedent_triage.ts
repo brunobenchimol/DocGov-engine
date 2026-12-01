@@ -8,8 +8,10 @@ import { matchesTstNormativeAlias } from "./providers/tst_catalog.ts";
 import {
   asCleanText,
   buildShortTitle,
+  compactPayloadOverheadStage,
   extractReliableYear,
   filterHitsByPertinence,
+  jsonUtf8Bytes,
   limitBucketsByPriorityGeneric,
   limitBucketsGeneric,
   normalizeText,
@@ -203,50 +205,51 @@ export function compactTstTriageToBudget(
   const fullRawDiff = payload.tst_triage.raw_diff;
   const isCompare = payload.tst_triage.mode === "compare";
   const hasFiltered = payload.tst_triage.counts.filtered_out > 0;
-  const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf-8");
+  const fits = () => jsonUtf8Bytes(payload) <= maxBytes;
+  if (fits()) return;
 
-  payload.top_hits = [];
-  payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
-  payload.tst_triage.buckets = limitBucketsGeneric(BUCKET_ORDER, fullBuckets, { erga_omnes: 2, orientativas: 2, inter_partes: 1, unclassified: 1 }, 36);
+  payload.tst_triage.buckets = limitBucketsGeneric(BUCKET_ORDER, fullBuckets, { erga_omnes: 2, orientativas: 2, inter_partes: 1, unclassified: 1 }, 32);
   if (fullRawDiff) {
-    payload.tst_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: fullRawDiff.raw_top_ids.slice(0, 3), filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, 3) };
+    payload.tst_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: fullRawDiff.raw_top_ids.slice(0, 2), filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, 2) };
   }
-  if (byteSize() <= maxBytes) return;
+  compactPayloadOverheadStage(payload, relMd, "TST", 1);
+  if (fits()) return;
 
-  payload.statutory_bridge_applied = [];
-  if (payload.live_degraded?.length) payload.live_degraded = ["TST(ttl_cache;force_live=true)"];
-  payload.next_step_hint = (isCompare && hasFiltered) || relMd.length > 48 ? "Ver results_md" : `Consulte ${relMd}`;
-  if (byteSize() <= maxBytes) return;
-
+  compactPayloadOverheadStage(payload, relMd, "TST", 2);
   payload.tst_triage.buckets = limitBucketsGeneric(BUCKET_ORDER, fullBuckets, { erga_omnes: 1, orientativas: 1, inter_partes: 1, unclassified: 1 }, 20);
   if (fullRawDiff && payload.tst_triage.raw_diff) {
     payload.tst_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: fullRawDiff.raw_top_ids.slice(0, isCompare && hasFiltered ? 1 : 2), filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, 2) };
   }
-  if (byteSize() <= maxBytes) return;
+  if (fits()) return;
 
+  compactPayloadOverheadStage(payload, relMd, "TST", 3);
   payload.tst_triage.buckets = limitBucketsByPriorityGeneric(BUCKET_ORDER, fullBuckets, 2, 14);
   if (fullRawDiff && payload.tst_triage.raw_diff) {
     payload.tst_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: isCompare && hasFiltered ? [] : fullRawDiff.raw_top_ids.slice(0, 1), filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, hasFiltered ? 2 : 0) };
   }
-  if (byteSize() <= maxBytes) return;
+  if (fits()) return;
 
-  payload.next_step_hint = "Ver results_md";
   if (isCompare && hasFiltered) {
     payload.tst_triage.buckets = emptyBuckets();
     if (fullRawDiff) payload.tst_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: [], filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, 1) };
-    if (byteSize() <= maxBytes) return;
+    if (fits()) return;
   } else {
     payload.tst_triage.buckets = limitBucketsByPriorityGeneric(BUCKET_ORDER, fullBuckets, 1, 12);
-    if (byteSize() <= maxBytes) return;
+    if (fits()) return;
     payload.tst_triage.buckets = emptyBuckets();
-    if (byteSize() <= maxBytes) return;
+    if (fits()) return;
   }
 
   if (fullRawDiff && payload.tst_triage.raw_diff) {
     if (hasFiltered && payload.tst_triage.raw_diff.filtered_out_ids.length > 0) {
       payload.tst_triage.raw_diff.filtered_out_ids = [payload.tst_triage.raw_diff.filtered_out_ids[0].slice(0, 20)];
-      if (byteSize() <= maxBytes) return;
+      if (fits()) return;
     }
     payload.tst_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: [], filtered_out_ids: [] };
+    if (fits()) return;
   }
+
+  payload.top_hits = [];
+  if (fits()) return;
+  payload.statutory_bridge_applied = [];
 }

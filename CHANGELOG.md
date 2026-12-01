@@ -23,6 +23,11 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - **Higiene MCP `tools/list` & Modularidade CLI (`src/mcp/tools_definition.ts`, `src/cli/help.ts`, `src/cli/index.ts`):**
   - Fatoração de `CLIENT_JURISDICTION_PROPERTIES` compartilhada entre `search_juris` (`306` chars) e `fetch_juris` (`295` chars), reduzindo o payload `tools/list` para `24.467` chars (`<= 26.500`), e extração de `printCliHelp()` para `src/cli/help.ts` mantendo todos os arquivos `<= 500` linhas.
 
+### Fixed
+- **Envelope Bimodal `INLINE`/`POINTER` de `search_juris` (`src/tools/juris/search_juris.ts`, `juris_hybrid_envelopes.ts`, `precedent_triage_core.ts`, `agu_precedent_triage.ts`, `tcu_precedent_triage.ts`, `tst_precedent_triage.ts`):**
+  - Remoção da compactação destrutiva `<= 880 B` do caminho `INLINE (<= 8192 B)`, emitindo integralmente `statutory_bridge_applied`, `top_hits` (com `stance_alignment`, `relevance_score` e IDs), `client_sphere`, `client_regime` e triagem nativa (`tst_triage` / `agu_triage` / `tcu_triage`);
+  - Projeção obrigatória de `client_sphere`, `client_regime` e `agu_triage` na raiz do envelope JSON `stdout`/MCP e reordenação progressiva da compactação `POINTER (<= 880 B)` para preservar `statutory_bridge_applied`, `top_hits` resumidos e `agu_triage`/`tcu_triage` sem zeragem prematura no Estágio 0.
+
 ---
 
 ## [1.7.7] - 2026-11-27 — Hotfix OpenXML (Highlight & Comentários) & Poda Calibrada MCP `tools/list`
@@ -209,6 +214,11 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ### Changed
 - **Higiene MCP `tools/list` & Modularidade CLI (`src/mcp/tools_definition.ts`, `src/cli/help.ts`, `src/cli/index.ts`):**
   - Fatoração de `CLIENT_JURISDICTION_PROPERTIES` compartilhada entre `search_juris` (`306` chars) e `fetch_juris` (`295` chars), reduzindo o payload `tools/list` para `24.467` chars (`<= 26.500`), e extração de `printCliHelp()` para `src/cli/help.ts` mantendo todos os arquivos `<= 500` linhas.
+
+### Fixed
+- **Envelope Bimodal `INLINE`/`POINTER` de `search_juris` (`src/tools/juris/search_juris.ts`, `juris_hybrid_envelopes.ts`, `precedent_triage_core.ts`, `agu_precedent_triage.ts`, `tcu_precedent_triage.ts`, `tst_precedent_triage.ts`):**
+  - Remoção da compactação destrutiva `<= 880 B` do caminho `INLINE (<= 8192 B)`, emitindo integralmente `statutory_bridge_applied`, `top_hits` (com `stance_alignment`, `relevance_score` e IDs), `client_sphere`, `client_regime` e triagem nativa (`tst_triage` / `agu_triage` / `tcu_triage`);
+  - Projeção obrigatória de `client_sphere`, `client_regime` e `agu_triage` na raiz do envelope JSON `stdout`/MCP e reordenação progressiva da compactação `POINTER (<= 880 B)` para preservar `statutory_bridge_applied`, `top_hits` resumidos e `agu_triage`/`tcu_triage` sem zeragem prematura no Estágio 0.
 
 ---
 

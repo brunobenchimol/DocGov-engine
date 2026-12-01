@@ -12,12 +12,16 @@ import type {
 import {
   asCleanText,
   buildShortTitle,
+  compactBridgeLabel,
+  compactPayloadOverheadStage,
   extractReliableYear,
   filterHitsByPertinence,
+  jsonUtf8Bytes,
   limitBucketsByPriorityGeneric,
   limitBucketsGeneric,
   normalizeText,
   pushUniqueIds,
+  trimOptionalFieldsBeforeDrop,
   type TriageBucketItem,
 } from "./precedent_triage_core.ts";
 import {
@@ -265,21 +269,14 @@ export function compactAguTriageToBudget(
   const fullRawDiff = payload.agu_triage.raw_diff;
   const isCompare = payload.agu_triage.mode === "compare";
   const hasFiltered = payload.agu_triage.counts.filtered_out > 0;
-  const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf-8");
+  const fits = () => jsonUtf8Bytes(payload) <= maxBytes;
+  if (fits()) return;
 
-  payload.top_hits = [];
-  payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
   payload.agu_triage.buckets = limitBucketsGeneric(
     AGU_BUCKET_ORDER,
     fullBuckets,
-    {
-      vinculante_adm_federal: 2,
-      vinculante_juridico_agu: 2,
-      orientacao_consultiva: 2,
-      referencial_doutrinario: 2,
-      nao_classificado: 1,
-    },
-    32
+    { vinculante_adm_federal: 2, vinculante_juridico_agu: 2, orientacao_consultiva: 2, referencial_doutrinario: 1, nao_classificado: 1 },
+    28
   );
   if (fullRawDiff) {
     payload.agu_triage.raw_diff = {
@@ -288,16 +285,16 @@ export function compactAguTriageToBudget(
       filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, 2),
     };
   }
-  if (byteSize() <= maxBytes) return;
+  compactPayloadOverheadStage(payload, relMd, "AGU", 1);
+  if (fits()) return;
 
-  payload.statutory_bridge_applied = [];
-  if (payload.live_degraded?.length) payload.live_degraded = ["AGU(ttl_cache)"];
-  payload.next_step_hint = relMd.length > 44 ? "Ver results_md" : `Consulte ${relMd}`;
-  payload.agu_triage.buckets = limitBucketsByPriorityGeneric(AGU_BUCKET_ORDER, fullBuckets, 2, 18);
-  if (byteSize() <= maxBytes) return;
-
+  compactPayloadOverheadStage(payload, relMd, "AGU", 2);
   payload.agu_triage.relational_summary = payload.agu_triage.relational_summary.slice(0, 32);
-  payload.agu_triage.buckets = limitBucketsByPriorityGeneric(AGU_BUCKET_ORDER, fullBuckets, 1, 14);
+  payload.agu_triage.buckets = limitBucketsByPriorityGeneric(AGU_BUCKET_ORDER, fullBuckets, 2, 16);
+  if (fits()) return;
+
+  compactPayloadOverheadStage(payload, relMd, "AGU", 3);
+  payload.agu_triage.buckets = limitBucketsByPriorityGeneric(AGU_BUCKET_ORDER, fullBuckets, 1, 12);
   if (fullRawDiff && payload.agu_triage.raw_diff) {
     payload.agu_triage.raw_diff = {
       raw_total: fullRawDiff.raw_total,
@@ -305,22 +302,28 @@ export function compactAguTriageToBudget(
       filtered_out_ids: isCompare && hasFiltered ? fullRawDiff.filtered_out_ids.slice(0, 1) : [],
     };
   }
-  if (byteSize() <= maxBytes) return;
+  if (fits()) return;
 
-  payload.next_step_hint = "Ver results_md";
-  payload.agu_triage.buckets = emptyBuckets();
-  if (fullRawDiff && payload.agu_triage.raw_diff) {
-    payload.agu_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: [], filtered_out_ids: [] };
-  }
-  if (byteSize() <= maxBytes) return;
-
+  delete (payload.agu_triage as any).relational_summary;
+  if (payload.client_sphere) delete (payload.agu_triage as any).client_sphere;
+  if (payload.client_regime) delete (payload.agu_triage as any).client_regime;
   delete payload.agu_triage.raw_diff;
-  payload.agu_triage.relational_summary = "";
-  if (payload.live_degraded?.length) payload.live_degraded = ["AGU(ttl)"];
-  if (payload.jurisdiction_routing.fallback_notice) {
-    payload.jurisdiction_routing.fallback_notice = "Fallback.";
+  payload.agu_triage.buckets = emptyBuckets();
+  if (fits()) return;
+
+  delete (payload.agu_triage as any).buckets;
+  if (payload.statutory_bridge_applied.length > 0) {
+    payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 16)];
   }
-  if (byteSize() <= maxBytes) return;
+  if (fits()) return;
+
+  trimOptionalFieldsBeforeDrop(payload);
+  if (fits()) return;
 
   delete payload.agu_triage;
+  if (fits()) return;
+
+  payload.top_hits = [];
+  if (fits()) return;
+  payload.statutory_bridge_applied = [];
 }

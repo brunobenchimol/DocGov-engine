@@ -12,6 +12,11 @@ import {
 } from "../../utils/mcp_hybrid_output.ts";
 import { formatSearchJurisSyntheticResult } from "./search_juris.ts";
 import { formatFetchJurisSyntheticResult } from "./fetch_juris.ts";
+import {
+  compactBridgeLabel,
+  compactPayloadOverheadStage,
+  jsonUtf8Bytes,
+} from "./precedent_triage_core.ts";
 import { compactTstTriageToBudget } from "./tst_precedent_triage.ts";
 import { compactAguTriageToBudget } from "./agu_precedent_triage.ts";
 import { compactTcuTriageToBudget } from "./tcu_precedent_triage.ts";
@@ -36,7 +41,8 @@ export async function buildSearchJurisHybridEnvelope(args: {
     args.fileResult,
     args.mdPath,
     baseDir,
-    args.currentHits
+    args.currentHits,
+    { compact: false }
   );
   const mdContent =
     args.mdContent ??
@@ -50,54 +56,54 @@ export async function buildSearchJurisHybridEnvelope(args: {
     markdownContent: mdContent,
     writeMode: "sync",
     compactForPointer: (payload, targetBytes) => {
-      const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
+      const fits = () => jsonUtf8Bytes(payload) <= targetBytes;
+      if (fits()) return;
+
+      const courtTag = payload.jurisdiction_routing.executed_courts[0] || "JURIS";
       if (payload.tst_triage || payload.agu_triage || payload.tcu_triage) {
         if (payload.tst_triage) compactTstTriageToBudget(payload, relMd, targetBytes);
         if (payload.agu_triage) compactAguTriageToBudget(payload, relMd, targetBytes);
         if (payload.tcu_triage) compactTcuTriageToBudget(payload, relMd, targetBytes);
-        payload.next_step_hint = MCP_POINTER_HINT;
-        if (byteSize() > targetBytes && payload.tst_triage) {
-          payload.tst_triage.buckets = {
-            erga_omnes: [],
-            orientativas: [],
-            inter_partes: [],
-            unclassified: [],
-          };
-          if (payload.tst_triage.raw_diff) {
-            payload.tst_triage.raw_diff = {
-              raw_total: payload.tst_triage.raw_diff.raw_total,
-              raw_top_ids: [],
-              filtered_out_ids: [],
-            };
-          }
+        if (fits()) return;
+
+        // Multi-corte em POINTER <= 880B: prioriza preservar client_sphere/regime, bridges e top_hits
+        if (payload.agu_triage && payload.tcu_triage) {
+          delete payload.tcu_triage;
+          compactAguTriageToBudget(payload, relMd, targetBytes);
+          if (fits()) return;
         }
-        if (byteSize() > targetBytes) delete payload.agu_triage;
-        if (byteSize() > targetBytes) delete payload.tcu_triage;
-        if (byteSize() > targetBytes) delete payload.tst_triage;
-        if (byteSize() <= targetBytes) return;
+        if (payload.tcu_triage && payload.tst_triage) {
+          delete payload.tcu_triage;
+          compactTstTriageToBudget(payload, relMd, targetBytes);
+          if (fits()) return;
+        }
+        if (!fits() && payload.tcu_triage) delete payload.tcu_triage;
+        if (!fits() && payload.agu_triage) delete payload.agu_triage;
+        if (!fits() && payload.tst_triage) delete payload.tst_triage;
+        if (fits()) return;
       }
 
-      if (byteSize() > targetBytes) {
-        payload.top_hits = payload.top_hits.slice(0, 1);
-        if (payload.top_hits[0]) {
-          payload.top_hits[0].tese_short = payload.top_hits[0].tese_short.slice(0, 45);
-        }
-        payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
+      compactPayloadOverheadStage(payload, relMd, courtTag, 1);
+      if (fits()) return;
+
+      compactPayloadOverheadStage(payload, relMd, courtTag, 2);
+      if (fits()) return;
+
+      compactPayloadOverheadStage(payload, relMd, courtTag, 3);
+      if (fits()) return;
+
+      if (payload.statutory_bridge_applied.length > 0) {
+        payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 16)];
       }
-      if (byteSize() > targetBytes) {
-        payload.top_hits = [];
-        payload.statutory_bridge_applied = [];
-        if (payload.live_degraded?.length) {
-          const courts = payload.live_degraded.map((s) => s.split("(")[0]).join(",");
-          payload.live_degraded = [`${courts}(ttl_cache)`];
-        }
-      }
-      if (byteSize() > targetBytes && payload.jurisdiction_routing.fallback_notice) {
-        payload.jurisdiction_routing.fallback_notice = `UF '${payload.jurisdiction_routing.unimplemented_uf_requested}' -> fallback.`;
-      }
-      if (byteSize() > targetBytes) {
-        payload.results_md = basename(args.mdPath);
-      }
+      payload.next_step_hint = "Ver md";
+      if (fits()) return;
+
+      payload.results_md = basename(args.mdPath);
+      if (fits()) return;
+
+      payload.top_hits = [];
+      if (fits()) return;
+      payload.statutory_bridge_applied = [];
     },
   });
 }

@@ -7,12 +7,16 @@ import type { RawJurisSearchResult, SearchJurisSyntheticResult } from "./types.t
 import {
   asCleanText,
   buildShortTitle,
+  compactBridgeLabel,
+  compactPayloadOverheadStage,
   extractReliableYear,
   filterHitsByPertinence,
+  jsonUtf8Bytes,
   limitBucketsByPriorityGeneric,
   limitBucketsGeneric,
   normalizeText,
   pushUniqueIds,
+  trimOptionalFieldsBeforeDrop,
   type TriageBucketItem,
 } from "./precedent_triage_core.ts";
 
@@ -265,21 +269,14 @@ export function compactTcuTriageToBudget(
   const fullRawDiff = payload.tcu_triage.raw_diff;
   const isCompare = payload.tcu_triage.mode === "compare";
   const hasFiltered = payload.tcu_triage.counts.filtered_out > 0;
-  const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf-8");
+  const fits = () => jsonUtf8Bytes(payload) <= maxBytes;
+  if (fits()) return;
 
-  payload.top_hits = [];
-  payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
   payload.tcu_triage.buckets = limitBucketsGeneric(
     TCU_BUCKET_ORDER,
     fullBuckets,
-    {
-      sumulas_plenario_paradigma: 2,
-      plenario: 2,
-      camaras: 1,
-      decisoes_monocraticas: 1,
-      nao_classificado: 1,
-    },
-    32
+    { sumulas_plenario_paradigma: 2, plenario: 2, camaras: 1, decisoes_monocraticas: 1, nao_classificado: 1 },
+    28
   );
   if (fullRawDiff) {
     payload.tcu_triage.raw_diff = {
@@ -288,15 +285,15 @@ export function compactTcuTriageToBudget(
       filtered_out_ids: fullRawDiff.filtered_out_ids.slice(0, 2),
     };
   }
-  if (byteSize() <= maxBytes) return;
+  compactPayloadOverheadStage(payload, relMd, "TCU", 1);
+  if (fits()) return;
 
-  payload.statutory_bridge_applied = [];
-  if (payload.live_degraded?.length) payload.live_degraded = ["TCU(ttl_cache)"];
-  payload.next_step_hint = relMd.length > 44 ? "Ver results_md" : `Consulte ${relMd}`;
-  payload.tcu_triage.buckets = limitBucketsByPriorityGeneric(TCU_BUCKET_ORDER, fullBuckets, 2, 18);
-  if (byteSize() <= maxBytes) return;
+  compactPayloadOverheadStage(payload, relMd, "TCU", 2);
+  payload.tcu_triage.buckets = limitBucketsByPriorityGeneric(TCU_BUCKET_ORDER, fullBuckets, 2, 16);
+  if (fits()) return;
 
-  payload.tcu_triage.buckets = limitBucketsByPriorityGeneric(TCU_BUCKET_ORDER, fullBuckets, 1, 14);
+  compactPayloadOverheadStage(payload, relMd, "TCU", 3);
+  payload.tcu_triage.buckets = limitBucketsByPriorityGeneric(TCU_BUCKET_ORDER, fullBuckets, 1, 12);
   if (fullRawDiff && payload.tcu_triage.raw_diff) {
     payload.tcu_triage.raw_diff = {
       raw_total: fullRawDiff.raw_total,
@@ -304,21 +301,25 @@ export function compactTcuTriageToBudget(
       filtered_out_ids: isCompare && hasFiltered ? fullRawDiff.filtered_out_ids.slice(0, 1) : [],
     };
   }
-  if (byteSize() <= maxBytes) return;
-
-  payload.next_step_hint = "Ver results_md";
-  payload.tcu_triage.buckets = emptyBuckets();
-  if (fullRawDiff && payload.tcu_triage.raw_diff) {
-    payload.tcu_triage.raw_diff = { raw_total: fullRawDiff.raw_total, raw_top_ids: [], filtered_out_ids: [] };
-  }
-  if (byteSize() <= maxBytes) return;
+  if (fits()) return;
 
   delete payload.tcu_triage.raw_diff;
-  if (payload.live_degraded?.length) payload.live_degraded = ["TCU(ttl)"];
-  if (payload.jurisdiction_routing.fallback_notice) {
-    payload.jurisdiction_routing.fallback_notice = "Fallback.";
+  payload.tcu_triage.buckets = emptyBuckets();
+  if (fits()) return;
+
+  delete (payload.tcu_triage as any).buckets;
+  if (payload.statutory_bridge_applied.length > 0) {
+    payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 16)];
   }
-  if (byteSize() <= maxBytes) return;
+  if (fits()) return;
+
+  trimOptionalFieldsBeforeDrop(payload);
+  if (fits()) return;
 
   delete payload.tcu_triage;
+  if (fits()) return;
+
+  payload.top_hits = [];
+  if (fits()) return;
+  payload.statutory_bridge_applied = [];
 }
