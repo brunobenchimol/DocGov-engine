@@ -13,3 +13,5 @@ export * from "./juris_hybrid_envelopes.ts";
 export * from "./tactical_compiler.ts";
 export * from "./precedent_triage_core.ts";
 export * from "./tst_precedent_triage.ts";
+export * from "./agu_precedent_triage.ts";
+export * from "./tcu_precedent_triage.ts";

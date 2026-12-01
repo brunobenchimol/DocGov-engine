@@ -4,6 +4,8 @@
 
 import type { McpDeliveryEnvelopeFields } from "../../types/index.ts";
 import type { TstTriageMode, TstTriageResult } from "./tst_precedent_triage.ts";
+import type { AguTriageResult } from "./agu_precedent_triage.ts";
+import type { TcuTriageResult } from "./tcu_precedent_triage.ts";
 export type {
   TstTriageMode,
   TstPrecedentBucket,
@@ -13,6 +15,35 @@ export type {
   TstRawDiff,
   TstTriageResult,
 } from "./tst_precedent_triage.ts";
+export type {
+  AguTriageMode,
+  AguPrecedentBucket,
+  AguDocumentSpecies,
+  AguRelationalEfficacy,
+  AguTriageItem,
+  AguTriageCounts,
+  AguTriageBuckets,
+  AguRawDiff,
+  AguTriageResult,
+} from "./agu_precedent_triage.ts";
+export type {
+  TcuTriageMode,
+  TcuPrecedentBucket,
+  TcuTriageItem,
+  TcuTriageCounts,
+  TcuTriageBuckets,
+  TcuRawDiff,
+  TcuTriageResult,
+} from "./tcu_precedent_triage.ts";
+
+export type ClientSphere =
+  | "FEDERAL"
+  | "ESTADUAL"
+  | "DISTRITAL"
+  | "MUNICIPAL"
+  | "NAO_INFORMADA";
+
+export type ClientRegime = "DIREITO_PUBLICO" | "ESTATAL_13303" | "NAO_INFORMADO";
 
 export type JurisStance = "DEFENSE" | "ATTACK" | "BOTH" | "NEUTRAL";
 export type JurisLegalRegime = "13303" | "14133" | "BOTH" | "AUTO";
@@ -98,6 +129,8 @@ export interface SearchJurisOptions {
   limit?: number;
   force_live?: boolean;
   triage_mode?: TstTriageMode;
+  client_sphere?: ClientSphere;
+  client_regime?: ClientRegime;
 }
 
 export interface JurisQueryHistoryEntry {
@@ -106,8 +139,12 @@ export interface JurisQueryHistoryEntry {
   courts: string[];
   stance: JurisStance;
   regime: JurisLegalRegime;
+  client_sphere?: ClientSphere;
+  client_regime?: ClientRegime;
   new_hits: number;
   tst_triage?: TstTriageResult;
+  agu_triage?: AguTriageResult;
+  tcu_triage?: TcuTriageResult;
 }
 
 export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
@@ -130,6 +167,8 @@ export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
     tese_short: string;
   }>;
   tst_triage?: TstTriageResult;
+  agu_triage?: AguTriageResult;
+  tcu_triage?: TcuTriageResult;
   results_md: string;
   next_step_hint: string;
 }
@@ -142,6 +181,8 @@ export interface SearchJurisFileResult {
   queries_history?: JurisQueryHistoryEntry[];
   stance: JurisStance;
   regime: JurisLegalRegime;
+  client_sphere?: ClientSphere;
+  client_regime?: ClientRegime;
   total_hits: number;
   total_accumulated?: number;
   statutory_bridge_applied: string[];
@@ -149,6 +190,8 @@ export interface SearchJurisFileResult {
   jurisdiction_routing: JurisdictionRoutingInfo;
   court_diagnostics?: CourtDiagnostic[];
   tst_triage?: TstTriageResult;
+  agu_triage?: AguTriageResult;
+  tcu_triage?: TcuTriageResult;
   results: JurisSearchResultItem[];
 }
 
@@ -176,6 +219,10 @@ export interface Layer6A_ClosingQuorum {
   quorum: string;
   votos?: string;
   data?: string;
+  client_sphere?: ClientSphere;
+  client_regime?: ClientRegime;
+  eficacia_relacional?: string;
+  justificativa_relacional?: string;
 }
 
 export interface AnatomicalLayers {
@@ -215,6 +262,8 @@ export interface FetchJurisOptions {
   stance?: JurisStance;
   force_live?: boolean;
   deferMarkdownWrite?: boolean;
+  client_sphere?: ClientSphere;
+  client_regime?: ClientRegime;
 }
 
 export interface FetchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
@@ -285,6 +334,8 @@ export interface JurisdictionProvider {
     hits: RawJurisSearchResult[];
     diagnostic: CourtDiagnostic;
     tst_triage?: TstTriageResult;
+    agu_triage?: AguTriageResult;
+    tcu_triage?: TcuTriageResult;
   }>;
   fetch(idOrRef: string, options?: FetchProviderOptions): Promise<RawJurisFetchResult | null>;
   resetCircuit?(): void;
