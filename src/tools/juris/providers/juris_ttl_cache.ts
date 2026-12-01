@@ -46,7 +46,7 @@ export function getJurisCacheDir(courtId: string): string {
 
 export function buildJurisCacheFilePath(
   courtId: string,
-  kind: "search" | "fetch",
+  kind: "search" | "fetch" | "index",
   rawKey: string
 ): string {
   const normalized = rawKey.trim().toLowerCase().replace(/\s+/g, " ");
@@ -59,7 +59,7 @@ export function buildJurisCacheFilePath(
 
 export function readJurisTtlCache<T>(
   courtId: string,
-  kind: "search" | "fetch",
+  kind: "search" | "fetch" | "index",
   rawKey: string,
   nowMs: number = Date.now()
 ): JurisTtlCacheHit<T> | null {
@@ -101,7 +101,7 @@ export function readJurisTtlCache<T>(
 
 export async function writeJurisTtlCache<T>(
   courtId: string,
-  kind: "search" | "fetch",
+  kind: "search" | "fetch" | "index",
   rawKey: string,
   payload: T,
   nowMs: number = Date.now()
