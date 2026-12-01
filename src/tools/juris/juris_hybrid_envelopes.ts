@@ -13,6 +13,8 @@ import {
 import { formatSearchJurisSyntheticResult } from "./search_juris.ts";
 import { formatFetchJurisSyntheticResult } from "./fetch_juris.ts";
 import { compactTstTriageToBudget } from "./tst_precedent_triage.ts";
+import { compactAguTriageToBudget } from "./agu_precedent_triage.ts";
+import { compactTcuTriageToBudget } from "./tcu_precedent_triage.ts";
 import type {
   FetchJurisSyntheticResult,
   JurisOrigin,
@@ -49,8 +51,10 @@ export async function buildSearchJurisHybridEnvelope(args: {
     writeMode: "sync",
     compactForPointer: (payload, targetBytes) => {
       const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
-      if (payload.tst_triage) {
-        compactTstTriageToBudget(payload, relMd, targetBytes);
+      if (payload.tst_triage || payload.agu_triage || payload.tcu_triage) {
+        if (payload.tst_triage) compactTstTriageToBudget(payload, relMd, targetBytes);
+        if (payload.agu_triage) compactAguTriageToBudget(payload, relMd, targetBytes);
+        if (payload.tcu_triage) compactTcuTriageToBudget(payload, relMd, targetBytes);
         payload.next_step_hint = MCP_POINTER_HINT;
         if (byteSize() > targetBytes && payload.tst_triage) {
           payload.tst_triage.buckets = {
@@ -67,9 +71,9 @@ export async function buildSearchJurisHybridEnvelope(args: {
             };
           }
         }
-        if (byteSize() > targetBytes) {
-          delete payload.tst_triage;
-        }
+        if (byteSize() > targetBytes) delete payload.agu_triage;
+        if (byteSize() > targetBytes) delete payload.tcu_triage;
+        if (byteSize() > targetBytes) delete payload.tst_triage;
         if (byteSize() <= targetBytes) return;
       }
 

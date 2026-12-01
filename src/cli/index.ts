@@ -37,6 +37,7 @@ import {
 } from "../tools/juris/index.ts";
 import { handleConnectorsCli, handleMaintenanceCli } from "./connectors_cli.ts";
 import { handleContractsCli } from "./contracts_cli.ts";
+import { printCliHelp } from "./help.ts";
 import { computeStructuralDiff } from "../core/structural_diff.ts";
 import { safeReadJsonFile } from "../utils/json.ts";
 import type { TechnicalNoteData } from "../types/index.ts";
@@ -52,36 +53,7 @@ export async function runCli(args: string[]) {
   }
 
   if (args.includes("--help") || args.includes("-h")) {
-    console.log(`
-DocGov Engine v${VERSION} — CLI & MCP Server
-
-Uso:
-  docgov-engine                                   Inicia como servidor MCP via stdio (padrão)
-  docgov-engine --mcp                             Inicia como servidor MCP via stdio
-  docgov-engine --dump-spec [caminho.md]          Exporta a especificação técnica integral do motor em Markdown
-  docgov-engine --bootstrap-case --case-dir <dir> [--uploads-dir <dir>] [--rename-map <json>] [--wait]
-  docgov-engine --inspect <arq.docx|.pdf> [--diff <base.docx|.pdf>] [--out <mapa.json>] [--compact]
-  docgov-engine --build-template --source <bruto.docx> --manifest <slots_manifest.json> --out <template.docx> [--save-to-registry] [--template-id <id>]
-  docgov-engine --inject --template <template.docx> --state <estado.json> --out <saida.docx> [--format <docx|pdf|both>] [--no-auto-inspect]
-  docgov-engine --generate-audit-docx --audit-json <auditoria.json> --out <parecer.docx> [--format <docx|pdf|both>]
-  docgov-engine --diff-report --old <base.docx|.pdf> --new <revisado.docx|.pdf> --out <nota.docx> [--format <docx|pdf|both>] [--data <evolucao.json>]
-  docgov-engine --generate-technical-note --note-json <nota.json> --out <nota.docx> [--format <docx|pdf|both>]
-  docgov-engine --fetch-pncp --case-dir <dir> --pncp <id_ou_url> [--shortname <nome>]
-  docgov-engine --search-pncp --case-dir <dir> --query <termos> [--status <todas|recebendo_proposta|encerradas>] [--uf <UF>] [--modalidade <termo>] [--limit <1..20>]
-  docgov-engine --search-juris [--case-dir <dir>] --query <termos> [--courts <TCU,TCE-PA...>] [--uf <UF>] [--stance <DEFENSE|ATTACK|BOTH>] [--limit <n>] [--force-live]
-  docgov-engine --fetch-juris [--case-dir <dir>] --id <acordao> [--shortname <nome>] [--topic <filtro>] [--stance <DEFENSE|ATTACK|BOTH>] [--force-live]
-  docgov-engine audit-contract --contract-json <dados.json> [--case-dir <dir>] [--output-dir <dir>] [--type <FULL|ADDENDUM_LIMITS|...>] [--mode <NONE|PAS_NOTIFICATION|SANCTION_DOSIMETRY_OPINION|DOSIMETRY_OPINION|BOTH>] [--format <docx|pdf|both>]
-  docgov-engine govern-arp --arp-json <arp.json> [--case-dir <dir>] [--output-dir <dir>] [--mode <GRANT_NOTE|ADVANTAGE_STUDY>]
-  docgov-engine evaluate-proposals --bidding-json <proposta.json> [--case-dir <dir>] [--output-dir <dir>] [--mode <PROPOSAL_JUDGMENT_OPINION|ACT_DILIGENCE_LETTER|BOTH|NONE>] [--format <docx|pdf|both>]
-  docgov-engine audit-direct-contracting --direct-json <direta.json> [--case-dir <dir>] [--output-dir <dir>] [--mode <DIRECT_CONTRACTING_OPINION|NONE>] [--format <docx|pdf|both>]
-  docgov-engine audit-demo-regime --input <path_or_json> [--workspace <dir>] [--format <docx|pdf|both>]
-  docgov-engine audit-engineering-works --input <path_or_json> [--workspace <dir>] [--format <docx|pdf|both>]
-  docgov-engine --check-update                    Verifica se há nova versão disponível no GitHub
-  docgov-engine -u, --update                      Atualiza o binário para a versão mais recente (se houver)
-  docgov-engine --force-update                    Força o download e reinstalação da última release
-  docgov-engine -v, --version                     Exibe a versão do software
-  docgov-engine -h, --help                        Exibe esta mensagem de ajuda
-`);
+    printCliHelp();
     return;
   }
 

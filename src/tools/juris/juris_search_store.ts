@@ -6,10 +6,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import type {
+  AguTriageResult,
   CourtDiagnostic,
   JurisQueryHistoryEntry,
   JurisSearchResultItem,
   SearchJurisFileResult,
+  TcuTriageResult,
   TstTriageResult,
 } from "./types.ts";
 
@@ -130,8 +132,12 @@ export async function persistAccumulatedJurisSearch(params: {
         courts: currentRound.jurisdiction_routing.executed_courts,
         stance: currentRound.stance,
         regime: currentRound.regime,
+        ...(currentRound.client_sphere ? { client_sphere: currentRound.client_sphere } : {}),
+        ...(currentRound.client_regime ? { client_regime: currentRound.client_regime } : {}),
         new_hits: newHitsCount,
         ...(currentRound.tst_triage ? { tst_triage: currentRound.tst_triage } : {}),
+        ...(currentRound.agu_triage ? { agu_triage: currentRound.agu_triage } : {}),
+        ...(currentRound.tcu_triage ? { tcu_triage: currentRound.tcu_triage } : {}),
       };
 
       const queriesHistory = [...prevHistory, historyEntry];
@@ -144,6 +150,8 @@ export async function persistAccumulatedJurisSearch(params: {
         queries_history: queriesHistory,
         stance: currentRound.stance,
         regime: currentRound.regime,
+        ...(currentRound.client_sphere ? { client_sphere: currentRound.client_sphere } : {}),
+        ...(currentRound.client_regime ? { client_regime: currentRound.client_regime } : {}),
         total_hits: currentHits.length,
         total_accumulated: consolidatedResults.length,
         statutory_bridge_applied: currentRound.statutory_bridge_applied,
@@ -151,6 +159,8 @@ export async function persistAccumulatedJurisSearch(params: {
         jurisdiction_routing: currentRound.jurisdiction_routing,
         court_diagnostics: currentRound.court_diagnostics,
         ...(currentRound.tst_triage ? { tst_triage: currentRound.tst_triage } : {}),
+        ...(currentRound.agu_triage ? { agu_triage: currentRound.agu_triage } : {}),
+        ...(currentRound.tcu_triage ? { tcu_triage: currentRound.tcu_triage } : {}),
         results: consolidatedResults,
       };
 
@@ -239,6 +249,12 @@ function generateJurisSearchMarkdown(
   if (res.tst_triage) {
     md += renderTstTriageMarkdownSection(res.tst_triage);
   }
+  if (res.agu_triage) {
+    md += renderAguTriageMarkdownSection(res.agu_triage);
+  }
+  if (res.tcu_triage) {
+    md += renderTcuTriageMarkdownSection(res.tcu_triage);
+  }
 
   md += `## 🏆 Precedentes Consolidados (${res.results.length})\n\n`;
   md += `| Score | Corte | Origem | Identificador | Desfecho / Comando | Tese Fixada / Ementa |\n`;
@@ -284,4 +300,63 @@ function renderTstTriageMarkdownSection(triage: TstTriageResult): string {
     md += `- **filtered_out_ids:** ${triage.raw_diff.filtered_out_ids.join(", ") || "nenhum"}\n\n`;
   }
   return md;
+}
+
+function renderGenericBucketsMd<K extends string>(
+  title: string,
+  countsLine: string,
+  labels: Array<[K, string]>,
+  buckets: Record<K, Array<{ id: string; kind: string; year?: number; title: string }>>,
+  rawDiff?: { raw_total: number; raw_top_ids: string[]; filtered_out_ids: string[] }
+): string {
+  let md = `## ${title}\n\n${countsLine}\n\n`;
+  for (const [key, label] of labels) {
+    const items = buckets[key] || [];
+    if (items.length === 0) continue;
+    md += `### ${label} (${items.length})\n`;
+    for (const it of items) {
+      md += `- **${it.id}** [\`${it.kind}\`${it.year ? `, ${it.year}` : ""}]: ${it.title}\n`;
+    }
+    md += "\n";
+  }
+  if (rawDiff) {
+    md += `### Diff Modo Compare (\`raw_total=${rawDiff.raw_total}\`)\n`;
+    md += `- **raw_top_ids:** ${rawDiff.raw_top_ids.join(", ") || "nenhum"}\n`;
+    md += `- **filtered_out_ids:** ${rawDiff.filtered_out_ids.join(", ") || "nenhum"}\n\n`;
+  }
+  return md;
+}
+
+function renderAguTriageMarkdownSection(triage: AguTriageResult): string {
+  const c = triage.counts;
+  return renderGenericBucketsMd(
+    `⚖️ Triagem Relacional AGU (5 Baldes — modo \`${triage.mode}\`)`,
+    `> **Perfil Cliente:** \`${triage.client_sphere}\` / \`${triage.client_regime}\` — ${triage.relational_summary}\n> **Contagens:** \`vinculante_adm_federal=${c.vinculante_adm_federal}\` | \`vinculante_juridico_agu=${c.vinculante_juridico_agu}\` | \`orientacao_consultiva=${c.orientacao_consultiva}\` | \`referencial_doutrinario=${c.referencial_doutrinario}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\``,
+    [
+      ["vinculante_adm_federal", "Vinculante Adm. Federal (Pareceres Art. 40 LC 73/93)"],
+      ["vinculante_juridico_agu", "Vinculante Jurídico AGU (Súmulas AGU)"],
+      ["orientacao_consultiva", "Orientação Consultiva (ONs e Pareceres Referenciais)"],
+      ["referencial_doutrinario", "Referencial Doutrinário (Downgrade Automático)"],
+      ["nao_classificado", "Não Classificados (Fallback Defensivo)"],
+    ],
+    triage.buckets,
+    triage.raw_diff
+  );
+}
+
+function renderTcuTriageMarkdownSection(triage: TcuTriageResult): string {
+  const c = triage.counts;
+  return renderGenericBucketsMd(
+    `⚖️ Triagem Estruturada TCU (5 Baldes — modo \`${triage.mode}\`)`,
+    `> **Contagens:** \`sumulas_plenario_paradigma=${c.sumulas_plenario_paradigma}\` | \`plenario=${c.plenario}\` | \`camaras=${c.camaras}\` | \`decisoes_monocraticas=${c.decisoes_monocraticas}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\``,
+    [
+      ["sumulas_plenario_paradigma", "Súmulas & Paradigmas do Plenário"],
+      ["plenario", "Acórdãos do Plenário"],
+      ["camaras", "Acórdãos das Câmaras (1ª e 2ª Câmaras)"],
+      ["decisoes_monocraticas", "Decisões Monocráticas / Despachos"],
+      ["nao_classificado", "Não Classificados (Fallback Defensivo)"],
+    ],
+    triage.buckets,
+    triage.raw_diff
+  );
 }

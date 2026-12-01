@@ -208,6 +208,8 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     const regimeIdx = args.indexOf("--regime");
     const limitIdx = args.indexOf("--limit");
     const triageModeIdx = args.indexOf("--triage-mode");
+    const clientSphereIdx = args.indexOf("--client-sphere");
+    const clientRegimeIdx = args.indexOf("--client-regime");
 
     let query: string | undefined;
     if (queryIdx !== -1 && args[queryIdx + 1] && !args[queryIdx + 1].startsWith("--")) {
@@ -247,9 +249,30 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
       triageModeIdx !== -1 && args[triageModeIdx + 1] && !args[triageModeIdx + 1].startsWith("--")
         ? (args[triageModeIdx + 1] as any)
         : undefined;
+    const client_sphere =
+      clientSphereIdx !== -1 && args[clientSphereIdx + 1] && !args[clientSphereIdx + 1].startsWith("--")
+        ? (args[clientSphereIdx + 1].toUpperCase() as any)
+        : undefined;
+    const client_regime =
+      clientRegimeIdx !== -1 && args[clientRegimeIdx + 1] && !args[clientRegimeIdx + 1].startsWith("--")
+        ? (args[clientRegimeIdx + 1].toUpperCase() as any)
+        : undefined;
 
     try {
-      const res = await searchJuris({ query, caseDir, courts, uf, sphere, stance, regime, limit, force_live, triage_mode });
+      const res = await searchJuris({
+        query,
+        caseDir,
+        courts,
+        uf,
+        sphere,
+        stance,
+        regime,
+        limit,
+        force_live,
+        triage_mode,
+        client_sphere,
+        client_regime,
+      });
       const envelope = await buildSearchJurisHybridEnvelope({
         fileResult: res.fileResult,
         mdPath: res.mdPath,
@@ -273,6 +296,8 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     const shortnameIdx = args.indexOf("--shortname");
     const topicIdx = args.indexOf("--topic");
     const stanceIdx = args.indexOf("--stance");
+    const clientSphereIdx = args.indexOf("--client-sphere");
+    const clientRegimeIdx = args.indexOf("--client-regime");
 
     let acordaoId: string | undefined;
     if (idIdx !== -1 && args[idIdx + 1] && !args[idIdx + 1].startsWith("--")) {
@@ -298,6 +323,14 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     const stance = stanceIdx !== -1 && args[stanceIdx + 1] && !args[stanceIdx + 1].startsWith("--")
       ? (args[stanceIdx + 1] as any)
       : undefined;
+    const client_sphere =
+      clientSphereIdx !== -1 && args[clientSphereIdx + 1] && !args[clientSphereIdx + 1].startsWith("--")
+        ? (args[clientSphereIdx + 1].toUpperCase() as any)
+        : undefined;
+    const client_regime =
+      clientRegimeIdx !== -1 && args[clientRegimeIdx + 1] && !args[clientRegimeIdx + 1].startsWith("--")
+        ? (args[clientRegimeIdx + 1].toUpperCase() as any)
+        : undefined;
     const force_live = args.includes("--force-live");
 
     try {
@@ -309,6 +342,8 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
         stance,
         force_live,
         deferMarkdownWrite: true,
+        client_sphere,
+        client_regime,
       });
       const envelope = await buildFetchJurisHybridEnvelope({
         result: res,

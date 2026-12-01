@@ -5,6 +5,19 @@
 import { DEMO_REGIME_TOOL_DEFINITION } from "../demo_costs/audit_runner.ts";
 import { ENGINEERING_WORKS_TOOL_DEFINITION } from "../engineering/engineering_works_auditor.ts";
 
+const CLIENT_JURISDICTION_PROPERTIES = {
+  client_sphere: {
+    type: "string",
+    enum: ["FEDERAL", "ESTADUAL", "DISTRITAL", "MUNICIPAL", "NAO_INFORMADA"],
+    description: "Esfera do ente cliente p/ eficácia AGU (padrão: NAO_INFORMADA).",
+  },
+  client_regime: {
+    type: "string",
+    enum: ["DIREITO_PUBLICO", "ESTATAL_13303", "NAO_INFORMADO"],
+    description: "Regime jurídico do cliente p/ AGU (padrão: NAO_INFORMADO).",
+  },
+};
+
 export function getMcpPromptsDefinition() {
   return [
     {
@@ -198,73 +211,64 @@ export function getMcpToolsDefinition() {
     {
       name: "search_juris",
       description:
-        "Busca multi-query de jurisprudência (TCU, STJ, STF, TST, AGU, TCE/TCDF/TCM) com acumulação/lock em state/, defaults neutros (NEUTRAL/AUTO), Statutory Bridge condicional, cache global TTL 24h Live-First e triagem A/B TST (triaged|raw|compare). Retorno bimodal <=8KB/<=1KB.\n" +
-        "- Quando usar: Pesquisa jurídica neutra ou tática (DEFENSE/ATTACK) em consultas livres ou licitatórias.\n" +
-        "- Próximo Passo: Leia state/juris_search_results.md e chame fetch_juris nos precedentes escolhidos.",
+        "Busca multi-query (TCU, STJ, STF, TST, AGU, TCE/TCDF/TCM) com cache TTL 24h Live-First, Statutory Bridge, eficácia relacional AGU e triagem nativa (TST/AGU/TCU). Retorno <=8KB/<=1KB.\n" +
+        "- Quando usar: Pesquisa jurídica neutra ou tática.\n" +
+        "- Próximo Passo: Leia state/juris_search_results.md e chame fetch_juris.",
       inputSchema: {
         type: "object",
         required: ["query"],
         properties: {
           query: {
             type: "string",
-            description:
-              "Expressão de pesquisa textual ou múltiplas queries separadas por '|' executadas em paralelo (ex.: 'lote único indivisibilidade | adjudicação global TI').",
+            description: "Termos ou queries paralelas separadas por '|'.",
           },
           caseDir: {
             type: "string",
-            description:
-              "Caminho do caso (ex.: 'cases/meu_caso'). Se omitido ou externo a cases/, grava na pasta efêmera segura (%TEMP%/docgov_ephemeral_inspect/).",
+            description: "Diretório do caso (fora de cases/, usa %TEMP%).",
           },
           courts: {
             type: "array",
             items: { type: "string" },
             description:
-              "Lista opcional de cortes a consultar (ex.: ['TCU', 'STJ', 'STF', 'TST', 'AGU', 'TCE-PA', 'TCM-PA', 'TCE-CE', 'TCDF', 'TCE-SP', 'TCE-MG', 'TCE-PR']). Se omitido e uf omitida, pesquisa a camada federal (TCU, STJ, STF).",
+              "Cortes opcionais (ex.: ['TCU', 'STJ', 'STF', 'TST', 'AGU', 'TCE-SP']). Padrão: TCU, STJ, STF.",
           },
           uf: {
             type: "string",
-            description:
-              "Sigla da UF de interesse (ex.: 'PA', 'CE', 'DF', 'SP', 'MG', 'PR') ou código explícito de corte subnacional (ex.: 'TCM-PA'). Se for informada UF não implementada (ex.: 'AM'), ativa Graceful Fallback sem falhar.",
+            description: "UF opcional (ex.: 'PA', 'CE', 'DF', 'SP', 'MG', 'PR') ou código subnacional.",
           },
           sphere: {
             type: "string",
             enum: ["STATE", "MUNICIPAL", "ALL"],
-            description:
-              "Esfera de corte de contas subnacional quando informada UF com múltiplos tribunais (ex.: 'PA' -> TCE-PA e TCM-PA). Padrão 'STATE' (retrocompatível); use 'MUNICIPAL' para TCM ou 'ALL' para ambos.",
+            description: "Esfera subnacional quando UF tem TCE+TCM (padrão: 'STATE').",
           },
           stance: {
             type: "string",
             enum: ["NEUTRAL", "DEFENSE", "ATTACK", "BOTH"],
-            description:
-              "Postura da pesquisa: 'NEUTRAL' (padrão sem viés ou penalidade tática), 'DEFENSE' (prioriza improcedência e manutenção do certame), 'ATTACK' (prioriza anulação/cautelar) ou 'BOTH'.",
+            description: "Postura da pesquisa (padrão: 'NEUTRAL').",
           },
           regime: {
             type: "string",
             enum: ["AUTO", "13303", "14133", "BOTH"],
-            description:
-              "Regime jurídico: 'AUTO' (padrão; aplica Statutory Bridge apenas com evidência temática na query), '13303' (Lei das Estatais), '14133' (Nova Lei de Licitações) ou 'BOTH'.",
+            description: "Regime jurídico / Statutory Bridge (padrão: 'AUTO').",
           },
           colegiado: {
             type: "string",
-            description:
-              "Filtro opcional de colegiado (ex.: 'Plenário', '1ª Câmara', '2ª Câmara').",
+            description: "Filtro opcional de colegiado (ex.: 'Plenário', '1ª Câmara').",
           },
           limit: {
             type: "number",
-            description:
-              "Número máximo de precedentes retornados no ranking (padrão: 10).",
+            description: "Máximo de precedentes no ranking (padrão: 10).",
           },
           force_live: {
             type: "boolean",
-            description:
-              "Se true, ignora circuit breaker e fallback em cache TTL 24h, concedendo janela estendida única (9s, retries: 0) para consulta ao vivo e falhando explicitamente se indisponível.",
+            description: "Ignora circuit breaker e cache TTL 24h (janela 9s).",
           },
           triage_mode: {
             type: "string",
             enum: ["triaged", "raw", "compare"],
-            description:
-              "Modo A/B exclusivo do conector TST: 'triaged' (padrão TST, 4 baldes), 'raw' (legado v1.7.1) ou 'compare' (4 baldes + raw_diff em 1 única consulta). Ignorado nos demais 11 conectores.",
+            description: "Modo de triagem nativa TST/AGU/TCU ('triaged'|'raw'|'compare').",
           },
+          ...CLIENT_JURISDICTION_PROPERTIES,
         },
       },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
@@ -272,44 +276,39 @@ export function getMcpToolsDefinition() {
     {
       name: "fetch_juris",
       description:
-        "Trava anti-alucinação e fatiador anatômico de acórdãos em 6 Macro-Partes (1->6 com corte limpo), autenticando na fonte oficial (cache global TTL 24h) e gravando dossie_juris_<shortname>.md e inteiro_teor_anatomico.md. Retorno bimodal <=8KB/<=1KB.\n" +
-        "- Quando usar: Após search_juris para autenticar e fatiar julgado antes de citá-lo.\n" +
-        "- Próximo Passo: Leia o dossiê fatiado em state/ com links diretos ao inteiro teor.",
+        "Trava anti-alucinação e fatiador anatômico 6 Macro-Partes (1->6), autenticando na fonte (cache TTL 24h) com eficácia relacional AGU e gravando dossiê/inteiro teor. Retorno <=8KB/<=1KB.\n" +
+        "- Quando usar: Autenticar e fatiar julgado antes de citá-lo.\n" +
+        "- Próximo Passo: Leia o dossiê fatiado em state/.",
       inputSchema: {
         type: "object",
         required: ["acordaoIdOrUrl"],
         properties: {
           acordaoIdOrUrl: {
             type: "string",
-            description:
-              "Número/identificador do acórdão (ex.: 'Acórdão 1234/2024-TCU-Plenário' ou '1234/2024') ou URL oficial do tribunal.",
+            description: "ID oficial (ex.: 'Acórdão 1234/2024-TCU-Plenário', 'SUMULA-TCU-289', 'ON-AGU-050-2014') ou URL.",
           },
           caseDir: {
             type: "string",
-            description:
-              "Caminho do caso (ex.: 'cases/meu_caso'). Se omitido ou externo a cases/, grava na pasta efêmera segura (%TEMP%/docgov_ephemeral_inspect/).",
+            description: "Diretório do caso (fora de cases/, usa %TEMP%).",
           },
           shortname: {
             type: "string",
-            description:
-              "Nome curto opcional para o arquivo de dossiê e subpasta em state/juris_<shortname>/ (ex.: 'acordao_lote_unico').",
+            description: "Apelido curto p/ dossiê e subpasta state/juris_<shortname>/.",
           },
           topicFilter: {
             type: "string",
-            description:
-              "Termos de tópico para filtragem cirúrgica do Dossiê do Estágio 2 (ex.: 'lote único | indivisibilidade').",
+            description: "Termos de tópico para filtragem cirúrgica do Dossiê.",
           },
           stance: {
             type: "string",
             enum: ["NEUTRAL", "DEFENSE", "ATTACK", "BOTH"],
-            description:
-              "Postura opcional para enquadramento da ratio decidendi (padrão 'NEUTRAL').",
+            description: "Postura opcional para enquadramento (padrão: 'NEUTRAL').",
           },
           force_live: {
             type: "boolean",
-            description:
-              "Se true, ignora fallback em cache TTL 24h e circuit breaker, tentando captura ao vivo com janela estendida única (9s, retries: 0).",
+            description: "Ignora fallback TTL 24h e consulta ao vivo (janela 9s).",
           },
+          ...CLIENT_JURISDICTION_PROPERTIES,
         },
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

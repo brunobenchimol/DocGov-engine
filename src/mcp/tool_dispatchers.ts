@@ -95,6 +95,8 @@ export async function dispatchModularTool(
       limit: args.limit,
       force_live: args.force_live === true,
       triage_mode: args.triage_mode,
+      client_sphere: args.client_sphere,
+      client_regime: args.client_regime,
     });
     const envelope = await buildSearchJurisHybridEnvelope({
       fileResult: res.fileResult,
@@ -126,6 +128,8 @@ export async function dispatchModularTool(
       stance: args.stance,
       force_live: args.force_live === true,
       deferMarkdownWrite: true,
+      client_sphere: args.client_sphere,
+      client_regime: args.client_regime,
     });
     const envelope = await buildFetchJurisHybridEnvelope({
       result: res,
