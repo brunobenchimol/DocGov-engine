@@ -28,7 +28,8 @@
 | **Geração 7.5 — Trilha A+** | `v1.7.5` | Otimização MCP Híbrido `<= 8 KB`, Lei 2 Bimodal (`INLINE` / `POINTER` / `SUMMARY`), *Write-Behind* controlado sobre `enqueueWrite`/`flushPendingWrites` & Paridade CLI/MCP | `[CONCLUÍDO]` |
 | **Geração 7.6 — Trilha B (Etapa A)** | `v1.7.6` | Corte Limpo Global JURIS: Cache TTL 24h Universal (`juris_ttl_cache.ts`), Expurgo de Catálogos Congelados (`catalog_helper.ts`), Desarme de Vieses/Mutações (`STF`/`AGU`/`TCE-SP`/Slicer) & `precedent_triage_core.ts` | `[CONCLUÍDO]` |
 | **Geração 7.7 — Hotfix OpenXML & Poda MCP** | `v1.7.7` | Auto-Highlight de Placeholders & `==texto==` (`rich_text_highlight.ts`), Injetor Nativo `word/comments.xml` (`docx_comments_injector.ts`) & Poda Calibrada MCP `tools/list` (`33.373 -> 25.512` chars, zero breaking changes) | `[CONCLUÍDO]` |
-| **Geração 7.8–7.10 — Trilha B** | `v1.7.8`–`v1.7.10` | Trilha B JURIS/AGU (`client_sphere`/`client_regime`, 4 fontes live AGU, `agu_precedent_triage.ts`, STF/STJ/TCE-CE/TCDF & reescrita de scrapers) + Janelas de Amortecimento (*buffers*) | `[PLANEJADO]` |
+| **Geração 7.8 — Trilha B (Etapa A)** | `v1.7.8` | AGU Relacional Completa (`client_sphere`/`client_regime`, 4 espécies live, hidratação *eager* & 5 baldes nativos) + TCU Padrão-Ouro (`/sumula/documento` live & 5 baldes nativos) | `[CONCLUÍDO]` |
+| **Geração 7.9–7.10 — Trilha B** | `v1.7.9`–`v1.7.10` | Reescrita Live-First de `STF` ES, `STJ` CKAN, `TCE-CE`, `TCDF`, `TCE-PA`, `TCM-PA`, `TCE-SP`, `TCE-MG`, `TCE-PR` + Janelas de Amortecimento (*buffers*) | `[PLANEJADO]` |
 | **Geração 7.11** | `v1.7.11` *(hotfix `v1.7.12` \| `Assert 38`)* | Fechamento Gen 7 (16 tools MCP mantidas) — Travas Legais Binárias do Pregoeiro (Sessão & Habilitação) na Rota E: Art. 14/38, ME/EPP R$ 4,8M (Art. 4º §§ 1º–2º / LC 123), Balanço Art. 69 (`BigInt` + ECD/Junta), Subcontratação Art. 122 & `audit_coverage` em `state/` | `[PLANEJADO]` |
 | **Geração 7.13** | `v1.7.13` *(hotfix `v1.7.14` \| `Assert 39`)* | Fechamento Gen 7 (16 tools MCP mantidas) — Governança & Auditoria de Prova de Conceito (`PoC`) Dual-Mode: Edital (visão Órgão + Inteligência Competitiva/Defesa) & Fase Externa (`Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`, travas TCU `POC_ALL_BIDDERS_BURDEN_BLOCK` e `POC_SUBJECTIVE_CRITERIA_BLOCK`) | `[PLANEJADO]` |
 | **Geração 8.0** | `v1.8.0` *(hotfix `1.8.1`–`1.8.2` \| `Assert 40`)* | Ciclo Contratual & **17ª Tool MCP** (`docgov_audit_contract_lifecycle`): Emissor Oficial de ACT (Art. 88, §§ 3º–4º), Livro-Razão PCA Cross-Caso (Art. 12, VII), Regime `SICX` (Art. 75, § 7º) & Encerramento/TRD | `[PLANEJADO]` |
@@ -177,10 +178,11 @@ As capacidades fundamentais do motor foram consolidadas e testadas com 100% de a
 
 - [x] **10.1C.1. Evolução MCP Híbrido 8 KB & Write-Behind:** Elevação controlada do teto MCP em modo híbrido mantendo compatibilidade de fluxos e ativação opcional de *write-behind* sobre `enqueueWrite()` / `flushPendingWrites()`.
 
-### MARCO 10.1D — `v1.7.6` / `v1.7.7` (`[CONCLUÍDO]`) & `v1.7.8`–`v1.7.10` (Trilha B JURIS/AGU + Janelas de Amortecimento)
+### MARCO 10.1D — `v1.7.6` / `v1.7.7` / `v1.7.8` (`[CONCLUÍDO]`) & `v1.7.9`–`v1.7.10` (Trilha B JURIS + Buffers)
 
 - [x] **10.1D.0. Corte Limpo Global JURIS (`v1.7.6`) & Hotfix OpenXML + Poda MCP `tools/list` (`v1.7.7` — `[CONCLUÍDO]`):** Cache TTL 24h universal (`juris_ttl_cache.ts`), expurgo de catálogos estáticos, desarme de vieses, Auto-Highlight & Injetor Nativo de Comentários (`rich_text_highlight.ts`, `docx_comments_injector.ts`) e poda calibrada de `tools/list` (`33.373 -> 25.512` chars).
-- [ ] **10.1D.1. Trilha B JURIS/AGU & Buffers (`v1.7.8`–`v1.7.10`):** Ampliação da cobertura e resiliência consultiva AGU/jurisprudencial com reserva de *patch* `v1.7.8`–`v1.7.10`.
+- [x] **10.1D.1. AGU Relacional Completa & TCU Padrão-Ouro (`v1.7.8` — `[CONCLUÍDO]`):** Contrato `client_sphere`/`client_regime` no `search_juris`, `fetch_juris` e Camada `6A`/`anatomical_slicer.ts`, 4 espécies live AGU com cache de índice TTL 24h (SISCON/Referenciais), hidratação *eager* limitada de PDFs (`unpdf`), propagação de `revogado`/`VIGENTE`, `/sumula/documento` live no TCU e triagem nativa em 5 baldes para AGU e TCU dentro do envelope `<= 8 KB` / `<= 880 B`.
+- [ ] **10.1D.2. Trilha B — Reescrita dos Demais Conectores (`v1.7.9`–`v1.7.10`):** `STF` multi-base ES, `STJ` CKAN multi-seção, `TCE-CE`, `TCDF` (`v1.7.9`) e `TCE-PA`, `TCM-PA`, `TCE-SP`, `TCE-MG`, `TCE-PR` (`v1.7.10`).
 
 ### MARCO 10.2 — `v1.7.11` (Geração 7.11 — Fechamento Gen 7: Travas Legais Binárias do Pregoeiro em Sessão & Habilitação — 16 Tools MCP Mantidas) *(Reserva de Hotfix: `v1.7.12` | `Assert 38`)*
 

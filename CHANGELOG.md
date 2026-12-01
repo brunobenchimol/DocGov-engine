@@ -6,6 +6,25 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.8] - 2026-12-01 — AGU Relacional Completa & TCU Padrão-Ouro
+
+### Added
+- **Contrato Relacional AGU (`client_sphere` & `client_regime`) e Triagem Nativa em 5 Baldes (`src/tools/juris/agu_relational_evaluator.ts`, `src/tools/juris/agu_precedent_triage.ts`, `anatomical_slicer.ts`):**
+  - Novos parâmetros opcionais `client_sphere` (`"FEDERAL" | "ESTADUAL" | "DISTRITAL" | "MUNICIPAL" | "NAO_INFORMADA"`) e `client_regime` (`"DIREITO_PUBLICO" | "ESTATAL_13303" | "NAO_INFORMADO"`) em `search_juris`, `fetch_juris`, `anatomical_slicer.ts`, MCP e CLI (`--client-sphere`, `--client-regime`);
+  - Avaliação relacional determinística (0 I/O): apenas `FEDERAL + DIREITO_PUBLICO` ativa eficácia vinculante/orientativa nativa (`vinculante_adm_federal` para Pareceres Art. 40, `vinculante_juridico_agu` para Súmulas AGU e `orientacao_consultiva` para ONs/Pareceres Referenciais); qualquer outra combinação aplica *downgrade* automático para `referencial_doutrinario` com justificativa jurídica explícita (Lei nº 13.303/2016 + Art. 173 da CF/88 para estatais federais; Pacto Federativo + PGE/PGDF/PGM + Art. 132 da CF/88 para entes subnacionais; *fail-safe* de não presunção para perfis omitidos) refletida na Camada `6A` e no Markdown do dossiê/inteiro teor.
+- **Conector `AGU` — 4 Espécies Live, Cache de Índice TTL 24h & Hidratação *Eager* (`src/tools/juris/providers/agu_sources.ts`, `agu_provider.ts`):**
+  - Cobertura live-first (sem catálogo estático congelado) para **ONs** (`/onsagu`), **Súmulas AGU** (`/sumula`), **Pareceres Vinculantes Art. 40** (`siscon.agu.gov.br/consultivo/vinculantes/`) e **Pareceres Referenciais / CNLCA** (`cgu.agu.gov.br/referenciais/`), com extração JSON segura via `indexOf` + balanceamento de colchetes (sem regex gulosa) e cache de índice TTL 24h honrando `force_live=true`;
+  - Hidratação *eager* em cache TTL 24h (limitada ao top-N de PDFs `resolveuid` das ONs via `unpdf` com concorrência limitada, timeout individual e degradação graciosa diante de WAF/timeout), evitando múltiplas idas ao portal no mesmo turno em `fetch_juris`, além de propagação da flag real `revogado`.
+- **Conector `TCU` — Súmulas Live (`/sumula/documento`) & Triagem Nativa em 5 Baldes (`src/tools/juris/tcu_precedent_triage.ts`, `tcu_provider.ts`):**
+  - Busca e `fetch` ao vivo em `/sumula/documento` ao lado de `/acordao-completo/documento` e `/jurisprudencia-selecionada/documento`, com normalização `SUMULA-TCU-NNN`, preservação real de `COLEGIADO`, `DATASESSAO`, `RELATOR`, `ENUNCIADO` e propagação da flag `VIGENTE` nos metadados e excerto;
+  - Triagem nativa em 5 baldes de Corte de Contas (`sumulas_plenario_paradigma`, `plenario`, `camaras`, `decisoes_monocraticas`, `nao_classificado`) com compactação progressiva `POINTER <= 880 B` e suporte aos modos `triaged`/`raw`/`compare`.
+
+### Changed
+- **Higiene MCP `tools/list` & Modularidade CLI (`src/mcp/tools_definition.ts`, `src/cli/help.ts`, `src/cli/index.ts`):**
+  - Fatoração de `CLIENT_JURISDICTION_PROPERTIES` compartilhada entre `search_juris` (`306` chars) e `fetch_juris` (`295` chars), reduzindo o payload `tools/list` para `24.467` chars (`<= 26.500`), e extração de `printCliHelp()` para `src/cli/help.ts` mantendo todos os arquivos `<= 500` linhas.
+
+---
+
 ## [1.7.7] - 2026-11-27 — Hotfix OpenXML (Highlight & Comentários) & Poda Calibrada MCP `tools/list`
 
 ### Added
@@ -174,7 +193,26 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - **Suítes de Testes Modulares & Smoke `stdio` (`test/pades_signature_auditor.test.ts`, `test/nfe_key_validator.test.ts`, `test/rsid_and_xlsx_forensics.test.ts`, `test/mcp_stdio_smoke.test.ts`):**
   - Cobertura ponta a ponta das 6 novas tags, `unknown_keys` na Gen6, manutenção de **16 tools MCP** com `description <= 600` chars e envelopes `< 900B`.
 - **Runner Compacto de Testes (`scripts/run_tests.ts` — `bun run test`):**
-  - Wrapper determinístico consolidado de `## [1.7.7] - 2026-11-27 — Hotfix OpenXML (Highlight & Comentários) & Poda Calibrada MCP `tools/list`` com saída compacta padrão (~95% de economia de tokens na suíte completa), heartbeat anti-travamento, preservação integral de falhas, ranking *Top 3* arquivos mais lentos e modo completo sob demanda (`bun run test:verbose`). *(Commit `1000793`)*
+  - Wrapper determinístico consolidado de `## [1.7.8] - 2026-12-01 — AGU Relacional Completa & TCU Padrão-Ouro
+
+### Added
+- **Contrato Relacional AGU (`client_sphere` & `client_regime`) e Triagem Nativa em 5 Baldes (`src/tools/juris/agu_relational_evaluator.ts`, `src/tools/juris/agu_precedent_triage.ts`, `anatomical_slicer.ts`):**
+  - Novos parâmetros opcionais `client_sphere` (`"FEDERAL" | "ESTADUAL" | "DISTRITAL" | "MUNICIPAL" | "NAO_INFORMADA"`) e `client_regime` (`"DIREITO_PUBLICO" | "ESTATAL_13303" | "NAO_INFORMADO"`) em `search_juris`, `fetch_juris`, `anatomical_slicer.ts`, MCP e CLI (`--client-sphere`, `--client-regime`);
+  - Avaliação relacional determinística (0 I/O): apenas `FEDERAL + DIREITO_PUBLICO` ativa eficácia vinculante/orientativa nativa (`vinculante_adm_federal` para Pareceres Art. 40, `vinculante_juridico_agu` para Súmulas AGU e `orientacao_consultiva` para ONs/Pareceres Referenciais); qualquer outra combinação aplica *downgrade* automático para `referencial_doutrinario` com justificativa jurídica explícita (Lei nº 13.303/2016 + Art. 173 da CF/88 para estatais federais; Pacto Federativo + PGE/PGDF/PGM + Art. 132 da CF/88 para entes subnacionais; *fail-safe* de não presunção para perfis omitidos) refletida na Camada `6A` e no Markdown do dossiê/inteiro teor.
+- **Conector `AGU` — 4 Espécies Live, Cache de Índice TTL 24h & Hidratação *Eager* (`src/tools/juris/providers/agu_sources.ts`, `agu_provider.ts`):**
+  - Cobertura live-first (sem catálogo estático congelado) para **ONs** (`/onsagu`), **Súmulas AGU** (`/sumula`), **Pareceres Vinculantes Art. 40** (`siscon.agu.gov.br/consultivo/vinculantes/`) e **Pareceres Referenciais / CNLCA** (`cgu.agu.gov.br/referenciais/`), com extração JSON segura via `indexOf` + balanceamento de colchetes (sem regex gulosa) e cache de índice TTL 24h honrando `force_live=true`;
+  - Hidratação *eager* em cache TTL 24h (limitada ao top-N de PDFs `resolveuid` das ONs via `unpdf` com concorrência limitada, timeout individual e degradação graciosa diante de WAF/timeout), evitando múltiplas idas ao portal no mesmo turno em `fetch_juris`, além de propagação da flag real `revogado`.
+- **Conector `TCU` — Súmulas Live (`/sumula/documento`) & Triagem Nativa em 5 Baldes (`src/tools/juris/tcu_precedent_triage.ts`, `tcu_provider.ts`):**
+  - Busca e `fetch` ao vivo em `/sumula/documento` ao lado de `/acordao-completo/documento` e `/jurisprudencia-selecionada/documento`, com normalização `SUMULA-TCU-NNN`, preservação real de `COLEGIADO`, `DATASESSAO`, `RELATOR`, `ENUNCIADO` e propagação da flag `VIGENTE` nos metadados e excerto;
+  - Triagem nativa em 5 baldes de Corte de Contas (`sumulas_plenario_paradigma`, `plenario`, `camaras`, `decisoes_monocraticas`, `nao_classificado`) com compactação progressiva `POINTER <= 880 B` e suporte aos modos `triaged`/`raw`/`compare`.
+
+### Changed
+- **Higiene MCP `tools/list` & Modularidade CLI (`src/mcp/tools_definition.ts`, `src/cli/help.ts`, `src/cli/index.ts`):**
+  - Fatoração de `CLIENT_JURISDICTION_PROPERTIES` compartilhada entre `search_juris` (`306` chars) e `fetch_juris` (`295` chars), reduzindo o payload `tools/list` para `24.467` chars (`<= 26.500`), e extração de `printCliHelp()` para `src/cli/help.ts` mantendo todos os arquivos `<= 500` linhas.
+
+---
+
+## [1.7.7] - 2026-11-27 — Hotfix OpenXML (Highlight & Comentários) & Poda Calibrada MCP `tools/list`` com saída compacta padrão (~95% de economia de tokens na suíte completa), heartbeat anti-travamento, preservação integral de falhas, ranking *Top 3* arquivos mais lentos e modo completo sob demanda (`bun run test:verbose`). *(Commit `1000793`)*
 
 ### Changed
 - **Elevação de Decisão & Auditoria Física Lei 9 (`src/bidding/evaluate_bidding_proposals.ts`, `scripts/check_lines.ts`, `src/mcp/spec.ts`):**
