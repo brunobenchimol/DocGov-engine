@@ -6,6 +6,22 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.9] - 2026-12-02 — Guard Triplo de Contexto & Raio-X Pareto
+
+### Added
+- **Guard Triplo de Contexto (`scripts/check_lines.ts`, `scripts/check_lines_helpers.ts`, `package.json`):**
+  - Evolução determinística do auditor da Lei 9 para avaliar simultaneamente 3 métricas em todos os arquivos `.ts` (`src/`, `test/`, `tests_live/`, `scripts/`): **linhas (`<= 500L`, `FAIL` inviolável)**, **tamanho em disco (`<= 40 KB` / `40.960 B`)** e **tokens estimados (`Math.ceil(bytes / 3.5) <= 11.500`)**;
+  - Normalização POSIX obrigatória (`.replace(/\\/g, "/")`) antes da consulta à `LEGACY_CONTEXT_ALLOWLIST` nominal (`src/mcp/spec.ts`, `src/constants/index.ts`), emitindo `WARN (LEGACY_ALLOWLIST)` com `exit 0` para os 2 arquivos legados até a Camada 2 (`v1.7.10`) e `FAIL` imediato (trava anti-regressão) para qualquer arquivo `.ts` novo fora da allowlist;
+  - Flag `--report` (e script `bun run check:context`) imprimindo a tabela Pareto ordenada por `kb` decrescente cobrindo `.ts` e `.md` (raiz + `docs/`, modo informativo `INFO (DOC_MD)`) com `exit 1` garantido se qualquer `.ts` falhar.
+- **Suíte Unitária Isolada (`test/check_lines_context_guard.test.ts`):**
+  - Testes puros em `os.tmpdir()` (limpos no `finally`, zero resíduo) cobrindo `PASS <= 40.250 B`, `FAIL` exclusivo por tokens (`40.251–40.960 B`), `FAIL` por bytes+tokens (`> 40.960 B`), `FAIL` por `> 500L` (inclusive na allowlist), `WARN (LEGACY_ALLOWLIST)` com `exit 0`, contagem exata de linhas legada (`499L`/`500L`) e saída CLI `--report`.
+
+### Changed
+- **Reorganização do `ROADMAP.md` (`v1.7.9`–`v1.7.18`):**
+  - Abertura da janela de buffer de 4 slots (`v1.7.9`–`v1.7.12`), reposicionando a Trilha B Onda 3 (`STF`/`STJ`/`TCE-CE`/`TCDF`) em `v1.7.13`, Onda 4 (`TCE-PA`/`TCM-PA`/`TCE-SP`/`TCE-MG`/`TCE-PR`) em `v1.7.14`, `Assert 38` em `v1.7.15` (hotfix `v1.7.16`) e `Assert 39` em `v1.7.17` (hotfix `v1.7.18`).
+
+---
+
 ## [1.7.8] - 2026-12-01 — AGU Relacional Completa & TCU Padrão-Ouro
 
 ### Added
