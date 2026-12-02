@@ -1,96 +1,180 @@
 // ============================================================================
-// Verificador de Teto Físico de Arquivos (Lei 9 do Estatuto de Governança)
+// Guard Triplo de Contexto (Lei 9 do Estatuto de Governança)
 // docgov-engine — scripts/check_lines.ts
-// Valida que nenhum arquivo em src/tools/juris/, test/, tests_live/ e scripts/
-// ultrapasse 500 linhas de código (Lei 9 estendida à governança de testes).
+// Valida: linhas <= 500L | tamanho <= 40 KB (40.960 B) | est_tokens <= 11.500.
+// Suporta --report (tabela Pareto .ts + .md) e --root <dir> para testes.
 // ============================================================================
 
-import { readdirSync, statSync, readFileSync, existsSync } from "fs";
-import { join, relative } from "path";
+import { join, relative, resolve } from "path";
+import {
+  collectFilesByExt,
+  evaluateFileMetrics,
+  formatParetoTable,
+  LEGACY_CONTEXT_ALLOWLIST,
+  MAX_BYTES,
+  MAX_EST_TOKENS,
+  MAX_LINES,
+  type FileGuardResult,
+} from "./check_lines_helpers.ts";
 
-const rootDir = join(import.meta.dir, "..");
-const MAX_LINES = 500;
+export interface CliOptions {
+  rootDir: string;
+  targetArg: string;
+  report: boolean;
+  includeAll: boolean;
+}
 
-const targetArg = process.argv[2]?.toLowerCase() || "all";
+export function buildTargetDirsMap(rootDir: string): Record<string, string[]> {
+  return {
+    juris: [join(rootDir, "src", "tools", "juris")],
+    core: [join(rootDir, "src", "core")],
+    utils: [join(rootDir, "src", "utils")],
+    pdf: [join(rootDir, "src", "utils", "pdf")],
+    forensics: [join(rootDir, "src", "utils", "forensics")],
+    contracts: [join(rootDir, "src", "contracts")],
+    arp: [join(rootDir, "src", "arp")],
+    bidding: [join(rootDir, "src", "bidding")],
+    direct_contracting: [join(rootDir, "src", "direct_contracting")],
+    demo_costs: [join(rootDir, "src", "demo_costs")],
+    engineering: [join(rootDir, "src", "engineering")],
+    cli: [join(rootDir, "src", "cli")],
+    mcp: [join(rootDir, "src", "mcp")],
+    parsers: [join(rootDir, "src", "parsers")],
+    constants: [join(rootDir, "src", "constants")],
+    types: [join(rootDir, "src", "types")],
+    inspect: [join(rootDir, "src", "tools", "inspect")],
+    openxml: [join(rootDir, "src", "tools", "openxml")],
+    pncp: [join(rootDir, "src", "tools", "pncp")],
+    audit: [join(rootDir, "src", "tools", "audit")],
+    bootstrap: [join(rootDir, "src", "tools", "bootstrap")],
+    test: [join(rootDir, "test")],
+    tests_live: [join(rootDir, "tests_live")],
+    scripts: [join(rootDir, "scripts")],
+    all: [
+      join(rootDir, "src"),
+      join(rootDir, "test"),
+      join(rootDir, "tests_live"),
+      join(rootDir, "scripts"),
+    ],
+  };
+}
 
-const targetDirsMap: Record<string, string[]> = {
-  juris: [join(rootDir, "src", "tools", "juris")],
-  core: [join(rootDir, "src", "core")],
-  utils: [join(rootDir, "src", "utils")],
-  pdf: [join(rootDir, "src", "utils", "pdf")],
-  forensics: [join(rootDir, "src", "utils", "forensics")],
-  contracts: [join(rootDir, "src", "contracts")],
-  arp: [join(rootDir, "src", "arp")],
-  bidding: [join(rootDir, "src", "bidding")],
-  direct_contracting: [join(rootDir, "src", "direct_contracting")],
-  demo_costs: [join(rootDir, "src", "demo_costs")],
-  engineering: [join(rootDir, "src", "engineering")],
-  cli: [join(rootDir, "src", "cli")],
-  mcp: [join(rootDir, "src", "mcp")],
-  parsers: [join(rootDir, "src", "parsers")],
-  constants: [join(rootDir, "src", "constants")],
-  types: [join(rootDir, "src", "types")],
-  inspect: [join(rootDir, "src", "tools", "inspect")],
-  openxml: [join(rootDir, "src", "tools", "openxml")],
-  pncp: [join(rootDir, "src", "tools", "pncp")],
-  audit: [join(rootDir, "src", "tools", "audit")],
-  bootstrap: [join(rootDir, "src", "tools", "bootstrap")],
-  test: [join(rootDir, "test")],
-  tests_live: [join(rootDir, "tests_live")],
-  scripts: [join(rootDir, "scripts")],
-  all: [
-    join(rootDir, "src"),
-    join(rootDir, "test"),
-    join(rootDir, "tests_live"),
-    join(rootDir, "scripts"),
-  ],
-};
+export function parseCliArgs(argv: string[], defaultRootDir: string): CliOptions {
+  let rootDir = defaultRootDir;
+  let targetArg = "all";
+  let report = false;
+  let includeAll = false;
 
-const auditDirs = targetDirsMap[targetArg] || targetDirsMap.all;
-
-function getAllTsFiles(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  const files: string[] = [];
-  for (const item of readdirSync(dir)) {
-    const full = join(dir, item);
-    const s = statSync(full);
-    if (s.isDirectory()) {
-      files.push(...getAllTsFiles(full));
-    } else if (item.endsWith(".ts")) {
-      files.push(full);
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg === "--report") {
+      report = true;
+    } else if (arg === "--all") {
+      includeAll = true;
+    } else if (arg === "--root" && i + 1 < argv.length) {
+      rootDir = resolve(argv[++i]!);
+    } else if (arg.startsWith("--root=")) {
+      rootDir = resolve(arg.slice("--root=".length));
+    } else if (!arg.startsWith("-")) {
+      targetArg = arg.toLowerCase();
     }
   }
-  return files;
+
+  return { rootDir, targetArg, report, includeAll };
 }
 
-let allFiles: string[] = [];
-for (const dir of auditDirs) {
-  allFiles.push(...getAllTsFiles(dir));
-}
+export function auditWorkspace(
+  options: CliOptions,
+  allowlist: ReadonlySet<string> = LEGACY_CONTEXT_ALLOWLIST
+): {
+  auditDirs: string[];
+  results: FileGuardResult[];
+  failures: FileGuardResult[];
+  warnings: FileGuardResult[];
+} {
+  const dirsMap = buildTargetDirsMap(options.rootDir);
+  const auditDirs = dirsMap[options.targetArg] || dirsMap.all!;
 
-let failed = false;
-
-console.log(
-  `Auditoria Física de Linhas — Lei 9 (Teto Estrito: <= ${MAX_LINES} linhas)\n` +
-  `Diretórios auditados: ${auditDirs.map((d) => relative(rootDir, d)).join(", ")}\n`
-);
-
-for (const file of allFiles) {
-  const content = readFileSync(file, "utf-8");
-  const lineCount = content.split("\n").length;
-  const rel = relative(rootDir, file).replace(/\\/g, "/");
-
-  if (lineCount > MAX_LINES) {
-    console.error(`❌ VIOLAÇÃO DA LEI 9: ${rel} possui ${lineCount} linhas (> ${MAX_LINES})!`);
-    failed = true;
-  } else {
-    console.log(`  ✅ ${rel.padEnd(50)} : ${lineCount} linhas`);
+  const tsFiles: string[] = [];
+  for (const dir of auditDirs) {
+    tsFiles.push(...collectFilesByExt(dir, ".ts", true));
   }
+
+  const results: FileGuardResult[] = tsFiles.map((file) =>
+    evaluateFileMetrics(options.rootDir, file, "ts", allowlist)
+  );
+
+  if (options.report && options.targetArg === "all") {
+    const mdFiles = [
+      ...collectFilesByExt(options.rootDir, ".md", false),
+      ...collectFilesByExt(join(options.rootDir, "docs"), ".md", true),
+    ];
+    for (const mdFile of mdFiles) {
+      results.push(evaluateFileMetrics(options.rootDir, mdFile, "md", allowlist));
+    }
+  }
+
+  const failures = results.filter((r) => r.status === "FAIL");
+  const warnings = results.filter((r) => r.status === "WARN (LEGACY_ALLOWLIST)");
+
+  return { auditDirs, results, failures, warnings };
 }
 
-if (failed) {
-  console.error(`\n❌ Falha na auditoria de conformidade da Lei 9. Reduza o tamanho dos arquivos.`);
-  process.exit(1);
-} else {
-  console.log(`\n✨ Conformidade Total com a Lei 9: Todos os ${allFiles.length} arquivos auditados respeitam <= ${MAX_LINES} linhas.`);
+function main(): void {
+  const defaultRoot = join(import.meta.dir, "..");
+  const opts = parseCliArgs(process.argv.slice(2), defaultRoot);
+  const { auditDirs, results, failures, warnings } = auditWorkspace(opts);
+
+  if (opts.report) {
+    console.log(
+      `Raio-X Pareto & Guard Triplo de Contexto (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB | <= ${MAX_EST_TOKENS} tokens)\n`
+    );
+    console.log(formatParetoTable(results, opts.includeAll));
+    console.log(
+      `\nResumo: ${results.length} arquivos escaneados | FAIL=${failures.length} | WARN=${warnings.length}`
+    );
+    if (failures.length > 0) {
+      for (const f of failures) {
+        console.error(`❌ FAIL: ${f.file} (${f.reasons.join(", ")})`);
+      }
+      process.exit(1);
+    }
+    return;
+  }
+
+  console.log(
+    `Guard Triplo de Contexto — Lei 9 (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB | <= ${MAX_EST_TOKENS} tokens)\n` +
+      `Diretórios auditados: ${auditDirs.map((d) => relative(opts.rootDir, d)).join(", ")}\n`
+  );
+
+  for (const r of results) {
+    if (r.status === "FAIL") {
+      console.error(
+        `❌ VIOLAÇÃO DA LEI 9: ${r.file} (${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok) [${r.reasons.join(", ")}]`
+      );
+    } else if (r.status === "WARN (LEGACY_ALLOWLIST)") {
+      console.warn(
+        `  ⚠️  ${r.file.padEnd(50)} : ${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok [WARN (LEGACY_ALLOWLIST)]`
+      );
+    } else {
+      console.log(
+        `  ✅ ${r.file.padEnd(50)} : ${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok`
+      );
+    }
+  }
+
+  if (failures.length > 0) {
+    console.error(
+      `\n❌ Falha no Guard Triplo da Lei 9 (${failures.length} violação(ões)).`
+    );
+    process.exit(1);
+  }
+
+  console.log(
+    `\n✨ Conformidade Lei 9: ${results.length} arquivos .ts auditados | FAIL=0 | WARN (LEGACY_ALLOWLIST)=${warnings.length}.`
+  );
+}
+
+if (import.meta.main) {
+  main();
 }

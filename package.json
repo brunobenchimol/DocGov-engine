@@ -16,6 +16,7 @@
     "build:linux": "bun build ./src/index.ts --compile --minify --outfile ./bin/docgov-engine",
     "build:windows": "bun build ./src/index.ts --compile --target=bun-windows-x64 --minify --outfile ./bin/docgov-engine.exe",
     "check:lines": "bun run ./scripts/check_lines.ts",
+    "check:context": "bun run ./scripts/check_lines.ts --report",
     "dump:spec": "bun run ./src/index.ts --dump-spec docs/especificacao_motor.md",
     "release:notes": "bun run ./scripts/extract_release_notes.ts",
     "smoke:real:discover": "bun run ./scripts/discover_real_corpus.ts",
