@@ -20,7 +20,7 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | MCP Server | `src/mcp/server.ts` | Servidor JSON-RPC 2.0 sobre `stdio` (`initialize`, `tools/list`, `tools/call`, `prompts/*`). |
 | MCP Schemas | `src/mcp/tools_definition.ts` | Definição JSON Schema e metadados das **16 ferramentas MCP nativas** (orçamento estrito Eixo 5 `<= 600` chars / ~150 tokens por `description` no `tools/list`, abrangendo `src/demo_costs/audit_runner.ts` e `src/engineering/tool_definition.ts`, sob trava anti-regressão em `test/mcp_spec.test.ts` desde `v1.6.10`). |
 | MCP Dispatcher | `src/mcp/tool_dispatchers.ts` | Roteamento tipado de chamadas MCP para os motores de domínio. |
-| Self-Discovery Spec | `src/mcp/spec.ts` | Gerador `generateEngineSpecMarkdown()` que alimenta `--dump-spec` e `docs/especificacao_motor.md`. |
+| Self-Discovery Spec | `src/mcp/spec.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec/docx.ts`, `src/mcp/spec/pncp.ts`, `src/mcp/spec/juris.ts`, `src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts` | Orquestrador `generateEngineSpecMarkdown()` e submódulos coesos (`<= 35 KB`) que alimentam `--dump-spec` e `docs/especificacao_motor.md`. |
 
 ---
 
