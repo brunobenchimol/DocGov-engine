@@ -6,6 +6,23 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.10] - 2026-12-02 — Fatiamento de Código + Guard Triplo Calibrado & Bloqueante
+
+### Changed
+- **Fatiamento Modular de `src/mcp/spec.ts` (`91,40 KB` -> submódulos `<= 32,03 KB`):**
+  - Decomposição em 6 submódulos coesos em `src/mcp/spec/` (`header.ts`, `docx.ts`, `pncp.ts`, `juris.ts`, `audit_gen5.ts`, `audit_gen6.ts`) orquestrados por `src/mcp/spec.ts` (`31L | 1,68 KB`), preservando 100% dos exports públicos e paridade SHA-256 integral no `--dump-spec` (exceto bump de versão).
+- **Fatiamento Modular de `src/constants/index.ts` (`59,64 KB` -> submódulos `<= 20,77 KB`):**
+  - Decomposição em `src/constants/meta.ts`, `instructions_core.ts`, `instructions_resilience.ts`, `instructions.ts` e `workflow_guide.ts`, mantendo `src/constants/index.ts` como barrel re-export puro (`4L | 0,10 KB`) com paridade SHA-256 exata em `DOCX_ENGINE_INSTRUCTIONS` e `DOCX_WORKFLOW_GUIDE_TEXT`.
+- **Alívio Preventivo de `src/mcp/tools_definition.ts` (`471L` -> `319L`):**
+  - Extração das definições de domínio JURIS (`src/mcp/tools_definition_juris.ts`) e PNCP (`src/mcp/tools_definition_pncp.ts`), preservando a ordem exata das 16 ferramentas e paridade SHA-256 / tamanho exato (`24.457` chars) no payload `tools/list`.
+- **Recalibração Bloqueante do Guard Triplo & Extinção da Allowlist de Código (`scripts/check_lines_helpers.ts`, `scripts/check_lines.ts`, `test/check_lines_context_guard.test.ts`):**
+  - Novos limites calibrados: `MAX_LINES = 500`, `MAX_BYTES = 44_032` (`43 KB`), `est_tokens = Math.ceil(bytes / 3.0)` (`TOKEN_BYTES_DIVISOR = 3.0`) e `MAX_EST_TOKENS = 14_700`;
+  - **`LEGACY_CONTEXT_ALLOWLIST` zerada (`size === 0`):** 100% dos arquivos `.ts` em `src/`, `scripts/`, `test/` e `tests_live/` passam com **`FAIL=0 | WARN=0`** em `bun run check:lines`.
+- **Institucionalização do Passo 0 na Governança (`AGENTS.md`, `docs/ARCHITECTURE_AND_MODULES.md`):**
+  - Formalização na Lei 9 e no DoD item 9 do protocolo permanente de economia de contexto: Passo 0 via `invoke_subagent` (*read-only*), leitura cirúrgica (`grep` + faixa de linhas) em documentos `> 43 KB`, `edit_file` estrito e testes cirúrgicos por micro-commit.
+
+---
+
 ## [1.7.9] - 2026-12-02 — Guard Triplo de Contexto & Raio-X Pareto
 
 ### Added
