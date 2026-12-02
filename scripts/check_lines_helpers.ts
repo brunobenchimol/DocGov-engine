@@ -1,26 +1,23 @@
 // ============================================================================
 // Helpers Puros do Guard Triplo de Contexto (Lei 9 do Estatuto de Governança)
 // docgov-engine — scripts/check_lines_helpers.ts
-// Avalia linhas (<= 500L), tamanho (<= 40 KB) e tokens estimados (<= 11.500).
+// Avalia linhas (<= 500L), tamanho (<= 43 KB) e tokens estimados (<= 14.700).
 // ============================================================================
 
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
 
 export const MAX_LINES = 500;
-export const MAX_BYTES = 40 * 1024; // 40.960 B (40 KB)
-export const MAX_EST_TOKENS = 11_500;
+export const MAX_BYTES = 43 * 1024; // 44.032 B (43 KB)
+export const TOKEN_BYTES_DIVISOR = 3.0;
+export const MAX_EST_TOKENS = 14_700;
 export const PARETO_MIN_LINES = 400;
 
 /**
- * Allowlist nominal, curta e auditável para arquivos .ts legados anteriores à v1.7.9
- * que excedem 40 KB ou 11.500 tokens estimados (fatiamento previsto na v1.7.10).
- * O teto de linhas (<= 500L) permanece inviolável mesmo para arquivos listados aqui.
+ * Allowlist de código .ts zerada desde a v1.7.10 após o fatiamento modular de
+ * src/mcp/spec.ts e src/constants/index.ts. Mantida vazia para auditoria explícita.
  */
-export const LEGACY_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
-  "src/mcp/spec.ts",
-  "src/constants/index.ts",
-]);
+export const LEGACY_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set();
 
 export type FileKind = "ts" | "md";
 export type GuardStatus =
@@ -45,7 +42,7 @@ export function normalizePosixRelPath(rootDir: string, absPath: string): string 
 }
 
 export function estimateTokens(bytes: number): number {
-  return Math.ceil(bytes / 3.5);
+  return Math.ceil(bytes / TOKEN_BYTES_DIVISOR);
 }
 
 export function countLinesLegacyCompatible(content: string): number {

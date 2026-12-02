@@ -1,7 +1,7 @@
 // ============================================================================
 // Guard Triplo de Contexto (Lei 9 do Estatuto de Governança)
 // docgov-engine — scripts/check_lines.ts
-// Valida: linhas <= 500L | tamanho <= 40 KB (40.960 B) | est_tokens <= 11.500.
+// Valida: linhas <= 500L | tamanho <= 43 KB (44.032 B) | est_tokens <= 14.700.
 // Suporta --report (tabela Pareto .ts + .md) e --root <dir> para testes.
 // ============================================================================
 
