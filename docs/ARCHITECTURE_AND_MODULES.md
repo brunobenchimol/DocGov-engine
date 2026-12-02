@@ -11,7 +11,7 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | Camada | Arquivo | Responsabilidade Principal |
 | :--- | :--- | :--- |
 | Barrel / Entry | `src/index.ts` | Ponto de entrada único (MCP stdio por padrão ou CLI por flags) e barrel de exportações públicas. |
-| Constantes & Guias | `src/constants/index.ts` | `VERSION`, `DOCX_ENGINE_INSTRUCTIONS` e `DOCX_WORKFLOW_GUIDE_TEXT`. |
+| Constantes & Guias | `src/constants/index.ts`, `src/constants/meta.ts`, `src/constants/instructions.ts`, `src/constants/instructions_core.ts`, `src/constants/instructions_resilience.ts`, `src/constants/workflow_guide.ts` | Barrel puro e submódulos coesos (`<= 35 KB`) de `VERSION`, `GITHUB_REPO`, `DOCX_ENGINE_INSTRUCTIONS` e `DOCX_WORKFLOW_GUIDE_TEXT`. |
 | Limites Bimodais MCP | `src/config/mcp_limits.ts` | Tetos centralizados da Lei 2 Bimodal (`MCP_INLINE_MAX_BYTES = 8192` via env, `MCP_POINTER_MAX_BYTES = 1024`, margem de estresse `880` e hints canônicos). |
 | Tipagem Global | `src/types/index.ts` | Interfaces compartilhadas (`SlotsManifest`, `InspectionResult`, `PdfExtractionResult`, `DocumentForensicMeta`, etc.). |
 | CLI Core | `src/cli/index.ts`, `src/cli/help.ts` | Parser principal da CLI (`--help` em `help.ts`, `--version`, documentos, template, diff). |
