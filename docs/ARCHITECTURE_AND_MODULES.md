@@ -1,4 +1,4 @@
-# Arquitetura e Índice de Módulos — docgov-engine (v1.7.10)
+# Arquitetura e Índice de Módulos — docgov-engine (v1.7.11)
 
 Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolvedores**. Consulte-o antes de buscar arquivos no repositório para localizar exatamente os módulos de implementação (`src/`), scripts (`scripts/`) e suítes de validação (`test/`, `tests_live/`) de cada domínio.
 
@@ -15,12 +15,12 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | Limites Bimodais MCP | `src/config/mcp_limits.ts` | Tetos centralizados da Lei 2 Bimodal (`MCP_INLINE_MAX_BYTES = 8192` via env, `MCP_POINTER_MAX_BYTES = 1024`, margem de estresse `880` e hints canônicos). |
 | Tipagem Global | `src/types/index.ts` | Interfaces compartilhadas (`SlotsManifest`, `InspectionResult`, `PdfExtractionResult`, `DocumentForensicMeta`, etc.). |
 | CLI Core | `src/cli/index.ts`, `src/cli/help.ts` | Parser principal da CLI (`--help` em `help.ts`, `--version`, documentos, template, diff). |
-| CLI Conectores | `src/cli/connectors_cli.ts` | Subcomandos `--search-pncp`, `--fetch-pncp`, `--search-juris`, `--fetch-juris`, `--dump-spec` e `--update`. |
+| CLI Conectores | `src/cli/connectors_cli.ts` | Subcomandos `--search-pncp`, `--fetch-pncp`, `--search-juris`, `--fetch-juris`, `--dump-spec`, `--dump-spec-dir` e `--update`. |
 | CLI Gen5 / Gen6 / Gen6.5 | `src/cli/contracts_cli.ts` | Subcomandos `audit-contract`, `govern-arp`, `evaluate-proposals`, `audit-direct-contracting`, `audit-demo-regime` e `audit-engineering-works`. |
 | MCP Server | `src/mcp/server.ts` | Servidor JSON-RPC 2.0 sobre `stdio` (`initialize`, `tools/list`, `tools/call`, `prompts/*`). |
 | MCP Schemas | `src/mcp/tools_definition.ts`, `src/mcp/tools_definition_pncp.ts`, `src/mcp/tools_definition_juris.ts` | Definição JSON Schema e metadados das **16 ferramentas MCP nativas** (orçamento estrito Eixo 5 `<= 600` chars / ~150 tokens por `description` no `tools/list`, abrangendo `src/demo_costs/audit_runner.ts` e `src/engineering/tool_definition.ts`, sob trava anti-regressão em `test/mcp_spec.test.ts` desde `v1.6.10`). |
 | MCP Dispatcher | `src/mcp/tool_dispatchers.ts` | Roteamento tipado de chamadas MCP para os motores de domínio. |
-| Self-Discovery Spec | `src/mcp/spec.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec/docx.ts`, `src/mcp/spec/pncp.ts`, `src/mcp/spec/juris.ts`, `src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts` | Orquestrador `generateEngineSpecMarkdown()` e submódulos coesos (`<= 35 KB`) que alimentam `--dump-spec` e `docs/especificacao_motor.md`. |
+| Self-Discovery Spec | `src/mcp/spec.ts`, `src/mcp/spec_exporter.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec/docx.ts`, `src/mcp/spec/pncp.ts`, `src/mcp/spec/juris.ts`, `src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts` | Orquestrador `generateEngineSpecMarkdown()` (`--dump-spec`), exportador modular `exportEngineSpecDir()` (`--dump-spec-dir`, `skill_spec.md` + `specs/*.md`, validado em `test/spec_dir_exporter.test.ts`) e submódulos coesos (`<= 35 KB`). |
 
 ---
 

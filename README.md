@@ -1,4 +1,4 @@
-# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v1.7.10)
+# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v1.7.11)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -87,9 +87,10 @@ Depois de baixado pela primeira vez, o próprio binário consegue verificar nova
 
 ---
 
-## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.10` (Fatiamento de Código + Guard Triplo Calibrado & Bloqueante)
+## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.11` (Exportação Modular `--dump-spec-dir` & Roteamento Read-on-Trigger)
 
-A série **`v1.7.0`–`v1.7.10`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS, a **Higienização Estrutural do domínio JURIS (`v1.7.3`)**, a **Blindagem `ENG-10` + Camada Universal de I/O (`v1.7.4`)**, a **Otimização MCP Híbrido `8 KB` + Lei 2 Bimodal (`v1.7.5`)**, o **Corte Limpo Global JURIS (`v1.7.6`)**, o **Hotfix OpenXML + Poda Calibrada MCP (`v1.7.7`)**, a **AGU Relacional Completa + TCU Padrão-Ouro (`v1.7.8`)**, o **Guard Triplo de Contexto + Raio-X Pareto (`v1.7.9`)** e o **Fatiamento Modular de Código + Guard Triplo Calibrado & Bloqueante (`v1.7.10`)**, mantendo exatamente as **16 ferramentas MCP** sob o orçamento de tokens do Eixo 5 (`<= 600` caracteres por `description`) com contrato bimodal único em CLI e MCP (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY < 1 KB`):
+A série **`v1.7.0`–`v1.7.11`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS, a **Higienização Estrutural do domínio JURIS (`v1.7.3`)**, a **Blindagem `ENG-10` + Camada Universal de I/O (`v1.7.4`)**, a **Otimização MCP Híbrido `8 KB` + Lei 2 Bimodal (`v1.7.5`)**, o **Corte Limpo Global JURIS (`v1.7.6`)**, o **Hotfix OpenXML + Poda Calibrada MCP (`v1.7.7`)**, a **AGU Relacional Completa + TCU Padrão-Ouro (`v1.7.8`)**, o **Guard Triplo de Contexto + Raio-X Pareto (`v1.7.9`)**, o **Fatiamento Modular de Código + Guard Triplo Calibrado & Bloqueante (`v1.7.10`)** e a **Exportação Modular `--dump-spec-dir` (`v1.7.11`)**, mantendo exatamente as **16 ferramentas MCP** sob o orçamento de tokens do Eixo 5 (`<= 600` caracteres por `description`) com contrato bimodal único em CLI e MCP (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY < 1 KB`):
+- **Exportação Modular `--dump-spec-dir <dir>` (`v1.7.11` — `src/mcp/spec_exporter.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec.ts`, `src/cli/connectors_cli.ts`, `test/spec_dir_exporter.test.ts`):** Nova flag CLI simétrica (`--dump-spec-dir <dir>` e `--dump-spec-dir=<dir>`) emitindo deterministicamente (UTF-8 sem BOM, `\n`, limpeza de `.md` obsoletos) exatamente **7 arquivos** sob tetos estritos de leitura em 1 passo (`skill_spec.md <= 38 KB / <= 350L` e `specs/{core_protocol,docx,pncp,juris,audit_gen5,audit_gen6}.md <= 38 KB / <= 400L`), com índice *Read-on-Trigger* (`SE -> ENTÃO LEIA`), links clicáveis, hierarquia limpa `H1 -> H2 -> H3`, cobertura integral das 16 tools e **0 bytes** de impacto em `--dump-spec` e `tools/list` (`24.457` chars), validados por 290 arquivos `.ts` (`FAIL=0 | WARN=0`), 470 testes (`84` arquivos) e `12/12` no `smoke:real`.
 - **Fatiamento Modular de Código & Guard Triplo Calibrado (`v1.7.10` — `src/mcp/spec/`, `src/constants/`, `src/mcp/tools_definition_*.ts`, `scripts/check_lines*.ts`, `AGENTS.md`):** Decomposição de `src/mcp/spec.ts` (`91,40 KB` -> 6 submódulos `<= 32,03 KB` + orquestrador `1,68 KB`), `src/constants/index.ts` (`59,64 KB` -> 5 submódulos `<= 20,77 KB` + barrel puro `4L`) e `src/mcp/tools_definition.ts` (`471L` -> `319L` extraindo JURIS e PNCP) com paridade SHA-256 integral (`tools/list` exato em `24.457` chars), recalibração bloqueante do Guard Triplo (`<= 500L` / `<= 43 KB` / `Math.ceil(bytes / 3.0) <= 14.700` tokens) com **allowlist de código `.ts` zerada (`FAIL=0 | WARN=0`)** e institucionalização do Passo 0 (*read-only* via `invoke_subagent`) na Lei 9 do `AGENTS.md`.
 - **Guard Triplo de Contexto & Raio-X Pareto (`v1.7.9` — `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts`, `test/check_lines_context_guard.test.ts`):** Evolução do auditor da Lei 9 para avaliar deterministicamente as 3 métricas em todos os `.ts` (`<= 500L` inviolável, `<= 40 KB` / `40.960 B` e `est_tokens = Math.ceil(bytes / 3.5) <= 11.500`), com normalização POSIX multiplataforma, allowlist nominal auditável (`src/mcp/spec.ts`, `src/constants/index.ts` em `WARN (LEGACY_ALLOWLIST)` até `v1.7.10`), trava anti-regressão `FAIL` imediata para novos arquivos densos e flag `--report` / script `bun run check:context` exibindo a tabela Pareto (`.ts` + `.md` informativo `INFO (DOC_MD)`).
 - **AGU Relacional Completa & TCU Padrão-Ouro (`v1.7.8` — `agu_relational_evaluator.ts`, `agu_precedent_triage.ts`, `agu_sources.ts`, `agu_provider.ts`, `tcu_precedent_triage.ts`, `tcu_provider.ts`):** Contrato relacional `client_sphere`/`client_regime` (ativando eficácia nativa somente em `FEDERAL + DIREITO_PUBLICO` e aplicando *downgrade* automático para `referencial_doutrinario` com fundamento na Lei 13.303/Art. 173 CF, Pacto Federativo/Art. 132 CF ou *fail-safe* de não presunção na Camada `6A` e nos 5 baldes nativos AGU); cobertura live das 4 espécies AGU (ONs, Súmulas, Pareceres Art. 40 SISCON e Referenciais CGU) com cache TTL 24h de índice, hidratação *eager* limitada de PDFs (`unpdf`) e flag `revogado`; expansão do `TcuProvider` para `/sumula/documento` ao vivo (`SUMULA-TCU-NNN`, flag `VIGENTE` e triagem nativa em 5 baldes) com `tools/list` enxuto (`<= 24,5 KB`).
@@ -211,7 +212,7 @@ A série **`v1.7.0`–`v1.7.10`** consolida os **Pilares Anti-Fraude 1 e 5** 100
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v1.7.10`):** Inclusão mandatória do campo `"engine_version": "1.7.10"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v1.7.11`):** Inclusão mandatória do campo `"engine_version": "1.7.11"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 1024 B` / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 1024 B` (`<= 880 B` em Gen5/Gen6). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**
@@ -225,7 +226,7 @@ O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligênc
 7. **Padrão Exact Copy-Paste Error:** Validação fail-fast estrita em `slots_manifest.json` e `relatorio_auditoria.json`. Em caso de erro de contrato ou `applied_slots_count === 0`, o motor interrompe a execução com a instrução mandatória:
    > *"NÃO faça leituras exploratórias no repositório. Reescreva imediatamente o arquivo utilizando estritamente o contrato abaixo:"*
    acompanhada do snippet JSON canônico completo e pronto para copiar e colar.
-8. **Exportação de Especificação Técnica Integral (`--dump-spec`):** Exporta a especificação técnica integral do motor em Markdown (UTF-8) para alinhamento instantâneo com agentes consumidores.
+8. **Exportação de Especificação Técnica Integral e Modular (`--dump-spec` / `--dump-spec-dir`):** Exporta a especificação técnica integral em Markdown único (`--dump-spec`) ou em arquitetura modular *Read-on-Trigger* (`--dump-spec-dir <dir>` com `skill_spec.md` + `specs/*.md`) para alinhamento enxuto com agentes consumidores.
 9. **Radar das 14 Zonas de Impugnação (`Z1` a `Z14`):** Varre as linhas de `.pdf` e `.docx` identificando atestados, prazos, garantias, marcas exclusivas, datasheets direcionados, métricas, orçamentos e cruzamento multipeça.
 10. **Auto-Inspeção Integrada no Preenchimento:** O `fill_docx_template` executa automaticamente a inspeção estrutural pós-compilação gravando `state/inspecao_<stem>.json` e `state/visao_auditoria_<stem>.md`, dispensando rodar `inspect_doc` novamente.
 11. **Auditoria Matemática de Planilhas Orçamentárias:** Realiza a checagem aritmética exata em centavos inteiros ($Qtd \times Unit = Total$, subtotais e total geral) e o cruzamento com menções textuais de valor global no Radar `Z10`/`Z12`, persistindo `state/auditoria_orcamentaria_<stem>.json`.
@@ -378,8 +379,9 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 ./docgov-engine --fetch-juris --court TCU --id "Acórdão 1234/2023 - Plenário"
 ./docgov-engine --fetch-juris --court STJ --id "REsp 1.987.654/DF" --topic "vantajosidade econômica"
 
-# 9. Exportar especificação técnica normativa em Markdown
+# 9. Exportar especificação técnica normativa em Markdown (integral ou modular Read-on-Trigger)
 ./docgov-engine --dump-spec especificacao_motor.md
+./docgov-engine --dump-spec-dir ./docs/skill_specs
 
 # 10. Verificar / Atualizar o próprio binário
 ./docgov-engine --check-update
@@ -413,6 +415,7 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 | :--- | :--- |
 | *(sem argumentos)* ou `--mcp` | Inicia o servidor MCP via `stdio` (comportamento padrão). |
 | `--dump-spec [caminho.md]` | Exporta a especificação técnica integral do motor em Markdown (UTF-8). |
+| `--dump-spec-dir <diretorio>` | Exporta especificação modular *Read-on-Trigger* (`skill_spec.md` + `specs/*.md`) sob tetos estritos de leitura. |
 | `--bootstrap-case` | Cria `inputs/`, `state/`, `templates/`, `output/` em `--case-dir`, copia e inspeciona `.docx` e `.pdf` imediatamente, gerando a Cartografia, o Radar Z1..Z14, o Dossiê de Hotspots e o Índice Mestre. |
 | `--wait` | Aguarda a conclusão da cópia dos arquivos pesados em segundo plano no `--bootstrap-case`. |
 | `--inspect <arq.docx\|.pdf>` | Extrai mapa estrutural (`state/estrutura_<stem>.json`), gera `state/visao_auditoria_<stem>.md`, `state/dossie_hotspots_<stem>.md`, executa auditoria orçamentária e busca no Cache Global. |

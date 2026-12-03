@@ -6,6 +6,24 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.11] - 2026-12-03 — Exportação Modular `--dump-spec-dir` & Roteamento *Read-on-Trigger*
+
+### Added
+- **Exportador Modular Determinístico (`src/mcp/spec_exporter.ts`, `src/index.ts`):**
+  - Implementação de `buildModularSpecFiles()` e `exportEngineSpecDir(targetDir)` utilizando `writeFileSafeSync` (`src/utils/fs_safe_io.ts`), emitindo deterministicamente (UTF-8 sem BOM, `\n`, zero timestamps variáveis e limpeza automática de `.md` obsoletos em `specs/`) exatamente **7 arquivos** sob tetos estritos: `skill_spec.md` (`62L | 9,12 KB | 3.113 est_tokens`, teto `<= 38 KB / <= 350L / <= 13.000 tokens`) e `specs/{core_protocol,docx,pncp,juris,audit_gen5,audit_gen6}.md` (`<= 166L | <= 27,97 KB | <= 9.549 est_tokens`, teto `<= 38 KB / <= 400L / <= 13.000 tokens`).
+  - Índice `skill_spec.md` com Regras Globais (`1..4`), alerta de resolução relativa de caminhos na Seção 2, Tabela de Roteamento *Read-on-Trigger* (`SE -> ENTÃO LEIA`) para todos os 6 submódulos (incluindo `specs/core_protocol.md` para os itens `5..33`), Índice Direto das 16 Tools MCP com links Markdown clicáveis e Seção 3 (`Cache Global`).
+  - Hierarquia limpa `H1 -> H2 -> H3` nos módulos de domínio com back-link `[← Voltar ao Índice Canônico](../skill_spec.md)` e cross-link `[Protocolo Transversal (Itens 5..33)](core_protocol.md)`, sem `## 2.` pendurado em `specs/core_protocol.md`.
+- **Flag CLI Simétrica `--dump-spec-dir` (`src/cli/connectors_cli.ts`, `src/cli/help.ts`, `src/cli/index.ts`, `src/index.ts`):**
+  - Exposição simétrica de `--dump-spec-dir <dir>` e `--dump-spec-dir=<dir>` preservando caminhos com espaços e validação fail-fast (`exitCode === 1` para valor omitido, vazio ou iniciado com `-`, incluindo `--dump-spec-dir --help`), mantendo `src/cli/index.ts` inalterado em `471L` (`+0L`).
+- **Suíte de Completude & Regressão (`test/spec_dir_exporter.test.ts`):**
+  - Validação completa em `os.tmpdir()` (incluindo diretórios com espaços no nome e cleanup em `finally`) cobrindo os 7 artefatos, tetos rígidos de tamanho/linhas/tokens, limpeza de `.md` obsoletos, cobertura de 100% das 16 tools sem ponteiros órfãos, paridade integral do `--dump-spec` legado, invocação CLI positiva/negativa e invariância de `tools/list` (`24.457` chars).
+
+### Changed
+- **Particionamento Interno de `src/mcp/spec/header.ts` e `src/mcp/spec.ts` com Paridade Byte-a-Byte:**
+  - Extração de `buildSpecGlobalRulesSection()` (H1 + intro + Itens `1..4`) e `buildSpecCoreProtocolSection()` (Itens `5..33`) em `header.ts` e de `buildSpecRegistryCacheSection()` em `spec.ts`, preservando `generateEngineSpecMarkdown()` (`--dump-spec`) e `docs/especificacao_motor.md` com 0 bytes de diferença estrutural e zero alterações em `src/tools/juris/*` e `src/mcp/tools_definition*.ts` (290 `.ts` com `FAIL=0 | WARN=0`, 470 testes em 84 arquivos e `12/12` no `smoke:real`).
+
+---
+
 ## [1.7.10] - 2026-12-02 — Fatiamento de Código + Guard Triplo Calibrado & Bloqueante
 
 ### Changed
