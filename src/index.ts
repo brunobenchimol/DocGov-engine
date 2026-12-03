@@ -59,8 +59,9 @@ export * from "./engineering/index.ts";
 export * from "./mcp/tool_dispatchers.ts";
 export * from "./cli/contracts_cli.ts";
 
-// 8. Servidor MCP e Especificação Técnica (--dump-spec)
+// 8. Servidor MCP e Especificação Técnica (--dump-spec / --dump-spec-dir)
 export * from "./mcp/spec.ts";
+export * from "./mcp/spec_exporter.ts";
 export * from "./mcp/server.ts";
 
 // 9. Modo CLI
@@ -83,6 +84,8 @@ if (import.meta.main) {
   // Caso contrário (sem args ou com --mcp), sobe como MCP server imediatamente.
   if (
     args.includes("--dump-spec") ||
+    args.includes("--dump-spec-dir") ||
+    args.some((arg) => arg.startsWith("--dump-spec-dir=")) ||
     args.includes("--internal-bg-copy") ||
     args.includes("--bootstrap-case") ||
     args.includes("--inspect") ||

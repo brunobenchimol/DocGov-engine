@@ -52,13 +52,13 @@ export async function runCli(args: string[]) {
     return;
   }
 
-  if (args.includes("--help") || args.includes("-h")) {
-    printCliHelp();
+  // 0b) Modos de Manutenção e Atualização (--dump-spec, --dump-spec-dir, --internal-bg-copy, --update)
+  if (await handleMaintenanceCli(args)) {
     return;
   }
 
-  // 0c) Modos de Manutenção e Atualização (--dump-spec, --internal-bg-copy, --update)
-  if (await handleMaintenanceCli(args)) {
+  if (args.includes("--help") || args.includes("-h")) {
+    printCliHelp();
     return;
   }
 

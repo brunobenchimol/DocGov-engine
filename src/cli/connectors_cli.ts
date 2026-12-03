@@ -17,6 +17,7 @@ import {
   buildFetchJurisHybridEnvelope,
 } from "../tools/juris/index.ts";
 import { generateEngineSpecMarkdown } from "../mcp/spec.ts";
+import { exportEngineSpecDir } from "../mcp/spec_exporter.ts";
 import { selfUpdate } from "../core/updater.ts";
 import { executeBackgroundCopyTask } from "../tools/bootstrap.ts";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -39,6 +40,25 @@ function getCliFlagValue(args: string[], flag: string): string | undefined {
 }
 
 export async function handleMaintenanceCli(args: string[]): Promise<boolean> {
+  // Modo --dump-spec-dir
+  if (
+    args.includes("--dump-spec-dir") ||
+    args.some((arg) => arg.startsWith("--dump-spec-dir="))
+  ) {
+    const targetDir = getCliFlagValue(args, "--dump-spec-dir");
+    if (!targetDir || !targetDir.trim() || targetDir.trim().startsWith("-")) {
+      console.error(
+        "Erro: --dump-spec-dir exige um diretório de destino válido (ex.: --dump-spec-dir ./docs/skill_specs).",
+      );
+      process.exit(1);
+    }
+    const result = exportEngineSpecDir(targetDir);
+    console.log(
+      `Especificação modular exportada com sucesso em: ${result.targetDir} (${result.filesCount} arquivos, v${result.engineVersion})`,
+    );
+    return true;
+  }
+
   // Modo --dump-spec
   if (args.includes("--dump-spec")) {
     const specIdx = args.indexOf("--dump-spec");
