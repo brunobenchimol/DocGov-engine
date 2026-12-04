@@ -6,6 +6,24 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.12] - 2026-12-04 — Fix `next_step_hint` `POINTER` em `search_juris` & Gate E2E `stdout`
+
+### Fixed
+- **Preservação de `next_step_hint` em Modo `POINTER` no `search_juris` (`src/tools/juris/precedent_triage_core.ts`, `src/tools/juris/juris_hybrid_envelopes.ts`):**
+  - Exportação de `SEARCH_JURIS_POINTER_HINT` (`"Chamar read_file em artifact_path."`) e detecção explícita `isPointerEnvelope(payload)` (`delivery_mode === "POINTER"`) em `compactPayloadOverheadStage` (níveis 1–3) e `trimOptionalFieldsBeforeDrop`, impedindo que `next_step_hint` degrade para `"Consulte ..."`, `"Ver results_md"`, `"Ver md"` ou `"md"` sob estresse de orçamento `<= 880 B` com `agu_triage`, `tcu_triage` e `tst_triage`.
+  - Remoção do import morto de `MCP_POINTER_HINT` e descarte cirúrgico da chave redundante `results_md` em modo `POINTER` antes de sacrificar `top_hits`, preservando integralmente o contrato `INLINE` (`<= 8.192 B` com `statutory_bridge_applied`, `top_hits`, `client_sphere`, `client_regime` e `*_triage` intactos) e mantendo `tools/list` inalterado em `24.457` chars.
+
+### Added
+- **Gate E2E `stdout` de Regressão `INLINE` + `POINTER` (`test/search_juris_pointer_hint_v1712.test.ts`):**
+  - Suíte dedicada (`229L <= 250L`, sem inflar `test/juris/juris_triage_envelopes_v178.test.ts`) cobrindo CLI em processo, subprocesso `stdout` real (`Bun.spawn`) e MCP (`handleCallTool("search_juris", ...)`) para **AGU**, **TCU** e **TST** em `INLINE` e `POINTER` (`MCP_INLINE_MAX_BYTES=512`, `1024`, `2048`), garantindo `delivery_mode == "POINTER"`, `read_file_required == true`, `next_step_hint` contendo `read_file` + `artifact_path` e payload `<= 880 B`.
+
+### Changed
+- **Lockstep `v1.7.12`, Buffer Camada 3 & Planejamento `ROADMAP.md`:**
+  - Atualização de versão para `1.7.12` em `package.json`, `src/constants/meta.ts`, `docs/especificacao_motor.md` (`--dump-spec`), `README.md`, `docs/ARCHITECTURE_AND_MODULES.md` e `docs/CAPABILITIES_EVOLUTION_HISTORY.md`.
+  - Fechamento do Slot 4/4 (`v1.7.12`) no `ROADMAP.md` mantendo `v1.7.13`–`v1.7.17` intactos e registrando a `v1.7.18` *(reavaliável pós-uso real)* para otimização de `cases/*/state/*.md` e visões Markdown dos conectores.
+
+---
+
 ## [1.7.11] - 2026-12-03 — Exportação Modular `--dump-spec-dir` & Roteamento *Read-on-Trigger*
 
 ### Added
