@@ -278,14 +278,26 @@ export function slimTopHitsInPlace(
   });
 }
 
+export const SEARCH_JURIS_POINTER_HINT = "Chamar read_file em artifact_path.";
+
+function isPointerEnvelope(payload: SearchJurisSyntheticResult): boolean {
+  return (payload as any).delivery_mode === "POINTER";
+}
+
 export function compactPayloadOverheadStage(
   payload: SearchJurisSyntheticResult,
   relMd: string,
   courtTag: string,
   level: 1 | 2 | 3
 ): void {
+  const isPointer = isPointerEnvelope(payload);
+
   if (level === 1) {
-    payload.next_step_hint = relMd.length > 44 ? "Ver results_md" : `Consulte ${relMd}`;
+    payload.next_step_hint = isPointer
+      ? SEARCH_JURIS_POINTER_HINT
+      : relMd.length > 44
+        ? "Ver results_md"
+        : `Consulte ${relMd}`;
     slimTopHitsInPlace(payload, 2, 36);
     if (payload.statutory_bridge_applied.length > 2) {
       payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 2);
@@ -294,7 +306,7 @@ export function compactPayloadOverheadStage(
   }
 
   if (level === 2) {
-    payload.next_step_hint = "Ver results_md";
+    payload.next_step_hint = isPointer ? SEARCH_JURIS_POINTER_HINT : "Ver results_md";
     slimTopHitsInPlace(payload, 2, 0);
     if (payload.statutory_bridge_applied.length > 1) {
       payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
@@ -310,8 +322,13 @@ export function compactPayloadOverheadStage(
     return;
   }
 
-  payload.next_step_hint = "Ver results_md";
-  payload.results_md = basename(payload.results_md || relMd);
+  if (isPointer) {
+    payload.next_step_hint = SEARCH_JURIS_POINTER_HINT;
+    delete (payload as any).results_md;
+  } else {
+    payload.next_step_hint = "Ver results_md";
+    payload.results_md = basename(payload.results_md || relMd);
+  }
   const routingAny = payload.jurisdiction_routing as any;
   delete routingAny.supported_ufs;
   if (routingAny.unimplemented_uf_requested == null) {
@@ -329,8 +346,13 @@ export function compactPayloadOverheadStage(
 }
 
 export function trimOptionalFieldsBeforeDrop(payload: SearchJurisSyntheticResult): void {
-  payload.next_step_hint = "md";
-  payload.results_md = "md";
+  if (isPointerEnvelope(payload)) {
+    payload.next_step_hint = SEARCH_JURIS_POINTER_HINT;
+    delete (payload as any).results_md;
+  } else {
+    payload.next_step_hint = "md";
+    payload.results_md = "md";
+  }
   delete (payload as any).total_accumulated;
   if (payload.top_hits[0]) {
     const h = payload.top_hits[0] as any;

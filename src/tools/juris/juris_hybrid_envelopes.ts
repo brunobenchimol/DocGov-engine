@@ -4,7 +4,6 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { MCP_POINTER_HINT } from "../../config/mcp_limits.ts";
 import { formatCompactMcpPath } from "../../utils/json.ts";
 import {
   buildHybridMcpEnvelope,
@@ -13,6 +12,7 @@ import {
 import { formatSearchJurisSyntheticResult } from "./search_juris.ts";
 import { formatFetchJurisSyntheticResult } from "./fetch_juris.ts";
 import {
+  SEARCH_JURIS_POINTER_HINT,
   compactBridgeLabel,
   compactPayloadOverheadStage,
   jsonUtf8Bytes,
@@ -95,10 +95,8 @@ export async function buildSearchJurisHybridEnvelope(args: {
       if (payload.statutory_bridge_applied.length > 0) {
         payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 16)];
       }
-      payload.next_step_hint = "Ver md";
-      if (fits()) return;
-
-      payload.results_md = basename(args.mdPath);
+      payload.next_step_hint = SEARCH_JURIS_POINTER_HINT;
+      delete (payload as any).results_md;
       if (fits()) return;
 
       payload.top_hits = [];
