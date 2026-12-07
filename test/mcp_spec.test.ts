@@ -126,45 +126,16 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(buildTool.description).toContain("auto-reparo");
   });
 
-  test("deve expor versão SemVer nas instruções e ferramentas MCP", () => {
+  test("deve expor versão SemVer, teto <= 4 KB no handshake e ferramentas essenciais em DOCX_ENGINE_INSTRUCTIONS", () => {
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(Buffer.byteLength(DOCX_ENGINE_INSTRUCTIONS, "utf-8")).toBeLessThanOrEqual(4096);
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain(`v${VERSION}`);
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("search_juris");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("fetch_juris");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("TST");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Herança Nativa de <w:numPr>");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Modularidade Estrita, Decomposição em Submódulos e Economia de Tokens");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Parent Section Prefix Resolver");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("MULTILEVEL_NUMBERING_RESET");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Guardrail de Escopo DocGov");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Conversor de Tabelas Markdown para OpenXML <w:tbl>");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("remove_table_rows");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Busca Textual Multi-Query no PNCP & Resolvedor Nativo de Redirects");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Conector Nativo PNCP & Catalogação Isolada de Referência");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Classificador Estrutural libmagic msooxml");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Blindagem de Governança, Paths Locais & Teto MCP");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Resiliência de Caminhos MCP Desacoplada de CWD");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Diff Semântico Granular em Nível de Token");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Nota Técnica Comparativa Padronizada em DOCX e PDF");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Pipeline Híbrido de Exportação DOCX para PDF");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Resiliência de Diretórios & Zero ENOENT");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Sanitização de Tags JS");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Rastreabilidade de Versão MCP");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Motor Híbrido de Lista Multinível Nativa");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("word/numbering.xml");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Rastreabilidade Temporal do Cache");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Exact Copy-Paste Error");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("--dump-spec");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Arquitetura Modular");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Coordenadas Compactas");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Zero Silent No-Op");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Sanity Check");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("structure_fingerprint");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Auto-Offset");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("saveToRegistry");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("visao_auditoria");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Dossiê de Hotspots");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("Índice Cartográfico Mestre Unificado");
+    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("16. **docgov_audit_engineering_works**");
+    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("docx_workflow_guide");
+    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("--dump-spec-dir");
 
     const tools = getMcpToolsDefinition();
     const inspectTool = tools.find((t) => t.name === "inspect_doc")!;
@@ -238,6 +209,21 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(spec).toContain("created_at");
     expect(spec).toContain("updated_at");
     expect(spec).toContain("age_days");
+    expect(spec).toContain("TST");
+    expect(spec).toContain("Parent Section Prefix Resolver");
+    expect(spec).toContain("MULTILEVEL_NUMBERING_RESET");
+    expect(spec).toContain("Classificador Estrutural libmagic msooxml");
+    expect(spec).toContain("Blindagem de Governança, Paths Locais & Teto MCP");
+    expect(spec).toContain("Pipeline Híbrido de Exportação DOCX para PDF");
+    expect(spec).toContain("Sanitização de Tags JS");
+    expect(spec).toContain("word/numbering.xml");
+    expect(spec).toContain("--dump-spec");
+    expect(spec).toContain("Sanity Check");
+    expect(spec).toContain("structure_fingerprint");
+    expect(spec).toContain("Auto-Offset");
+    expect(spec).toContain("visao_auditoria");
+    expect(spec).toContain("Dossiê de Hotspots");
+    expect(spec).toContain("Índice Cartográfico Mestre Unificado");
 
     expect(spec).not.toContain("Runtime e Testes Padronizados via Bun");
     expect(spec).not.toContain("Ritual de Qualidade e Release");
