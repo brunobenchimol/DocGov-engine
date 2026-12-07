@@ -6,6 +6,26 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.13] - 2026-12-07 — Higiene de Handshake MCP, Guard Duplo & Saneamento Pré-Onda 3
+
+### Changed
+- **Poda do Handshake MCP (`src/constants/instructions.ts`, `test/mcp_spec.test.ts`):**
+  - Consolidação de `DOCX_ENGINE_INSTRUCTIONS` diretamente em `src/constants/instructions.ts`, reduzindo o payload injetado no handshake `initialize` de `40.875 B` para **`3.316 B`** (`<= 4.096 B`, `-91,9%`), preservando `v1.7.13`, Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY <= 1024 B`), escopo `cases/<slug>/` (`ENG-10`), índice numerado das **16 tools MCP**, sintaxe essencial de templates e ponteiros para `docx_workflow_guide` e `--dump-spec-dir`.
+  - Adição da trava automatizada `Buffer.byteLength(DOCX_ENGINE_INSTRUCTIONS, "utf-8") <= 4096` e desduplicação das asserções históricas em `test/mcp_spec.test.ts` (migrando âncoras reais para `generateEngineSpecMarkdown()`), mantendo `tools/list` inalterado em `24.457` chars.
+- **Transição Guard Triplo → Guard Duplo (`scripts/check_lines.ts`, `scripts/check_lines_helpers.ts`, `test/check_lines_context_guard.test.ts`, `test/spec_dir_exporter.test.ts`, `docs/ARCHITECTURE_AND_MODULES.md`):**
+  - Remoção da trava matematicamente morta `MAX_EST_TOKENS` (`Math.ceil(44_032 / 3.0) = 14.678 < 14.700`) e `MAX_MODULAR_TOKENS`, simplificando a Lei 9 para **Guard Duplo** (`<= 500L | <= 43 KB / 44.032 B`, allowlist zerada `FAIL=0 | WARN=0`) e preservando `estimateTokens` / `est_tokens` exclusivamente como coluna informativa de telemetria no `--report`.
+- **Enxugamento Factual de `AGENTS.md` (`109L / 15,0 KB -> 44L / 4.645 B`):**
+  - Alinhamento da Lei 2 (`POINTER <= 1024 B`, `SUMMARY <= 1024 B`), correção da Lei 7 (bump SemVer exclusivamente em `package.json` e `src/constants/meta.ts`, incluindo `--dump-spec-dir` e preservando todas as travas de CI/Release Notes), remoção da string literal de runtime da Lei 3 do estatuto (mantida intacta em `src/contracts/*` e `src/constants/workflow_guide.ts`), absorção de `git status` limpo na Lei 8 e reescrita agnóstica de IDE do Passo 0 *Read-Only* na Lei 9 (dispensado em ajustes cirúrgicos de 1–3 arquivos conhecidos).
+- **Saneamento Pré-Onda 3 de `docs/JURIS_CONNECTOR_PLAYBOOK.md` & Shift `+1` no `ROADMAP.md`:**
+  - Modernização integral de `docs/JURIS_CONNECTOR_PLAYBOOK.md` para o padrão pós-`v1.7.6`/`v1.7.8`/`v1.7.12` (*Live-First + Cache TTL 24h + Triagem Nativa* sobre `base_provider.ts`, `juris_ttl_cache.ts`, `precedent_triage_core.ts`, `tcu_provider.ts`/`agu_provider.ts`, `JurisSourceMode` e `SEARCH_JURIS_POINTER_HINT`), eliminando 100% das referências obsoletas a catálogos congelados e `autoTriggerKeywords`.
+  - Aplicação do shift `+1` (`v1.7.13`–`v1.7.19`) no `ROADMAP.md` eliminando a colisão nominal da antiga `v1.7.18` e substituição da cópia obsoleta das 9 Leis por ponteiro único para `AGENTS.md`.
+- **Lockstep `v1.7.13`:** Sincronização em `package.json`, `src/constants/meta.ts`, `docs/especificacao_motor.md` (`--dump-spec`), `README.md`, `docs/ARCHITECTURE_AND_MODULES.md` e `docs/CAPABILITIES_EVOLUTION_HISTORY.md`.
+
+### Removed
+- Remoção dos submódulos absorvidos `src/constants/instructions_core.ts` e `src/constants/instructions_resilience.ts`.
+
+---
+
 ## [1.7.12] - 2026-12-04 — Fix `next_step_hint` `POINTER` em `search_juris` & Gate E2E `stdout`
 
 ### Fixed
