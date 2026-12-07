@@ -1,7 +1,7 @@
 // ============================================================================
-// Guard Triplo de Contexto (Lei 9 do Estatuto de Governança)
+// Guard Duplo de Contexto (Lei 9 do Estatuto de Governança)
 // docgov-engine — scripts/check_lines.ts
-// Valida: linhas <= 500L | tamanho <= 43 KB (44.032 B) | est_tokens <= 14.700.
+// Valida: linhas <= 500L | tamanho <= 43 KB (44.032 B); est_tokens é telemetria (--report).
 // Suporta --report (tabela Pareto .ts + .md) e --root <dir> para testes.
 // ============================================================================
 
@@ -12,7 +12,6 @@ import {
   formatParetoTable,
   LEGACY_CONTEXT_ALLOWLIST,
   MAX_BYTES,
-  MAX_EST_TOKENS,
   MAX_LINES,
   type FileGuardResult,
 } from "./check_lines_helpers.ts";
@@ -127,7 +126,7 @@ function main(): void {
 
   if (opts.report) {
     console.log(
-      `Raio-X Pareto & Guard Triplo de Contexto (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB | <= ${MAX_EST_TOKENS} tokens)\n`
+      `Raio-X Pareto & Guard Duplo de Contexto (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB)\n`
     );
     console.log(formatParetoTable(results, opts.includeAll));
     console.log(
@@ -143,7 +142,7 @@ function main(): void {
   }
 
   console.log(
-    `Guard Triplo de Contexto — Lei 9 (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB | <= ${MAX_EST_TOKENS} tokens)\n` +
+    `Guard Duplo de Contexto — Lei 9 (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB)\n` +
       `Diretórios auditados: ${auditDirs.map((d) => relative(opts.rootDir, d)).join(", ")}\n`
   );
 
@@ -165,7 +164,7 @@ function main(): void {
 
   if (failures.length > 0) {
     console.error(
-      `\n❌ Falha no Guard Triplo da Lei 9 (${failures.length} violação(ões)).`
+      `\n❌ Falha no Guard Duplo da Lei 9 (${failures.length} violação(ões)).`
     );
     process.exit(1);
   }

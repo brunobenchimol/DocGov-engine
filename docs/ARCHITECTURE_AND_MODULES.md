@@ -73,9 +73,9 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 
 ---
 
-## 4. Governança Física & Guard Triplo de Contexto (Lei 9 & `scripts/check_lines.ts`)
+## 4. Governança Física & Guard Duplo de Contexto (Lei 9 & `scripts/check_lines.ts`)
 
-- **Cobertura Integral Automática (`<= 500L` | `<= 43 KB / 44.032 B` | `<= 14.700 est_tokens = Math.ceil(bytes / 3.0)` | allowlist de código zerada em `bun run check:lines`):**
+- **Cobertura Integral Automática (`<= 500L` | `<= 43 KB / 44.032 B` | `est_tokens = Math.ceil(bytes / 3.0)` informativo no `--report` | allowlist de código zerada em `bun run check:lines`):**
   - **Código (`100% de src/`):** `src/index.ts`, `src/types/`, `src/core/`, `src/tools/` (raiz, `juris/`, `inspect/`, `openxml/`, `pncp/`, `audit/`, `bootstrap/`), `src/utils/` (raiz, `archives/`, `xml/`, `pdf/`, `forensics/`), `src/contracts/`, `src/arp/`, `src/bidding/`, `src/direct_contracting/`, `src/demo_costs/`, `src/engineering/`, `src/cli/`, `src/mcp/`, `src/parsers/`, `src/constants/`;
   - **Testes e Automação:** `test/`, `tests_live/`, `scripts/`.
 - **Diretriz de Manutenção Segura:**

@@ -8,7 +8,6 @@ import {
   evaluateFileMetrics,
   LEGACY_CONTEXT_ALLOWLIST,
   MAX_BYTES,
-  MAX_EST_TOKENS,
   MAX_LINES,
   normalizePosixRelPath,
 } from "../scripts/check_lines_helpers.ts";
@@ -50,11 +49,10 @@ function runCheckLinesCli(args: string[]): {
   };
 }
 
-describe("Guard Triplo de Contexto (scripts/check_lines.ts)", () => {
-  test("1. Fórmula calibrada est_tokens = Math.ceil(bytes / 3.0) e contagem de linhas legada", () => {
+describe("Guard Duplo de Contexto (scripts/check_lines.ts)", () => {
+  test("1. Telemetria est_tokens = Math.ceil(bytes / 3.0) e contagem de linhas legada", () => {
     expect(MAX_LINES).toBe(500);
     expect(MAX_BYTES).toBe(44_032);
-    expect(MAX_EST_TOKENS).toBe(14_700);
     expect(LEGACY_CONTEXT_ALLOWLIST.size).toBe(0);
 
     expect(estimateTokens(0)).toBe(0);
@@ -73,17 +71,17 @@ describe("Guard Triplo de Contexto (scripts/check_lines.ts)", () => {
     expect(countLinesLegacyCompatible(lines500)).toBe(500);
   });
 
-  test("2. Limiares calibrados: PASS <= 44.032 B, FAIL por bytes (44.033–44.100 B) e FAIL por bytes+tokens (> 44.100 B)", () => {
+  test("2. Limiares do Guard Duplo: PASS <= 44.032 B e FAIL exclusivamente por bytes > 44.032 B (est_tokens apenas telemetria)", () => {
     withTempWorkspace((root) => {
       const okFile = writeFixture(root, "src/ok_boundary.ts", "a".repeat(44_032));
-      const bytesOnlyFailFile = writeFixture(
+      const bytesFailFile = writeFixture(
         root,
         "src/fail_bytes_only.ts",
         "b".repeat(44_033)
       );
-      const bytesAndTokensFailFile = writeFixture(
+      const largeBytesFailFile = writeFixture(
         root,
-        "src/fail_bytes_and_tokens.ts",
+        "src/fail_large_bytes.ts",
         "c".repeat(44_101)
       );
 
@@ -93,20 +91,17 @@ describe("Guard Triplo de Contexto (scripts/check_lines.ts)", () => {
       expect(rOk.est_tokens).toBe(14_678);
       expect(rOk.reasons).toEqual([]);
 
-      const rBytes = evaluateFileMetrics(root, bytesOnlyFailFile, "ts");
+      const rBytes = evaluateFileMetrics(root, bytesFailFile, "ts");
       expect(rBytes.status).toBe("FAIL");
       expect(rBytes.bytes).toBe(44_033);
       expect(rBytes.est_tokens).toBe(14_678);
       expect(rBytes.reasons).toEqual(["bytes=44033>44032"]);
 
-      const rBoth = evaluateFileMetrics(root, bytesAndTokensFailFile, "ts");
-      expect(rBoth.status).toBe("FAIL");
-      expect(rBoth.bytes).toBe(44_101);
-      expect(rBoth.est_tokens).toBe(14_701);
-      expect(rBoth.reasons).toEqual([
-        "bytes=44101>44032",
-        "est_tokens=14701>14700",
-      ]);
+      const rLarge = evaluateFileMetrics(root, largeBytesFailFile, "ts");
+      expect(rLarge.status).toBe("FAIL");
+      expect(rLarge.bytes).toBe(44_101);
+      expect(rLarge.est_tokens).toBe(14_701);
+      expect(rLarge.reasons).toEqual(["bytes=44101>44032"]);
     });
   });
 

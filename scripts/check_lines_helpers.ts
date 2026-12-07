@@ -1,7 +1,7 @@
 // ============================================================================
-// Helpers Puros do Guard Triplo de Contexto (Lei 9 do Estatuto de Governança)
+// Helpers Puros do Guard Duplo de Contexto (Lei 9 do Estatuto de Governança)
 // docgov-engine — scripts/check_lines_helpers.ts
-// Avalia linhas (<= 500L), tamanho (<= 43 KB) e tokens estimados (<= 14.700).
+// Avalia linhas (<= 500L) e tamanho (<= 43 KB / 44.032 B); est_tokens é telemetria (--report).
 // ============================================================================
 
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
@@ -10,7 +10,6 @@ import { join, relative } from "path";
 export const MAX_LINES = 500;
 export const MAX_BYTES = 43 * 1024; // 44.032 B (43 KB)
 export const TOKEN_BYTES_DIVISOR = 3.0;
-export const MAX_EST_TOKENS = 14_700;
 export const PARETO_MIN_LINES = 400;
 
 /**
@@ -100,17 +99,15 @@ export function evaluateFileMetrics(
 
   const exceedsLines = lines > MAX_LINES;
   const exceedsBytes = bytes > MAX_BYTES;
-  const exceedsTokens = est_tokens > MAX_EST_TOKENS;
 
   const reasons: string[] = [];
   if (exceedsLines) reasons.push(`lines=${lines}>${MAX_LINES}`);
   if (exceedsBytes) reasons.push(`bytes=${bytes}>${MAX_BYTES}`);
-  if (exceedsTokens) reasons.push(`est_tokens=${est_tokens}>${MAX_EST_TOKENS}`);
 
   let status: GuardStatus = "PASS";
   if (exceedsLines) {
     status = "FAIL";
-  } else if (exceedsBytes || exceedsTokens) {
+  } else if (exceedsBytes) {
     status = allowlist.has(rel) ? "WARN (LEGACY_ALLOWLIST)" : "FAIL";
   }
 
@@ -132,8 +129,7 @@ export function selectParetoEntries(
       r.status === "FAIL" ||
       r.status === "WARN (LEGACY_ALLOWLIST)" ||
       r.lines > PARETO_MIN_LINES ||
-      r.bytes > MAX_BYTES ||
-      r.est_tokens > MAX_EST_TOKENS
+      r.bytes > MAX_BYTES
   );
 }
 

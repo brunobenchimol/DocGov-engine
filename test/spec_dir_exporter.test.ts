@@ -24,7 +24,6 @@ import {
 const REPO_ROOT = resolve(import.meta.dir, "..");
 const ENTRY_SCRIPT = resolve(REPO_ROOT, "src/index.ts");
 const MAX_MODULAR_BYTES = 38 * 1024; // 38.912 B
-const MAX_MODULAR_TOKENS = 13_000;
 
 function extractHeadingLevels(markdown: string): number[] {
   const levels: number[] = [];
@@ -65,7 +64,6 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
         const content = raw.toString("utf8");
         const bytes = raw.byteLength;
         const lines = content.split("\n").length;
-        const estTokens = Math.ceil(bytes / 3.0);
 
         expect(content.startsWith("\uFEFF")).toBe(false);
         expect(content.includes("\r")).toBe(false);
@@ -73,7 +71,6 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
         expect(content).toContain(`v${VERSION}`);
 
         expect(bytes).toBeLessThanOrEqual(MAX_MODULAR_BYTES);
-        expect(estTokens).toBeLessThanOrEqual(MAX_MODULAR_TOKENS);
         if (metric.relativePath === SPEC_DIR_ENTRY_FILE) {
           expect(lines).toBeLessThanOrEqual(350);
         } else {
