@@ -56,6 +56,13 @@ export interface UnitPriceItemInput {
 }
 
 export interface ProposalExequibilityInput {
+  is_engineering_or_works?: boolean;
+  object_category?: string;
+  estimated_budget_value?: number;
+  estimated_total_value?: number;
+  offered_proposal_value?: number;
+  offered_total_value?: number;
+  additional_guarantee_offered?: boolean;
   offered_unit_value?: number;
   parametric_profile_floor_value?: number;
   profiles_breakdown?: IctProfileFloorInput[];

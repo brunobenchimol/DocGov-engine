@@ -68,7 +68,7 @@ const MARKET_PRICE_PROOF_ALLOWED_KEYS = new Set([
 ]);
 
 const QUOTATION_FORENSIC_META_ALLOWED_KEYS = new Set([
-  "quotation_id", "file_name", "supplier_name", "structure_json_path",
+  "quotation_id", "file_name", "supplier_name", "supplier_cnpj", "structure_json_path",
   "pdf_path", "forensic_meta",
 ]);
 

@@ -217,4 +217,28 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
     expect(existsSync(join(outDir, "Decisao_Pregoeiro_e_Encaminhamento_Autoridade_Superior.docx"))).toBe(true);
     expect(existsSync(join(outDir, "Decisao_Pregoeiro_e_Encaminhamento_Autoridade_Superior.pdf"))).toBe(true);
   }, 35000);
+
+  it("deve aplicar fallback em proposal_exequibility sem duplicar campos na raiz (<75% e <85%)", async () => {
+    const outDir = join(tempRoot, `test_exeq_fallback_${Date.now()}`);
+    mkdirSync(outDir, { recursive: true });
+
+    const { dossier } = await evaluateBiddingProposals(
+      {
+        process_id: "PROC-EXEQ-FALLBACK",
+        proposal_exequibility: {
+          is_engineering_or_works: true,
+          estimated_budget_value: 1000000,
+          offered_proposal_value: 700000,
+        },
+      },
+      { outputDir: outDir, compilationMode: "NONE" }
+    );
+
+    expect(dossier.unknown_keys).toBeUndefined();
+    expect(dossier.inexequibility_check?.is_engineering_or_works).toBe(true);
+    expect(dossier.inexequibility_check?.presumed_inexequible_75).toBe(true);
+    expect(dossier.inexequibility_check?.requires_additional_guarantee_85).toBe(true);
+    expect(dossier.blocking_tags).toContain("[INEXEQUIBILITY_75_PCT_PRESUMPTION_DILIGENCE_REQUIRED]");
+    expect(dossier.blocking_tags).toContain("[INEXEQUIBILITY_ADDITIONAL_GUARANTEE_85_PCT_REQUIRED]");
+  });
 });

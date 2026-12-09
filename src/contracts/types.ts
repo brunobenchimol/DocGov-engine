@@ -45,9 +45,11 @@ export interface RawAddendumItem {
   increase_pct?: number;
   increasePct?: number;
   gross_increase_pct?: number;
+  grossIncreasePct?: number;
   decrease_pct?: number;
   decreasePct?: number;
   gross_decrease_pct?: number;
+  grossDecreasePct?: number;
   is_unilateral?: boolean;
   isUnilateral?: boolean;
   unilateral?: boolean;
@@ -251,9 +253,11 @@ export interface RawContractInput extends RawPasFederativeFields {
   increase_pct?: number;
   increasePct?: number;
   gross_increase_pct?: number;
+  grossIncreasePct?: number;
   decrease_pct?: number;
   decreasePct?: number;
   gross_decrease_pct?: number;
+  grossDecreasePct?: number;
   compensated_attempt?: boolean;
   compensatedAttempt?: boolean;
   is_consensual?: boolean;

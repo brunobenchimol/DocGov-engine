@@ -9,14 +9,22 @@ export function evaluateProposalInexequibility(
 ): InexequibilityEvaluation {
   const exeq = raw.proposal_exequibility || {};
   const isWorks =
-    Boolean(raw.is_engineering_or_works) ||
-    /OBRA|ENGENHARIA/i.test(String(raw.object_category || ""));
+    Boolean(raw.is_engineering_or_works ?? exeq.is_engineering_or_works) ||
+    /OBRA|ENGENHARIA/i.test(String(raw.object_category ?? exeq.object_category ?? ""));
 
   const estimated = Number(
-    raw.estimated_budget_value ?? raw.estimated_total_value ?? 0
+    raw.estimated_budget_value ??
+      raw.estimated_total_value ??
+      exeq.estimated_budget_value ??
+      exeq.estimated_total_value ??
+      0
   );
   const offered = Number(
-    raw.offered_proposal_value ?? raw.offered_total_value ?? 0
+    raw.offered_proposal_value ??
+      raw.offered_total_value ??
+      exeq.offered_proposal_value ??
+      exeq.offered_total_value ??
+      0
   );
 
   const summaryAttempted = Boolean(
@@ -26,7 +34,9 @@ export function evaluateProposalInexequibility(
     exeq.prior_diligence_opportunity_granted ?? raw.sumula_262_diligence_opened
   );
   const diligenceProven = Boolean(exeq.diligence_viability_proven);
-  const guaranteeOffered = Boolean(raw.additional_guarantee_offered);
+  const guaranteeOffered = Boolean(
+    raw.additional_guarantee_offered ?? exeq.additional_guarantee_offered
+  );
 
   const explicitJogo = Boolean(
     raw.has_unit_price_overpricing ??

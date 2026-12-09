@@ -74,8 +74,8 @@ const ARP_GOVERNANCE_RECOGNIZED_KEYS = [
 const ADDENDUM_ITEM_ALLOWED_KEYS = new Set([
   "id", "numero", "date", "type", "description", "descricao",
   "value_increase", "valueIncrease", "value_decrease", "valueDecrease",
-  "increase_pct", "increasePct", "gross_increase_pct",
-  "decrease_pct", "decreasePct", "gross_decrease_pct",
+  "increase_pct", "increasePct", "gross_increase_pct", "grossIncreasePct",
+  "decrease_pct", "decreasePct", "gross_decrease_pct", "grossDecreasePct",
   "is_unilateral", "isUnilateral", "unilateral",
   "is_consensual", "isConsensual",
   "compensated_attempt", "compensatedAttempt", "justification",

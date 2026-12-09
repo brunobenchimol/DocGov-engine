@@ -301,4 +301,52 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
     expect(mcpParsed.read_file_required).toBe(false);
     expect(mcpParsed.status).toBe("blocked");
   }, 20000);
+
+  it("deve aceitar supplier_cnpj em quotations_forensic_meta sem gerar unknown_keys", async () => {
+    const outDir = makeTmpDir();
+    const { dossier } = await auditDirectContracting(
+      {
+        process_id: "PROC-QUOT-CNPJ-05",
+        contracting_modality: "INEXIGIBILIDADE",
+        exclusivity_certificate_valid: true,
+        inexigibility_details: {
+          competition_infeasibility_proven: true,
+          supplier_market_price_proofs: [
+            { type: "NF", identifier: "NF-1", unit_price: 500 },
+            { type: "NF", identifier: "NF-2", unit_price: 510 },
+            { type: "NF", identifier: "NF-3", unit_price: 520 },
+          ],
+        },
+        quotations_forensic_meta: [
+          {
+            quotation_id: "Q-01",
+            file_name: "cotacao_1.pdf",
+            supplier_name: "FORNECEDOR_A",
+            supplier_cnpj: "11.111.111/0001-11",
+            forensic_meta: {
+              source_format: "pdf",
+              title: null,
+              author: "Autor A",
+              last_modified_by: null,
+              creator_tool: "Writer",
+              producer: "LibreOffice",
+              company: null,
+              template: null,
+              revision_count: null,
+              creation_date_iso: "2026-11-12T09:00:00.000Z",
+              mod_date_iso: null,
+              has_digital_signature: false,
+              signature_date_iso: null,
+              editing_software_traces: [],
+              forensic_anomalies: [],
+            },
+          },
+        ],
+      },
+      { outputDir: outDir, compilationMode: "NONE" }
+    );
+
+    expect(dossier.unknown_keys).toBeUndefined();
+    expect(dossier.schema_warnings).toBeUndefined();
+  });
 });

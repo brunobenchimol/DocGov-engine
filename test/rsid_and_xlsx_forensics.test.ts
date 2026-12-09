@@ -8,6 +8,7 @@ import { extractXlsxForensicMetaFromBuffer } from "../src/utils/pdf/xlsx_forensi
 import {
   detectCrossDocumentForensicCollisions,
   formatCompactForensicMetaMarkdown,
+  renderForensicInventorySectionMarkdown,
 } from "../src/utils/pdf/forensic_cross_audit.ts";
 import {
   generatePdfLinearAuditViewMarkdown,
@@ -270,5 +271,59 @@ describe("Pilar 5.2 & 5.3 (v1.7.0) — Clones w:rsid em DOCX & forensic_meta em 
     expect(pdfMd).toContain("`#0`: CN=`SIGNATARIO R4` | AC=`AC Final do Governo Federal do Brasil v1` | CPF=12345678901 | trusted_icp=`true` | digest=`true`");
     expect(formatCompactForensicMetaMarkdown(null)).toEqual([]);
     expect(generateLinearAuditViewMarkdown("doc_sem_meta.docx", { headers: [], footers: [], paragraphs: [], tables: [] })).not.toContain("Resumo Forense");
+  });
+
+  test("6. Null-safety em forensic_meta manual omitindo editing_software_traces, forensic_anomalies e anomalies", async () => {
+    const dir = makeTempDir("docgov-forensic-nullsafety-");
+    const partialMeta = {
+      source_format: "pdf" as const,
+      title: "Proposta Manual",
+      author: "Autor_Compartilhado_NullSafe",
+      last_modified_by: null,
+      creator_tool: "LibreOffice",
+      producer: "LibreOffice",
+      company: null,
+      template: null,
+      revision_count: null,
+      creation_date_iso: "2026-11-10T10:00:00.000Z",
+      mod_date_iso: null,
+      has_digital_signature: true,
+      signature_date_iso: null,
+      pades_signatures: [
+        {
+          signature_index: 0,
+          covers_eof: true,
+          post_signature_bytes: 0,
+          post_signature_classification: "NONE" as const,
+          subject_cn: "SIGNATARIO",
+          issuer_cn: "AC",
+          subject_dn: "CN=SIGNATARIO",
+          issuer_dn: "CN=AC",
+          icp_brasil_cpf: "12345678901",
+          icp_brasil_cnpj: null,
+          not_before_iso: null,
+          not_after_iso: null,
+          is_self_signed: false,
+          is_trusted_icp_chain: true,
+        },
+      ],
+    } as any;
+
+    const evalRes = await evaluateBiddingProposals(
+      {
+        process_id: "PROC-NULLSAFE-FORENSIC",
+        competing_proposals_meta: [
+          { bidder_name: "EMPRESA_A", proposal_file_name: "prop_a.pdf", forensic_meta: partialMeta },
+          { bidder_name: "EMPRESA_B", proposal_file_name: "prop_b.pdf", forensic_meta: partialMeta },
+        ],
+      },
+      { outputDir: dir, compilationMode: "NONE" }
+    );
+    expect(evalRes.dossier.blocking_tags).toContain("[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]");
+
+    const invMd = renderForensicInventorySectionMarkdown([{ fileName: "prop_a.pdf", forensicMeta: partialMeta }]).join("\n");
+    expect(invMd).toContain("prop_a.pdf");
+    const compactMd = formatCompactForensicMetaMarkdown(partialMeta).join("\n");
+    expect(compactMd).toContain("anomalies=`[]`");
   });
 });

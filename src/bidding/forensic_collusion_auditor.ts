@@ -132,9 +132,10 @@ export async function auditCompetingProposalsCollusion(
 
   // Checa rastros de editores de manipulação entre propostas concorrentes
   for (const entry of metaList) {
-    if (entry.meta.editing_software_traces.length > 0) {
+    const traces = entry.meta.editing_software_traces ?? [];
+    if (traces.length > 0) {
       findings.push(
-        `Rastro de software de edição externa (${entry.meta.editing_software_traces.join(
+        `Rastro de software de edição externa (${traces.join(
           ", "
         )}) detectado nos metadados de '${entry.label}'.`
       );

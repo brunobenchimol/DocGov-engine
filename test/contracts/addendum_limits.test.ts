@@ -160,4 +160,33 @@ describe("Fiscalização Contratual — Limites de Aditamento e Vedações (Marc
     expect(synthetic.delivery_mode).toBe("INLINE");
     expect(synthetic.read_file_required).toBe(false);
   });
+
+  it("deve calcular increase_pct e decrease_pct em addendums[] sobre initial_value e disparar tags em ARP sem unknown_keys", async () => {
+    const { report } = await auditContractExecution(
+      {
+        contract_id: "ARP-PCT-09",
+        legal_regime: "LEI_14133",
+        object_type: "SERVICE",
+        target_instrument: "ARP",
+        initial_value: 1000000,
+        addendums: [
+          {
+            id: "TA-PCT-01",
+            increase_pct: 28.45,
+            decrease_pct: 12.30,
+          },
+        ],
+      },
+      { outputDir: tempOutDir, compilationMode: "NONE" }
+    );
+
+    expect(report.unknown_keys).toBeUndefined();
+    expect(report.adherence_summary.gross_increase_pct).toBe(28.45);
+    expect(report.adherence_summary.gross_decrease_pct).toBe(12.3);
+    expect(report.addendums_analysis.total_increase).toBeCloseTo(284500, 2);
+    expect(report.addendums_analysis.total_decrease).toBeCloseTo(123000, 2);
+    expect(report.blocking_tags).toContain("[ILLEGAL_ARP_ADDENDUM_BLOCK]");
+    expect(report.blocking_tags).toContain("[ADDENDUM_COMPENSATION_FORBIDDEN]");
+    expect(report.blocking_tags).toContain("[ADDENDUM_LIMIT_EXCEEDED_25PCT]");
+  });
 });

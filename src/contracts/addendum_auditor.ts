@@ -64,22 +64,39 @@ export function auditContractAddendums(input: RawContractInput): AddendumAuditRe
 
   let totalIncrease = 0;
   let totalDecrease = 0;
+  let totalItemIncPct = 0;
+  let totalItemDecPct = 0;
   let hasUnilateral = Boolean(input.unilateral ?? (input.is_consensual === false) ?? (input.isConsensual === false));
   const details: AddendumAuditResult["details"] = [];
 
   if (rawAddendums.length > 0) {
     for (let i = 0; i < rawAddendums.length; i++) {
       const item = rawAddendums[i];
-      const inc = Number(item.value_increase ?? item.valueIncrease ?? 0);
-      const dec = Number(item.value_decrease ?? item.valueDecrease ?? 0);
+      const itemAny = item as Record<string, any>;
+      let inc = Number(item.value_increase ?? item.valueIncrease ?? 0);
+      let dec = Number(item.value_decrease ?? item.valueDecrease ?? 0);
+      const rawItemIncPct = Number(
+        item.increase_pct ?? item.increasePct ?? item.gross_increase_pct ?? itemAny.grossIncreasePct ?? 0
+      );
+      const rawItemDecPct = Number(
+        item.decrease_pct ?? item.decreasePct ?? item.gross_decrease_pct ?? itemAny.grossDecreasePct ?? 0
+      );
+      if (inc === 0 && rawItemIncPct > 0 && initialBaseValue > 0) {
+        inc = (rawItemIncPct / 100) * initialBaseValue;
+      }
+      if (dec === 0 && rawItemDecPct > 0 && initialBaseValue > 0) {
+        dec = (rawItemDecPct / 100) * initialBaseValue;
+      }
       const unilateral = Boolean(item.is_unilateral ?? item.isUnilateral ?? item.unilateral ?? (item.is_consensual === false) ?? (item.isConsensual === false));
       if (unilateral) hasUnilateral = true;
 
       totalIncrease += inc;
       totalDecrease += dec;
+      totalItemIncPct += rawItemIncPct;
+      totalItemDecPct += rawItemDecPct;
 
-      const incPct = initialBaseValue > 0 ? (inc / initialBaseValue) * 100 : Number(item.increase_pct ?? item.increasePct ?? 0);
-      const decPct = initialBaseValue > 0 ? (dec / initialBaseValue) * 100 : Number(item.decrease_pct ?? item.decreasePct ?? 0);
+      const incPct = initialBaseValue > 0 ? (inc / initialBaseValue) * 100 : rawItemIncPct;
+      const decPct = initialBaseValue > 0 ? (dec / initialBaseValue) * 100 : rawItemDecPct;
 
       details.push({
         id: item.id || `TA-${i + 1}`,
@@ -93,10 +110,12 @@ export function auditContractAddendums(input: RawContractInput): AddendumAuditRe
     }
   }
 
-  // Suporte a percentuais informados diretamente na raiz
+  // Suporte a percentuais acumulados nos itens ou informados diretamente na raiz
   let gross_increase_pct = 0;
   if (initialBaseValue > 0 && totalIncrease > 0) {
     gross_increase_pct = (totalIncrease / initialBaseValue) * 100;
+  } else if (totalItemIncPct > 0) {
+    gross_increase_pct = totalItemIncPct;
   } else {
     gross_increase_pct = Number(
       input.gross_increase_pct ??
@@ -109,6 +128,8 @@ export function auditContractAddendums(input: RawContractInput): AddendumAuditRe
   let gross_decrease_pct = 0;
   if (initialBaseValue > 0 && totalDecrease > 0) {
     gross_decrease_pct = (totalDecrease / initialBaseValue) * 100;
+  } else if (totalItemDecPct > 0) {
+    gross_decrease_pct = totalItemDecPct;
   } else {
     gross_decrease_pct = Number(
       input.gross_decrease_pct ??

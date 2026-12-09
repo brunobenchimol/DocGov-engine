@@ -296,9 +296,10 @@ export function renderForensicInventorySectionMarkdown(
         : "Sim"
       : "Não";
 
-    const notes: string[] = [...m.forensic_anomalies];
-    if (m.editing_software_traces.length > 0) {
-      notes.push(`Softwares: ${m.editing_software_traces.join(", ")}`);
+    const notes: string[] = [...(m.forensic_anomalies ?? [])];
+    const traces = m.editing_software_traces ?? [];
+    if (traces.length > 0) {
+      notes.push(`Softwares: ${traces.join(", ")}`);
     }
     if (item.assetsExtractedCount && item.assetsExtractedCount > 0) {
       notes.push(`Assets visuais: ${item.assetsExtractedCount} PNG(s)`);
@@ -355,7 +356,7 @@ export function formatCompactForensicMetaMarkdown(
         ? `CNPJ=${s.icp_brasil_cnpj}`
         : "Doc=-";
       lines.push(
-        `  - \`#${s.signature_index}\`: CN=\`${s.subject_cn || "-"}\` | AC=\`${s.issuer_cn || "-"}\` | ${docTag} | trusted_icp=\`${s.is_trusted_icp_chain}\` | digest=\`${s.digest_verified ?? "n/a"}\` | post_sig=\`${s.post_signature_classification} (${s.post_signature_bytes}B)\` | anomalies=\`[${s.anomalies.join(", ")}]\``
+        `  - \`#${s.signature_index}\`: CN=\`${s.subject_cn || "-"}\` | AC=\`${s.issuer_cn || "-"}\` | ${docTag} | trusted_icp=\`${s.is_trusted_icp_chain}\` | digest=\`${s.digest_verified ?? "n/a"}\` | post_sig=\`${s.post_signature_classification} (${s.post_signature_bytes}B)\` | anomalies=\`[${(s.anomalies ?? []).join(", ")}]\``
       );
     }
   }

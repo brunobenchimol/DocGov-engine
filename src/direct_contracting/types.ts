@@ -37,6 +37,7 @@ export interface QuotationForensicMetaInput {
   quotation_id?: string;
   file_name?: string;
   supplier_name?: string;
+  supplier_cnpj?: string;
   structure_json_path?: string;
   pdf_path?: string;
   forensic_meta?: DocumentForensicMeta;

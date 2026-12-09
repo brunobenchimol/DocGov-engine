@@ -299,7 +299,7 @@ export function auditPasSanctionsAndGuarantees(
           blockingTagsSet.add("[MULTA_BELOW_LEGAL_FLOOR_0_5PCT_OR_ABOVE_30PCT_BLOCK]");
           itemHasViolation = true;
           reasons.push(
-            `Multa proposta de ${effectiveFinePct}% viola a faixa legal (${legalFloorPct}% a ${legalCeilingPct}%)`
+            `Multa proposta de ${effectiveFinePct}% viola a faixa legal (${itemIsLei13303 ? 0 : 0.5}% a ${legalCeilingPct}%)`
           );
         }
       }

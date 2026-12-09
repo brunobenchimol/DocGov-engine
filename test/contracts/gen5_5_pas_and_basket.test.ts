@@ -308,4 +308,38 @@ describe("Fiscalização Contratual Gen5.5 — PAS, ANS/IMR, Garantias e Cesta (
     expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(8192);
     expect(synthetic.delivery_mode).toBe("INLINE");
   });
+
+  it("deve imprimir piso legal por item (0.5% vs 0%) conforme legal_regime individual em pas_sanctions[]", () => {
+    const res = auditPasSanctionsAndGuarantees({
+      contract_id: "CT-PAS-MULTI-REGIME",
+      legal_regime: "LEI_13303",
+      pas_sanctions: [
+        {
+          process_id: "PAS-14133",
+          legal_regime: "LEI_14133",
+          opened_formal_pas: true,
+          prior_notification_sent: true,
+          defense_deadline_business_days: 15,
+          penalty_type: "MULTA",
+          proposed_fine_pct: 0.1,
+        },
+        {
+          process_id: "PAS-13303",
+          legal_regime: "LEI_13303",
+          opened_formal_pas: true,
+          prior_notification_sent: true,
+          defense_deadline_business_days: 15,
+          penalty_type: "MULTA",
+          proposed_fine_pct: 0.1,
+        },
+      ],
+    });
+
+    expect(res.processes).toHaveLength(2);
+    expect(res.processes[0].legal_floor_pct).toBe(0.5);
+    expect(res.processes[0].fine_within_legal_bounds).toBe(false);
+    expect(res.processes[0].justification).toContain("0.5% a 30%");
+    expect(res.processes[1].legal_floor_pct).toBe(0);
+    expect(res.processes[1].fine_within_legal_bounds).toBe(true);
+  });
 });
