@@ -8,6 +8,14 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [1.7.13] - 2026-12-07 — Higiene de Handshake MCP, Guard Duplo & Saneamento Pré-Onda 3
 
+### Fixed
+- **Hotfixes Determinísticos Pós-Dogfooding (`DGF-01..DGF-06`) & Refinamento de Specs Gen5/Gen6:**
+  - *Null-safety forense (`src/bidding/forensic_collusion_auditor.ts`, `src/utils/pdf/forensic_cross_audit.ts`):* Blindagem de `editing_software_traces ?? []`, `forensic_anomalies ?? []` e `anomalies ?? []` contra `undefined` em payloads manuais de `forensic_meta` e `pades_signatures`.
+  - *Aliases percentuais em `addendums[]` (`src/contracts/addendum_auditor.ts`, `src/contracts/types.ts`, `src/contracts/gen5_contract_errors.ts`):* Suporte real por item a `increase_pct`/`increasePct`/`gross_increase_pct`/`grossIncreasePct` e `decrease_pct`/`decreasePct`/`gross_decrease_pct`/`grossDecreasePct` com cálculo sobre `initial_value` (ou soma percentual direta quando `initialBaseValue === 0`).
+  - *Piso legal por item em `pas_sanctions[]` (`src/contracts/pas_sanction_auditor.ts`):* Correção inline da mensagem de faixa legal (`0%` vs `0.5%`) conforme o `legal_regime` individual de cada item (`itemIsLei13303`), mantendo `492L <= 495L`.
+  - *Fallback `proposal_exequibility` & `supplier_cnpj` (`src/bidding/inexequibility_evaluator.ts`, `src/bidding/types.ts`, `src/direct_contracting/types.ts`, `src/utils/forensics/gen6_contract_guard.ts`):* Leitura de `is_engineering_or_works`, `object_category`, `estimated_budget_value`/`estimated_total_value`, `offered_proposal_value`/`offered_total_value` e `additional_guarantee_offered` também dentro de `proposal_exequibility`, além da aceitação de `supplier_cnpj` em `quotations_forensic_meta[]` com `0` `unknown_keys`.
+  - *Enriquecimento de Specs (`src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts`, `docs/especificacao_motor.md`):* Documentação de `legal_regime` por item em `pas_sanctions[]`, escopo unitário de `metric_type` e `contracting_modality`, schema explícito de `competing_proposals_meta[].forensic_meta` e `quotations_forensic_meta[]`, e `Schema de Entrada JSON` (`module1_remuneration`..`module6_indirect_profit_taxes`) em `docgov_audit_demo_regime`.
+
 ### Changed
 - **Poda do Handshake MCP (`src/constants/instructions.ts`, `test/mcp_spec.test.ts`):**
   - Consolidação de `DOCX_ENGINE_INSTRUCTIONS` diretamente em `src/constants/instructions.ts`, reduzindo o payload injetado no handshake `initialize` de `40.875 B` para **`3.316 B`** (`<= 4.096 B`, `-91,9%`), preservando `v1.7.13`, Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY <= 1024 B`), escopo `cases/<slug>/` (`ENG-10`), índice numerado das **16 tools MCP**, sintaxe essencial de templates e ponteiros para `docx_workflow_guide` e `--dump-spec-dir`.
