@@ -77,6 +77,9 @@ export class StfProvider extends BaseJurisdictionProvider {
     /\b(?:ADC|ADPF|ADO)\s*\d+/i,
     /\b(?:SV|SUMULA[-_]VINCULANTE|SUMULA[-_]STF)[-_]?\d+\b/i,
     /\bSTF[-_]TEMA[-_]\d+\b/i,
+    /^(?:STF[-_])?seq[-_]?sumula[-_a-z0-9]+$/i,
+    /^STF[-_]sumula[-_](?:vinculante[-_])?\d+$/i,
+    /^(?:STF[-_])?sjur[-_a-z0-9]+$/i,
     /\bsjur\d+\b/i,
   ];
 
@@ -208,14 +211,38 @@ export class StfProvider extends BaseJurisdictionProvider {
     preferVinculante?: boolean;
   } {
     const trimmed = idOrRef.trim();
-    const isSv = /\b(?:sv|sumula[-_\s]?vinculante)\b/i.test(trimmed);
-    const isSumula = isSv || /\bs[úu]mula\b/i.test(trimmed) || /^sumula[-_]/i.test(trimmed);
-    const sumulaNumMatch = trimmed.match(/(?:sv|s[úu]mula[-_\s]?(?:vinculante|stf)?)[-_:\s]*(\d+)/i);
+    const strippedPrefix = trimmed.replace(/^STF[-_]/i, "").trim();
 
-    const should: any[] = [
-      { term: { _id: trimmed } },
-      { term: { id: trimmed } },
-    ];
+    if (/^seq[-_]?sumula[-_a-z0-9]+$/i.test(strippedPrefix)) {
+      return {
+        bases: ["sumulas"],
+        should: [
+          { term: { _id: strippedPrefix } },
+          { term: { id: strippedPrefix } },
+        ],
+      };
+    }
+
+    if (/^sjur[-_a-z0-9]+$/i.test(strippedPrefix)) {
+      return {
+        bases: ["acordaos", "decisoes"],
+        should: [
+          { term: { _id: strippedPrefix } },
+          { term: { id: strippedPrefix } },
+        ],
+      };
+    }
+
+    const isSv = /\b(?:sv|sumula[-_\s]?vinculante)\b/i.test(strippedPrefix);
+    const isSumula = isSv || /\bs[úu]mula\b/i.test(strippedPrefix) || /^sumula[-_]/i.test(strippedPrefix);
+    const sumulaNumMatch = strippedPrefix.match(/(?:sv|s[úu]mula[-_\s]?(?:vinculante|stf)?)[-_:\s]*(\d+)/i);
+
+    const idCandidates =
+      strippedPrefix && strippedPrefix !== trimmed ? [strippedPrefix, trimmed] : [trimmed];
+    const should: any[] = idCandidates.flatMap((cand) => [
+      { term: { _id: cand } },
+      { term: { id: cand } },
+    ]);
 
     if (isSumula && sumulaNumMatch) {
       const num = Number(sumulaNumMatch[1]);
@@ -229,14 +256,14 @@ export class StfProvider extends BaseJurisdictionProvider {
       return { bases: ["sumulas"], should, preferVinculante: isSv };
     }
 
-    const tituloNorm = trimmed.replace(/^STF[-_]/i, "").replace(/[-_]+/g, " ").trim();
+    const tituloNorm = strippedPrefix.replace(/[-_]+/g, " ").trim();
     if (tituloNorm && tituloNorm !== trimmed) {
       should.push({ match_phrase: { titulo: tituloNorm } });
     }
     should.push({ match_phrase: { titulo: trimmed } });
 
     if (isSumula) return { bases: ["sumulas", "acordaos"], should };
-    if (/^decis(?:ao|oes)[-_]/i.test(trimmed)) return { bases: ["decisoes", "acordaos"], should };
+    if (/^decis(?:ao|oes)[-_]/i.test(strippedPrefix)) return { bases: ["decisoes", "acordaos"], should };
     return { bases: ["acordaos", "sumulas", "decisoes"], should };
   }
 

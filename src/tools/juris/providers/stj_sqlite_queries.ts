@@ -95,6 +95,21 @@ export function queryByIdentifier(db: Database, ref: string): StjCorpusSearchHit
     if (prec) return mapPrecedenteHit(prec, 0);
   }
 
+  const stjNumericMatch = raw.match(/^STJ[-_](\d+)$/i);
+  if (stjNumericMatch) {
+    const numId = stjNumericMatch[1]!;
+    const byNumericId =
+      (db
+        .query("SELECT * FROM stj_acordaos WHERE id = ? OR numero_registro = ? OR numero_processo = ? LIMIT 1")
+        .get(raw, raw, raw) as Record<string, any> | null) ||
+      (db
+        .query(
+          "SELECT * FROM stj_acordaos WHERE id = ? OR numero_registro = ? OR REPLACE(REPLACE(REPLACE(numero_registro, '.', ''), '-', ''), '/', '') = ? LIMIT 1"
+        )
+        .get(numId, numId, numId) as Record<string, any> | null);
+    return byNumericId ? mapAcordaoHit(byNumericId, 0) : null;
+  }
+
   const digitsOnly = raw.replace(/\D/g, "");
   const classMatch = raw.match(/\b(REsp|AREsp|RMS|MS|AgInt|AgRg|EDcl|EREsp|CC|Rcl|HC)\b/i);
   const acordao =
