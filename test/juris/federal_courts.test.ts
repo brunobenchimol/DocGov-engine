@@ -80,13 +80,18 @@ describe("Jurisprudência v1.7.6 — Cortes Federais (Corte Limpo, Zero Viés e 
     expect(mapped.ano).toBeUndefined();
   });
 
-  it("Regressão STF: zero injeção bool.must licitatória, zero must_not bitributação e zero ano 2024 fabricado", async () => {
+  it("Regressão STF: zero injeção bool.must licitatória, campos restritos anti-14.133, zero must_not e zero ano fabricado", async () => {
     process.env.DOCGOV_JURIS_CACHE_DIR = makeTempDir("docgov-stf-cache-");
-    let capturedBody: any = null;
+    const capturedBodies: any[] = [];
     const server = Bun.serve({
       port: 0,
       async fetch(req) {
-        capturedBody = await req.json();
+        const body = await req.json();
+        capturedBodies.push(body);
+        const base = body?.query?.bool?.filter?.[0]?.term?.base;
+        if (base === "sumulas") {
+          return Response.json({ result: { hits: { hits: [] } } });
+        }
         return Response.json({
           result: {
             hits: {
@@ -110,10 +115,24 @@ describe("Jurisprudência v1.7.6 — Cortes Federais (Corte Limpo, Zero Viés e 
       const stf = defaultJurisdictionRegistry.get("STF")!;
       const res = await stf.searchWithDiagnostic!("ICMS ISS bitributação");
 
-      expect(capturedBody?.query?.bool?.must).toEqual([
-        { query_string: { query: "ICMS ISS bitributação" } },
-      ]);
-      expect(capturedBody?.query?.bool?.must_not).toBeUndefined();
+      expect(capturedBodies.length).toBe(2);
+      for (const body of capturedBodies) {
+        expect(body?.query?.bool?.must).toEqual([
+          {
+            query_string: {
+              query: "ICMS ISS bitributação",
+              fields: [
+                "ementa_texto^4",
+                "documental_tese_texto^5",
+                "documental_tese_tema_texto^5",
+                "sumula_texto^5",
+                "documental_indexacao_texto^2",
+              ],
+            },
+          },
+        ]);
+        expect(body?.query?.bool?.must_not).toBeUndefined();
+      }
       expect(res.hits[0]?.ano).toBeUndefined();
       expect(res.hits[0]?.entidade).toBe("NAO_INFORMADA");
     } finally {

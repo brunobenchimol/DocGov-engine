@@ -1,11 +1,14 @@
 // ============================================================================
-// Conector TCE-CE (Tribunal de Contas do Estado do Ceará)
-// docgov-engine v1.7.6 — providers/tce_ce_provider.ts (Corte Limpo, Cache TTL 24h)
+// Conector Oficial TCE-CE (Tribunal de Contas do Estado do Ceará — Onda 3)
+// docgov-engine v1.7.14 — Live-First + Paginação searchAfterSort + Triagem
 // ============================================================================
 
 import type {
+  CourtDiagnostic,
   RawJurisFetchResult,
   RawJurisSearchResult,
+  SearchJurisOptions,
+  TcTriageResult,
 } from "../types.ts";
 import {
   BaseJurisdictionProvider,
@@ -15,7 +18,49 @@ import {
 import {
   parseCanonicalAcordaoRef,
   sanitizeQueryForCourt,
+  type JurisHttpResponse,
 } from "./http_client.ts";
+import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
+import { parseReliableYearValue } from "../precedent_triage_core.ts";
+import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
+
+function isTceCeWafOrHtml(res: JurisHttpResponse): boolean {
+  const ct = (res.contentType || "").toLowerCase();
+  if (ct.includes("text/html")) return true;
+  const head = (res.text || "").trimStart().slice(0, 300).toLowerCase();
+  if (
+    head.startsWith("<!doctype") ||
+    head.startsWith("<html") ||
+    head.includes("request rejected")
+  ) {
+    return true;
+  }
+  return res.ok && (res.data === null || typeof res.data !== "object");
+}
+
+function parseRelatorFromConteudo(conteudo?: string): string | undefined {
+  if (!conteudo) return undefined;
+  const m = conteudo.match(
+    /(?:CONSELHEIR[OA]\s+)?RELATOR[A]?\s*[:\-]\s*([^\n\r;|]{4,70})/i
+  );
+  return m?.[1]?.trim();
+}
+
+function inferColegiadoFromTceCe(hit: any): string {
+  const nmTipo = String(hit.nmtipodocumento || "").toUpperCase();
+  const dsEspecie = String(hit.dsespecie || "").toUpperCase();
+  const header = String(hit.conteudo || "").slice(0, 700).toUpperCase();
+  const combined = `${nmTipo} ${dsEspecie} ${header}`;
+
+  if (/(?:1[ªa]|PRIMEIRA)\s*C[ÂA]MARA/.test(combined)) return "1ª Câmara";
+  if (/(?:2[ªa]|SEGUNDA)\s*C[ÂA]MARA/.test(combined)) return "2ª Câmara";
+  if (/DECIS[ÃA]O\s+SINGULAR|DESPACHO\s+SINGULAR|MONOCR[ÁA]TIC/.test(combined)) {
+    return "Decisão Singular";
+  }
+  if (/PLENO|PLEN[ÁA]RIO/.test(combined)) return "Pleno";
+  if (/CONSULTA/.test(combined)) return "Pleno";
+  return nmTipo ? cleanHtmlAndNormalize(nmTipo) : "Pleno";
+}
 
 export class TceCeProvider extends BaseJurisdictionProvider {
   public readonly courtId = "TCE-CE";
@@ -26,8 +71,8 @@ export class TceCeProvider extends BaseJurisdictionProvider {
   protected override readonly baseUrlEnvKeys = ["DOCGOV_TCE_CE_BASE_URL"];
   protected override readonly mockFetchStyle = "path" as const;
   protected override readonly notFoundStyle = "null" as const;
-  protected override readonly defaultLiveTimeoutMs = 5000;
-  protected override readonly defaultFetchTimeoutMs = 6000;
+  protected override readonly defaultLiveTimeoutMs = 5500;
+  protected override readonly defaultFetchTimeoutMs = 7000;
 
   public readonly liveSmokeQuery = "licitação software";
   public readonly idPatterns = [
@@ -39,19 +84,38 @@ export class TceCeProvider extends BaseJurisdictionProvider {
     return "https://contexto-api.tce.ce.gov.br";
   }
 
-  protected async executeLiveSearch(
+  public override async searchWithDiagnostic(
     query: string,
-    limit: number,
-    ctx: LiveSearchContext
-  ): Promise<RawJurisSearchResult[]> {
-    const baseUrl = this.getBaseUrl();
-    const { cleanQuery } = sanitizeQueryForCourt(query);
-    const cleanQ = cleanQuery || query;
-    const url = `${baseUrl}/documentos/buscar-jurisprudencia`;
+    options?: Partial<SearchJurisOptions>
+  ): Promise<{
+    hits: RawJurisSearchResult[];
+    diagnostic: CourtDiagnostic;
+    tc_triage?: TcTriageResult;
+  }> {
+    const mode: TcTriageMode =
+      options?.triage_mode === "raw" || options?.triage_mode === "compare"
+        ? options.triage_mode
+        : "triaged";
+    const legacy = await super.searchWithDiagnostic(query, options);
+    if (mode === "raw") return legacy;
 
-    const requestBody = {
-      filtros: [{ query_string: { query: cleanQ } }],
-      searchAfterSort: null,
+    const { keptHits, triage } = triageTcPrecedents(legacy.hits, query, mode, "TCE-CE");
+    return {
+      hits: keptHits,
+      diagnostic: { ...legacy.diagnostic, hits: keptHits.length },
+      tc_triage: triage,
+    };
+  }
+
+  private async postBuscarJurisprudencia(
+    filtros: any[],
+    searchAfterSort: unknown,
+    timeoutMs: number
+  ): Promise<any[]> {
+    const url = `${this.getBaseUrl()}/documentos/buscar-jurisprudencia`;
+    const body = {
+      filtros,
+      searchAfterSort: searchAfterSort ?? null,
       buscaPalavraExata: false,
       buscaPesquisaExata: false,
       sort: "desc",
@@ -63,55 +127,138 @@ export class TceCeProvider extends BaseJurisdictionProvider {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify(requestBody),
-      timeoutMs: ctx.timeoutMs,
+      body: JSON.stringify(body),
+      timeoutMs,
     });
 
-    this.assertHttpOk(res);
-    const rawHits = Array.isArray(res.data?.data?.lista) ? res.data.data.lista : [];
-    return rawHits.slice(0, limit).map((hit: any) => this.mapTceCeHit(hit));
+    if (isTceCeWafOrHtml(res)) {
+      throw new Error(`TCE-CE WAF/HTML 200 OK ou JSON inválido (status ${res.status})`);
+    }
+    this.assertHttpOk(res, "TCE-CE search");
+    return Array.isArray(res.data?.data?.lista) ? res.data.data.lista : [];
+  }
+
+  protected async executeLiveSearch(
+    query: string,
+    limit: number,
+    ctx: LiveSearchContext
+  ): Promise<RawJurisSearchResult[]> {
+    const { cleanQuery } = sanitizeQueryForCourt(query);
+    const cleanQ = cleanQuery || query;
+    const filtros = [{ query_string: { query: cleanQ } }];
+
+    const page1 = await this.postBuscarJurisprudencia(filtros, null, ctx.timeoutMs);
+    const collected = [...page1];
+
+    if (limit > 10 && collected.length < limit && page1.length > 0) {
+      const lastHit = page1[page1.length - 1];
+      if (lastHit && lastHit.sort !== undefined && lastHit.sort !== null) {
+        const page2 = await this.postBuscarJurisprudencia(filtros, lastHit.sort, ctx.timeoutMs);
+        const seen = new Set(collected.map((h) => String(h.iddocumento ?? h.nrdocumento ?? "")));
+        for (const item of page2) {
+          const key = String(item.iddocumento ?? item.nrdocumento ?? "");
+          if (key && seen.has(key)) continue;
+          if (key) seen.add(key);
+          collected.push(item);
+        }
+      }
+    }
+
+    return collected.slice(0, limit).map((hit: any) => this.mapTceCeHit(hit));
+  }
+
+  private buildDeterministicFetchFiltros(idOrRef: string): {
+    filtros: any[];
+    numero?: string;
+    ano?: number;
+    idDoc?: string;
+  } {
+    const trimmed = idOrRef.trim();
+    const idMatch = trimmed.match(/^TCE[-_]?CE[-_]ID[-_](\d+)$/i) || trimmed.match(/^(\d{5,})$/);
+    if (idMatch) {
+      return {
+        filtros: [{ term: { iddocumento: Number(idMatch[1]) } }],
+        idDoc: idMatch[1],
+      };
+    }
+
+    const parsed = parseCanonicalAcordaoRef(trimmed);
+    if (parsed.numero && parsed.ano) {
+      return {
+        filtros: [
+          { term: { nrdocumento: parsed.numero } },
+          { term: { nranodocumento: parsed.ano } },
+        ],
+        numero: parsed.numero,
+        ano: parsed.ano,
+      };
+    }
+
+    const { cleanQuery } = sanitizeQueryForCourt(trimmed);
+    return {
+      filtros: [{ query_string: { query: cleanQuery || trimmed } }],
+      numero: parsed.numero,
+      ano: parsed.ano,
+    };
   }
 
   protected async executeLiveFetch(
     idOrRef: string,
     ctx: LiveFetchContext
   ): Promise<RawJurisFetchResult | null> {
-    const parsedRef = parseCanonicalAcordaoRef(idOrRef);
-    const searchQuery = parsedRef?.numero ? parsedRef.numero : idOrRef;
+    const spec = this.buildDeterministicFetchFiltros(idOrRef);
+    const lista = await this.postBuscarJurisprudencia(spec.filtros, null, ctx.timeoutMs);
+    if (lista.length === 0) return null;
 
-    const searchRes = await this.executeLiveSearch(searchQuery, 5, {
-      timeoutMs: ctx.timeoutMs,
-    });
-    if (searchRes.length > 0) {
-      if (parsedRef) {
-        const exact = searchRes.find(
-          (r) => r.numero === parsedRef.numero && r.ano === parsedRef.ano
-        );
-        if (exact) {
-          return {
-            id: idOrRef,
-            court: "TCE-CE",
-            exists: true,
-            source: "LIVE",
-            rawTextOrJson: exact.rawPayload || exact,
-          };
-        }
-      }
-      return {
-        id: idOrRef,
-        court: "TCE-CE",
-        exists: true,
-        source: "LIVE",
-        rawTextOrJson: searchRes[0].rawPayload || searchRes[0],
-      };
+    let hit = lista[0];
+    if (spec.idDoc) {
+      const exactId = lista.find((h: any) => String(h.iddocumento) === spec.idDoc);
+      if (!exactId) return null;
+      hit = exactId;
+    } else if (spec.numero) {
+      const exact = lista.find(
+        (h: any) =>
+          String(h.nrdocumento) === spec.numero &&
+          (spec.ano === undefined || Number(h.nranodocumento) === spec.ano)
+      );
+      if (!exact) return null;
+      hit = exact;
     }
 
-    return null;
+    const mapped = this.mapTceCeHit(hit);
+    const conteudoFull = cleanHtmlAndNormalize(String(hit.conteudo || mapped.tese || ""));
+    const ementaText = cleanHtmlAndNormalize(
+      String(hit.tesauro_ementa_documento || hit.dssumula || mapped.tese || "")
+    );
+
+    return {
+      id: mapped.id || idOrRef,
+      court: "TCE-CE",
+      exists: true,
+      source: "LIVE",
+      rawTextOrJson: {
+        ...hit,
+        id: mapped.id || idOrRef,
+        tribunal: "TCE-CE",
+        numero: mapped.numero,
+        ...(mapped.ano !== undefined ? { ano: mapped.ano } : {}),
+        colegiado: mapped.colegiado,
+        processo: mapped.processo,
+        relator: mapped.relator,
+        dataSessao: mapped.dataSessao,
+        entidade: mapped.entidade,
+        indexacao: mapped.indexacao,
+        ementa: ementaText,
+        tese: ementaText || mapped.tese,
+        dispositivo: mapped.dispositivo,
+        inteiroTeorTexto: conteudoFull,
+        rawText: conteudoFull,
+      },
+    };
   }
 
   protected mapMockHitToResult(hit: any): RawJurisSearchResult {
-    const rawAno = hit.ano !== undefined && hit.ano !== null ? Number(hit.ano) : undefined;
-    const ano = rawAno !== undefined && Number.isFinite(rawAno) ? rawAno : undefined;
+    const ano = parseReliableYearValue(hit.ano ?? hit.dataSessao ?? hit.data);
     return {
       id: hit.id || `TCE-CE-${hit.numero || "SN"}${ano !== undefined ? `-${ano}` : ""}`,
       court: "TCE-CE",
@@ -131,29 +278,40 @@ export class TceCeProvider extends BaseJurisdictionProvider {
 
   private mapTceCeHit(hit: any): RawJurisSearchResult {
     const numero = String(hit.nrdocumento || hit.iddocumento || "S/N");
-    const rawAno =
-      hit.nranodocumento !== undefined && hit.nranodocumento !== null
-        ? Number(hit.nranodocumento)
-        : undefined;
-    const ano = rawAno !== undefined && Number.isFinite(rawAno) ? rawAno : undefined;
-    const id = `TCE-CE-Acórdão-${numero}${ano !== undefined ? `-${ano}` : ""}`;
-    const tese =
+    const dataSessao = hit.dtsessao || hit.dtfinalizado;
+    const ano =
+      parseReliableYearValue(hit.nranodocumento) ??
+      parseReliableYearValue(dataSessao);
+    const tipoLabel = cleanHtmlAndNormalize(String(hit.nmtipodocumento || "Acórdão")) || "Acórdão";
+    const id = `TCE-CE-${tipoLabel.replace(/\s+/g, "_")}-${numero}${ano !== undefined ? `-${ano}` : ""}`;
+    const conteudoClean = cleanHtmlAndNormalize(String(hit.conteudo || ""));
+    const teseRaw =
       hit.tesauro_ementa_documento ||
       hit.dssumula ||
-      (hit.conteudo ? hit.conteudo.slice(0, 300) : "");
-    const dispositivo = hit.conteudo ? hit.conteudo.slice(0, 400) : tese;
+      (conteudoClean ? conteudoClean.slice(0, 350) : "");
+    const tese = cleanHtmlAndNormalize(String(teseRaw || ""));
+    const dispositivo = conteudoClean ? conteudoClean.slice(0, 450) : tese;
+    const relator =
+      cleanHtmlAndNormalize(String(hit.nmmembrorelator || "")) ||
+      cleanHtmlAndNormalize(String(hit.nmsetor || "")) ||
+      parseRelatorFromConteudo(conteudoClean) ||
+      "Conselheiro Relator";
 
     return {
       id,
       court: "TCE-CE",
-      colegiado: hit.tpespeciecategoria || "Pleno",
+      colegiado: inferColegiadoFromTceCe(hit),
       numero,
       ...(ano !== undefined ? { ano } : {}),
-      processo: hit.nrprocesso || String(hit.idprocesso || ""),
-      relator: hit.nmmembrorelator || "Conselheiro Relator",
-      dataSessao: hit.dtsessao,
+      processo: hit.nrprocesso || (hit.idprocesso ? String(hit.idprocesso) : undefined),
+      relator,
+      dataSessao,
       entidade: hit.dsentidade || "NAO_INFORMADA",
-      indexacao: hit.dsdocumento || hit.nmtipodocumento,
+      indexacao:
+        [hit.nmtipodocumento, hit.dsespecie, hit.dsdocumento]
+          .map((x) => (x ? String(x).trim() : ""))
+          .filter(Boolean)
+          .join(" | ") || undefined,
       tese,
       dispositivo,
       rawPayload: hit,

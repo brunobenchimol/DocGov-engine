@@ -1,11 +1,14 @@
 // ============================================================================
-// Conector TCDF (Tribunal de Contas do Distrito Federal)
-// docgov-engine v1.7.6 — providers/tcdf_provider.ts (Corte Limpo, Cache TTL 24h)
+// Conector Oficial TCDF (Tribunal de Contas do Distrito Federal — Onda 3)
+// docgov-engine v1.7.14 — Live-First + Municipal DF + unpdf (9s) + Triagem
 // ============================================================================
 
 import type {
+  CourtDiagnostic,
   RawJurisFetchResult,
   RawJurisSearchResult,
+  SearchJurisOptions,
+  TcTriageResult,
 } from "../types.ts";
 import {
   BaseJurisdictionProvider,
@@ -13,22 +16,59 @@ import {
   type LiveSearchContext,
 } from "./base_provider.ts";
 import {
-  executeLegacyHttp1Request,
   parseCanonicalAcordaoRef,
   sanitizeQueryForCourt,
+  type JurisHttpResponse,
 } from "./http_client.ts";
+import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
+import { parseReliableYearValue } from "../precedent_triage_core.ts";
+import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
+import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
+
+const DEFAULT_TCDF_EDOC_BASE_URL = "https://etcdf.tc.df.gov.br";
+const DEFAULT_TCDF_PDF_BUDGET_MS = 9000;
+const TCDF_JSON_LOOKUP_TIMEOUT_MS = 4000;
+
+function isTcdfWafOrHtml(res: JurisHttpResponse): boolean {
+  const ct = (res.contentType || "").toLowerCase();
+  if (ct.includes("text/html")) return true;
+  const head = (res.text || "").trimStart().slice(0, 300).toLowerCase();
+  if (
+    head.startsWith("<!doctype") ||
+    head.startsWith("<html") ||
+    head.includes("request rejected")
+  ) {
+    return true;
+  }
+  return res.ok && (res.data === null || typeof res.data !== "object");
+}
+
+function getTcdfPdfBudgetMs(): number {
+  const raw = process.env.DOCGOV_TCDF_PDF_TIMEOUT_MS;
+  if (raw) {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return DEFAULT_TCDF_PDF_BUDGET_MS;
+}
+
+function getTcdfEdocBaseUrl(): string {
+  return (process.env.DOCGOV_TCDF_EDOC_BASE_URL || DEFAULT_TCDF_EDOC_BASE_URL).replace(/\/+$/, "");
+}
 
 export class TcdfProvider extends BaseJurisdictionProvider {
   public readonly courtId = "TCDF";
   public readonly tier = "STATE" as const;
   public readonly uf = "DF";
+  public override readonly handlesMunicipalSphere = true;
   public readonly envOverrideKey = "DOCGOV_TCDF_BASE_URL";
   protected override readonly mockEnvKeys = ["DOCGOV_JURIS_TCDF_URL"];
   protected override readonly baseUrlEnvKeys = ["DOCGOV_TCDF_BASE_URL"];
   protected override readonly mockFetchStyle = "path" as const;
   protected override readonly notFoundStyle = "null" as const;
-  protected override readonly defaultLiveTimeoutMs = 6000;
-  protected override readonly defaultFetchTimeoutMs = 7000;
+  protected override readonly defaultLiveTimeoutMs = 5500;
+  protected override readonly defaultFetchTimeoutMs = 14000;
+  protected override readonly maxAllowedTimeoutMs = 14000;
 
   public readonly liveSmokeQuery = "licitação";
   public readonly idPatterns = [
@@ -40,78 +80,220 @@ export class TcdfProvider extends BaseJurisdictionProvider {
     return "https://api-busca-publica.tc.df.gov.br";
   }
 
+  public override async searchWithDiagnostic(
+    query: string,
+    options?: Partial<SearchJurisOptions>
+  ): Promise<{
+    hits: RawJurisSearchResult[];
+    diagnostic: CourtDiagnostic;
+    tc_triage?: TcTriageResult;
+  }> {
+    const mode: TcTriageMode =
+      options?.triage_mode === "raw" || options?.triage_mode === "compare"
+        ? options.triage_mode
+        : "triaged";
+    const legacy = await super.searchWithDiagnostic(query, options);
+    if (mode === "raw") return legacy;
+
+    const { keptHits, triage } = triageTcPrecedents(legacy.hits, query, mode, "TCDF");
+    return {
+      hits: keptHits,
+      diagnostic: { ...legacy.diagnostic, hits: keptHits.length },
+      tc_triage: triage,
+    };
+  }
+
+  private async queryTcdfEndpoint(
+    q: string,
+    maxPerPage: number,
+    timeoutMs: number
+  ): Promise<any[]> {
+    const baseUrl = this.getBaseUrl();
+    const url = `${baseUrl}/jurisprudencia/?q=${encodeURIComponent(q)}&from=0&maxPerPage=${maxPerPage}`;
+    const res = await this.executeHttp(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      timeoutMs,
+    });
+
+    if (isTcdfWafOrHtml(res)) {
+      throw new Error(`TCDF WAF/HTML 200 OK ou JSON inválido (status ${res.status})`);
+    }
+    this.assertHttpOk(res, "TCDF search");
+
+    const json = res.data;
+    if (Array.isArray(json?.data?.hits?.hits)) return json.data.hits.hits;
+    if (Array.isArray(json?.data?.data?.hits?.hits)) return json.data.data.hits.hits;
+    return [];
+  }
+
   protected async executeLiveSearch(
     query: string,
     limit: number,
     ctx: LiveSearchContext
   ): Promise<RawJurisSearchResult[]> {
-    const baseUrl = this.getBaseUrl();
     const { cleanQuery } = sanitizeQueryForCourt(query);
     const cleanQ = cleanQuery || query;
-    const url = `${baseUrl}/jurisprudencia/?q=${encodeURIComponent(
-      cleanQ
-    )}&from=0&maxPerPage=${limit}`;
+    const hitsArray = await this.queryTcdfEndpoint(cleanQ, limit, ctx.timeoutMs);
+    return hitsArray.slice(0, limit).map((h: any) => this.mapTcdfSource(h._source || h));
+  }
 
-    const response = await executeLegacyHttp1Request(url, {
-      timeoutMs: ctx.timeoutMs,
-      isPlainHttp: url.startsWith("http://"),
-    });
-
-    if (response.status !== 200) {
-      throw new Error(`HTTP ${response.status}`);
+  private buildExactFetchQuery(idOrRef: string): {
+    q: string;
+    numero?: string;
+    ano?: number;
+    edoc?: string;
+  } {
+    const trimmed = idOrRef.trim();
+    const explicitEdoc = trimmed.match(/^(?:TCDF[-_]?EDOC[-_]|documento_edoc:)([A-Za-z0-9]{6,64})$/i);
+    if (explicitEdoc) {
+      return { q: `documento_edoc:${explicitEdoc[1]}`, edoc: explicitEdoc[1] };
+    }
+    if (/^[0-9A-Fa-f]{8,64}$/.test(trimmed) && !/^\d+$/.test(trimmed)) {
+      return { q: `documento_edoc:${trimmed}`, edoc: trimmed };
     }
 
-    const json =
-      response.data || (response.body ? JSON.parse(response.body) : null);
-    const hitsArray = Array.isArray(json?.data?.hits?.hits)
-      ? json.data.hits.hits
-      : Array.isArray(json?.data?.data?.hits?.hits)
-      ? json.data.data.hits.hits
-      : [];
+    const parsed = parseCanonicalAcordaoRef(trimmed);
+    if (parsed.numero && parsed.ano) {
+      return {
+        q: `documento_numero:${parsed.numero} AND documento_ano:${parsed.ano}`,
+        numero: parsed.numero,
+        ano: parsed.ano,
+      };
+    }
 
-    return hitsArray.map((h: any) => this.mapTcdfSource(h._source || h));
+    const { cleanQuery } = sanitizeQueryForCourt(trimmed);
+    return {
+      q: cleanQuery || trimmed,
+      numero: parsed.numero,
+      ano: parsed.ano,
+    };
+  }
+
+  private async tryExtractOfficialPdfText(idDocumentoEtcdf: unknown): Promise<string | undefined> {
+    if (idDocumentoEtcdf === undefined || idDocumentoEtcdf === null || String(idDocumentoEtcdf).trim() === "") {
+      return undefined;
+    }
+
+    const budgetMs = getTcdfPdfBudgetMs();
+    const pdfUrl = `${getTcdfEdocBaseUrl()}/?a=documento&f=downloadPDF&iddocumento=${encodeURIComponent(
+      String(idDocumentoEtcdf).trim()
+    )}`;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadlinePromise = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), budgetMs);
+    });
+
+    const workPromise = (async (): Promise<string | undefined> => {
+      try {
+        const resp = await fetch(pdfUrl, {
+          method: "GET",
+          signal: AbortSignal.timeout(budgetMs),
+          // @ts-ignore
+          tls: { rejectUnauthorized: false },
+        });
+        if (!resp.ok) return undefined;
+
+        const buf = Buffer.from(await resp.arrayBuffer());
+        if (!isPdfBuffer(buf)) return undefined;
+
+        const extracted = await extractPdfPages(buf, {
+          skipPageInspection: true,
+          skipImageExtraction: true,
+          skipForensicMeta: true,
+        });
+        const text = extracted.pages
+          .map((p) => p.lines.map((l) => l.text).join("\n"))
+          .filter((s) => s.length > 0)
+          .join("\n\n")
+          .trim();
+        return text.length > 0 ? text : undefined;
+      } catch {
+        return undefined;
+      }
+    })();
+
+    try {
+      return await Promise.race([workPromise, deadlinePromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   protected async executeLiveFetch(
     idOrRef: string,
     ctx: LiveFetchContext
   ): Promise<RawJurisFetchResult | null> {
-    const parsedRef = parseCanonicalAcordaoRef(idOrRef);
-    const searchQuery = parsedRef?.numero ? parsedRef.numero : idOrRef;
+    const spec = this.buildExactFetchQuery(idOrRef);
+    const jsonTimeout = Math.min(ctx.timeoutMs, TCDF_JSON_LOOKUP_TIMEOUT_MS);
+    const hitsArray = await this.queryTcdfEndpoint(spec.q, 5, jsonTimeout);
+    if (hitsArray.length === 0) return null;
 
-    const searchRes = await this.executeLiveSearch(searchQuery, 5, {
-      timeoutMs: ctx.timeoutMs,
-    });
-    if (searchRes.length > 0) {
-      if (parsedRef) {
-        const exact = searchRes.find(
-          (r) => r.numero === parsedRef.numero && r.ano === parsedRef.ano
-        );
-        if (exact) {
-          return {
-            id: idOrRef,
-            court: "TCDF",
-            exists: true,
-            source: "LIVE",
-            rawTextOrJson: exact.rawPayload || exact,
-          };
-        }
-      }
-      return {
-        id: idOrRef,
-        court: "TCDF",
-        exists: true,
-        source: "LIVE",
-        rawTextOrJson: searchRes[0].rawPayload || searchRes[0],
-      };
+    const sources = hitsArray.map((h: any) => h._source || h);
+    let src = sources[0];
+
+    if (spec.edoc) {
+      const exactEdoc = sources.find(
+        (s: any) => String(s.documento_edoc || "").toUpperCase() === spec.edoc!.toUpperCase()
+      );
+      if (!exactEdoc) return null;
+      src = exactEdoc;
+    } else if (spec.numero) {
+      const exactNum = sources.find(
+        (s: any) =>
+          String(s.documento_numero) === spec.numero &&
+          (spec.ano === undefined || Number(s.documento_ano) === spec.ano)
+      );
+      if (!exactNum) return null;
+      src = exactNum;
     }
 
-    return null;
+    const mapped = this.mapTcdfSource(src);
+    const fallbackText = cleanHtmlAndNormalize(
+      String(
+        src.jurisprudencia_ementa_voto_e_excerto ||
+          src.jurisprudencia_excerto ||
+          src.jurisprudencia_ementa ||
+          mapped.tese ||
+          ""
+      )
+    );
+    const pdfText = await this.tryExtractOfficialPdfText(src.iddocumentoetcdf);
+    const fullText = pdfText || fallbackText;
+    const ementaText = cleanHtmlAndNormalize(
+      String(src.jurisprudencia_ementa || src.jurisprudencia_excerto || mapped.tese || "")
+    );
+
+    return {
+      id: mapped.id || idOrRef,
+      court: "TCDF",
+      exists: true,
+      source: "LIVE",
+      rawTextOrJson: {
+        ...src,
+        id: mapped.id || idOrRef,
+        tribunal: "TCDF",
+        numero: mapped.numero,
+        ...(mapped.ano !== undefined ? { ano: mapped.ano } : {}),
+        colegiado: mapped.colegiado,
+        processo: mapped.processo,
+        relator: mapped.relator,
+        dataSessao: mapped.dataSessao,
+        entidade: mapped.entidade,
+        indexacao: mapped.indexacao,
+        ementa: ementaText,
+        tese: mapped.tese || ementaText,
+        dispositivo: cleanHtmlAndNormalize(String(src.jurisprudencia_decisao || mapped.dispositivo || "")),
+        inteiroTeorTexto: fullText,
+        rawText: fullText,
+        pdfExtracted: Boolean(pdfText),
+      },
+    };
   }
 
   protected mapMockHitToResult(hit: any): RawJurisSearchResult {
-    const rawAno = hit.ano !== undefined && hit.ano !== null ? Number(hit.ano) : undefined;
-    const ano = rawAno !== undefined && Number.isFinite(rawAno) ? rawAno : undefined;
+    const ano = parseReliableYearValue(hit.ano ?? hit.dataSessao ?? hit.data);
     return {
       id: hit.id || `TCDF-${hit.numero || "SN"}${ano !== undefined ? `-${ano}` : ""}`,
       court: "TCDF",
@@ -131,18 +313,18 @@ export class TcdfProvider extends BaseJurisdictionProvider {
 
   private mapTcdfSource(src: any): RawJurisSearchResult {
     const numero = String(src.documento_numero || "S/N");
-    const rawAno =
-      src.documento_ano !== undefined && src.documento_ano !== null
-        ? Number(src.documento_ano)
-        : undefined;
-    const ano = rawAno !== undefined && Number.isFinite(rawAno) ? rawAno : undefined;
+    const ano =
+      parseReliableYearValue(src.documento_ano) ??
+      parseReliableYearValue(src.sessao_data);
     const id = `TCDF-Decisão-${numero}${ano !== undefined ? `-${ano}` : ""}`;
-    const tese =
+    const rawTese =
       src.jurisprudencia_ementa ||
+      src.jurisprudencia_ementa_voto_e_excerto ||
       src.jurisprudencia_excerto ||
       src.jurisprudencia_ementa_voto ||
       "";
-    const dispositivo = src.jurisprudencia_decisao || tese;
+    const tese = cleanHtmlAndNormalize(String(rawTese || ""));
+    const dispositivo = cleanHtmlAndNormalize(String(src.jurisprudencia_decisao || tese));
 
     return {
       id,

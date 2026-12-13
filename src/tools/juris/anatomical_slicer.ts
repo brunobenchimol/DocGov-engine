@@ -124,6 +124,10 @@ export function sliceAcordaoAnatomically(
       ? obj.rawText
       : typeof obj.inteiroTeorTexto === "string"
       ? obj.inteiroTeorTexto
+      : typeof obj.inteiro_teor_texto === "string"
+      ? obj.inteiro_teor_texto
+      : typeof obj.conteudo === "string"
+      ? obj.conteudo
       : typeof obj.texto === "string"
       ? obj.texto
       : "";
@@ -221,7 +225,7 @@ export function sliceAcordaoAnatomically(
       obj.ementa ||
       obj.EMENTA ||
       obj.ASSUNTO ||
-      rawText.match(/SUMÁRIO\s*[:\s]*([\s\S]*?)(?:RELATÓRIO|VOTO|ACÓRDÃO)/i)?.[1] ||
+      rawText.match(/(?:E\s*M\s*E\s*N\s*T\s*A|EMENTA|SUMÁRIO)\s*[:\s]*([\s\S]*?)(?=R\s*E\s*L\s*A\s*T\s*Ó\s*R\s*I\s*O|RELATÓRIO|V\s*O\s*T\s*O|VOTO|A\s*C\s*Ó\s*R\s*D\s*Ã\s*O|ACÓRDÃO)/i)?.[1] ||
       "Tese jurídica fixada nos autos."
   );
 
@@ -264,7 +268,7 @@ export function sliceAcordaoAnatomically(
     obj.acordao ||
       obj.ACORDAO ||
       rawDispositivo ||
-      rawText.match(/(?:ISTO\s+POSTO[\s\S]*?)?(?:ACORDAM[\s\S]*?|A\s*C\s*Ó\s*R\s*D\s*Ã\s*O[\s\S]*?|ACÓRDÃO[\s\S]*)$/i)?.[0] ||
+      rawText.match(/(?:ISTO\s+POSTO[\s\S]*?)?(?:ACORDAM[\s\S]*?|A\s*C\s*Ó\s*R\s*D\s*Ã\s*O[\s\S]*?|ACÓRDÃO[\s\S]*|D\s*E\s*C\s*I\s*S\s*Ã\s*O[\s\S]*)$/i)?.[0] ||
       rawText.match(/ACÓRDÃO[\s\S]*$/i)?.[0] ||
       ""
   );

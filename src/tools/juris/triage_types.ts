@@ -9,6 +9,7 @@ export type JurisTriageMode = "triaged" | "raw" | "compare";
 
 export interface TriageBucketItem {
   id: string;
+  court?: string;
   kind: string;
   year?: number;
   title: string;

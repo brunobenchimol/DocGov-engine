@@ -21,6 +21,7 @@ export interface JurisHttpResponse {
   data: any;
   text: string;
   body: string; // alias para text
+  contentType?: string;
   latencyMs: number;
   error: string | null;
 }
@@ -73,6 +74,7 @@ export async function executeJurisHttpRequest(
 
       const t1 = performance.now();
       const latencyMs = Math.round(t1 - t0);
+      const contentType = resp.headers.get("content-type") || undefined;
       lastStatus = resp.status;
       lastText = await resp.text();
 
@@ -89,6 +91,7 @@ export async function executeJurisHttpRequest(
           data: lastData,
           text: lastText,
           body: lastText,
+          contentType,
           latencyMs,
           error: null,
         };
@@ -103,6 +106,7 @@ export async function executeJurisHttpRequest(
           data: lastData,
           text: lastText,
           body: lastText,
+          contentType,
           latencyMs,
           error: lastError,
         };

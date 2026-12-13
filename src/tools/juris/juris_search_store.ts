@@ -343,7 +343,7 @@ function renderGenericBucketsMd<K extends string>(
   title: string,
   countsLine: string,
   labels: Array<[K, string]>,
-  buckets: Record<K, Array<{ id: string; kind: string; year?: number; title: string }>>,
+  buckets: Record<K, Array<{ id: string; court?: string; kind: string; year?: number; title: string }>>,
   rawDiff?: { raw_total: number; raw_top_ids: string[]; filtered_out_ids: string[] }
 ): string {
   let md = `## ${title}\n\n${countsLine}\n\n`;
@@ -352,7 +352,8 @@ function renderGenericBucketsMd<K extends string>(
     if (items.length === 0) continue;
     md += `### ${label} (${items.length})\n`;
     for (const it of items) {
-      md += `- **${it.id}** [\`${it.kind}\`${it.year ? `, ${it.year}` : ""}]: ${it.title}\n`;
+      const courtTag = it.court ? `${it.court} · ` : "";
+      md += `- **${it.id}** [\`${courtTag}${it.kind}\`${it.year ? `, ${it.year}` : ""}]: ${it.title}\n`;
     }
     md += "\n";
   }
@@ -436,9 +437,10 @@ function renderStjTriageMarkdownSection(triage: StjTriageResult): string {
 function renderTcTriageMarkdownSection(triage: TcTriageResult): string {
   const c = triage.counts;
   const courtsMeta = triage.courts?.length ? ` (${triage.courts.join(", ")})` : "";
+  const scopeLine = triage.scope_note ? `\n> **Escopo Territorial:** ${triage.scope_note}` : "";
   return renderGenericBucketsMd(
     `⚖️ Triagem Estruturada Cortes de Contas${courtsMeta} (5 Baldes — modo \`${triage.mode}\`)`,
-    `> **Contagens:** \`sumulas_prejulgados_consultas=${c.sumulas_prejulgados_consultas}\` | \`plenario=${c.plenario}\` | \`camaras=${c.camaras}\` | \`decisoes_singulares=${c.decisoes_singulares}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\``,
+    `> **Contagens:** \`sumulas_prejulgados_consultas=${c.sumulas_prejulgados_consultas}\` | \`plenario=${c.plenario}\` | \`camaras=${c.camaras}\` | \`decisoes_singulares=${c.decisoes_singulares}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\`${scopeLine}`,
     [
       ["sumulas_prejulgados_consultas", "Súmulas, Prejulgados & Consultas"],
       ["plenario", "Plenário"],
