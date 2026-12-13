@@ -6,6 +6,29 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.14] - 2026-12-13 — Trilha B (Onda 3): STF, STJ (SQLite/FTS5), TCE-CE & TCDF Live-First + Triagem Nativa
+
+### Added
+- **Fundação de Triagem Onda 3, Roteamento DF Cumulativo & Schema Sniper (`src/tools/juris/triage_types.ts`, `src/tools/juris/juris_triage_dispatcher.ts`, `src/mcp/tools_definition_juris.ts`, `src/cli/connectors_cli.ts`, `test/juris_wave3_foundation.test.ts`):**
+  - Expansão do despacho de triagem nativa para **6 blocos** (`tst_triage`, `agu_triage`, `tcu_triage`, `stf_triage`, `stj_triage`, `tc_triage`) + `stj_corpus_status`, mantendo compatibilidade com `triage_mode` (`"triaged" | "raw" | "compare"`), preservação de `SEARCH_JURIS_POINTER_HINT` (`<= 880 B`) sob `POINTER` e `tools/list` dentro do teto (`24.311 <= 24.350` chars).
+  - Suporte ao Modo Sniper no `fetch_juris` (`colegiado` e `date_hint` via MCP e `--colegiado` / `--date-hint` na CLI) e erro tipado `StjCorpusIncompleteError` (`[STJ_CORPUS_INCOMPLETE]`) preservado fora de `[ANTI_HALLUCINATION_BLOCK]`.
+  - Roteamento distrital cumulativo do `TCDF` (`handlesMunicipalSphere: true`) respondendo a `uf: "DF"` em `sphere: "STATE"`, `"MUNICIPAL"` e `"ALL"`, sem uso do termo `"subnacional"`.
+- **Reescrita Live-First & Triagem Nativa de `STF`, `TCE-CE` e `TCDF` (`src/tools/juris/providers/stf_provider.ts`, `tce_ce_provider.ts`, `tcdf_provider.ts`, `stf_precedent_triage.ts`, `tc_precedent_triage.ts`, `test/stf_wave3.test.ts`, `test/tce_ce_wave3.test.ts`, `test/tcdf_wave3.test.ts`):**
+  - `STF`: busca multi-base Elasticsearch em paralelo (`sumulas` + `acordaos`, e `decisoes` no `fetch_juris`), guarda anti-WAF/HTML e `stf_triage` em 5 baldes com sinalização `[SÚMULA CANCELADA/SUPERADA/SUSPENSA]`.
+  - `TCE-CE`: busca Live-First via `POST contexto-api.tce.ce.gov.br/documentos/buscar-jurisprudencia` (`searchAfterSort`), filtro determinístico e `tc_triage` em 5 baldes.
+  - `TCDF`: busca Live-First via `GET api-busca-publica.tc.df.gov.br/jurisprudencia/`, extração opcional de PDF oficial do `e-TCDF` via `unpdf` (budget `9s`) e `tc_triage` (sem Câmaras).
+- **Corpus Permanente `STJ` em SQLite WAL/FTS5, Sync CKAN Retomável & CLI `--sync-stj` (`src/tools/juris/providers/stj_sqlite_*.ts`, `stj_ckan_parsers.ts`, `stj_sync_*.ts`, `stj_provider*.ts`, `stj_precedent_triage.ts`, `src/mcp/stj_bg_sync.ts`, `test/stj_*.test.ts`):**
+  - Persistência permanente em `DOCGOV_JURIS_CACHE_DIR/stj/stj_corpus.sqlite` (ou diretório de cache padrão do SO) com `FTS5`, checkpoints retomáveis (P1 `precedentes-qualificados` Temas/IAC/PUIL, P2 JSONs mensais, P3 ZIPs históricos com HTTP `Range`), lock exclusivo `wx` com heartbeat/stale 30s e CLI `--sync-stj` (`--status`, `--dry-run`, `--verify`, `--clean-staging`, `--orgao`, `--json`).
+  - Bootstrap automático P1 no `StjProvider`, `stj_triage` em 5 baldes, `stj_corpus_status` (`COMPLETE` | `BACKFILLING` | `UNINITIALIZED`), avisos `live_degraded` (`STJ(backfilling:...)` / `STJ(uninitialized:...)`), Modo Sniper (`fetchSniperMonth`) e background sync MCP (`1500ms` pós-`oninitialized`, opt-out `DOCGOV_DISABLE_BG_SYNC=1`).
+
+### Changed
+- **Alinhamento de Specs, Documentação & Lockstep (`src/mcp/spec/juris.ts`, `src/constants/workflow_guide.ts`, `src/constants/instructions.ts`, `src/cli/help.ts`, `docs/especificacao_motor.md`, `ROADMAP.md`, `README.md`, `docs/JURIS_CONNECTOR_PLAYBOOK.md`, `docs/ARCHITECTURE_AND_MODULES.md`, `docs/CAPABILITIES_EVOLUTION_HISTORY.md`):**
+  - Atualização da especificação de `search_juris` e `fetch_juris` cobrindo os 6 blocos `*_triage`, conectores Live-First Onda 3 (`STF`, `STJ`, `TCE-CE`, `TCDF`), SQLite/FTS5 + `--sync-stj`, Modo Sniper, `[STJ_CORPUS_INCOMPLETE]` e roteamento cumulativo do `TCDF`.
+  - Remoção da última menção residual a `"subnacional"` no `README.md` (`--sphere`) e atualização de versão para `v1.7.14`.
+
+### Fixed
+- Preservação explícita de `StjCorpusIncompleteError` (`[STJ_CORPUS_INCOMPLETE]`) em `fetch_juris.ts` sem falso `[ANTI_HALLUCINATION_BLOCK]` e suporte a `inteiro_teor_texto` / `conteudo` / cabeçalhos espaçados no `anatomical_slicer.ts`.
+
 ## [1.7.13] - 2026-12-07 — Higiene de Handshake MCP, Guard Duplo & Saneamento Pré-Onda 3
 
 ### Fixed
