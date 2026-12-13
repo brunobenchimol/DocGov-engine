@@ -18,4 +18,5 @@ export * from "./tst_precedent_triage.ts";
 export * from "./agu_precedent_triage.ts";
 export * from "./tcu_precedent_triage.ts";
 export * from "./stf_precedent_triage.ts";
+export * from "./stj_precedent_triage.ts";
 export * from "./tc_precedent_triage.ts";

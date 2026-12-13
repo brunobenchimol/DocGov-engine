@@ -1,21 +1,43 @@
 // ============================================================================
-// Conector Oficial do Superior Tribunal de Justiça (STJ Provider)
-// docgov-engine v1.7.6 — providers/stj_provider.ts (Corte Limpo, Cache TTL 24h)
+// Conector Oficial do Superior Tribunal de Justiça (STJ Provider — Onda 3)
+// docgov-engine v1.7.14 — SQLite WAL/FTS5 + Bootstrap P1 + Sniper + Triagem
 // ============================================================================
 
 import type {
+  CourtDiagnostic,
   RawJurisFetchResult,
   RawJurisSearchResult,
+  SearchJurisOptions,
+  StjCorpusStatus,
+  StjTriageResult,
 } from "../types.ts";
+import { StjCorpusIncompleteError } from "../triage_types.ts";
+import { triageStjPrecedents, type StjTriageMode } from "../stj_precedent_triage.ts";
 import {
   BaseJurisdictionProvider,
   type LiveFetchContext,
   type LiveSearchContext,
 } from "./base_provider.ts";
 import {
-  parseCanonicalAcordaoRef,
-  sanitizeQueryForCourt,
-} from "./http_client.ts";
+  buildStjCoverageSummary,
+  buildStjFetchPayload,
+  mapStjCorpusHitToResult,
+  mapStjMockHitToResult,
+} from "./stj_provider_mapper.ts";
+import { openStjStore, type StjSqliteStore } from "./stj_sqlite_store.ts";
+import {
+  DEFAULT_STJ_CKAN_BASE_URL,
+  ensurePriority1Hydrated,
+  fetchSniperMonth,
+  resolveOrgaoPackageSlug,
+  runFullSync,
+  syncIncrementalDelta,
+} from "./stj_sync_worker.ts";
+
+export { buildStjCoverageSummary };
+
+const P1_CHECKPOINT_KEY = "phase:p1:precedentes-qualificados";
+const P1_REVALIDATION_TTL_MS = 86_400_000;
 
 export class StjProvider extends BaseJurisdictionProvider {
   public readonly courtId = "STJ";
@@ -26,23 +48,180 @@ export class StjProvider extends BaseJurisdictionProvider {
   protected override readonly baseUrlEnvKeys = ["DOCGOV_STJ_BASE_URL"];
   protected override readonly mockFetchStyle = "path" as const;
   protected override readonly notFoundStyle = "null" as const;
-  protected override readonly defaultLiveTimeoutMs = 6000;
-  protected override readonly defaultFetchTimeoutMs = 6000;
+  protected override readonly defaultLiveTimeoutMs = 15_000;
+  protected override readonly defaultFetchTimeoutMs = 15_000;
 
   public readonly liveSmokeQuery = "licitação serviço técnico especializado";
   public readonly idPatterns = [
     /\bSTJ\b/i,
-    /\bREsp\s*\d+/i,
+    /\b(?:REsp|AREsp|RMS|AgInt|AgRg|EREsp)\s*\d+/i,
     /\bSUMULA[-_]?STJ[-_]?\d+\b/i,
+    /\bSTJ[-_](?:TEMA|IAC|PUIL)[-_]\d+/i,
   ];
 
-  private static cachedDataset: any[] | null = null;
-  private static cachedDatasetUrl = "";
-  private static cachedDatasetTimestamp = 0;
-  private static readonly CACHE_TTL_MS = 1000 * 60 * 30;
-
   protected getDefaultBaseUrl(): string {
-    return "https://dadosabertos.web.stj.jus.br/api/3/action";
+    return DEFAULT_STJ_CKAN_BASE_URL;
+  }
+
+  private isCkanMockMode(): boolean {
+    return Boolean(process.env.DOCGOV_STJ_BASE_URL?.trim());
+  }
+
+  protected override isCircuitOpen(): boolean {
+    if (this.isCkanMockMode()) return false;
+    return super.isCircuitOpen();
+  }
+
+  protected override openCircuit(): void {
+    if (this.isCkanMockMode()) return;
+    super.openCircuit();
+  }
+
+  private isP1MissingOrExpired(store: StjSqliteStore): boolean {
+    const p1 = store.getCheckpoint(P1_CHECKPOINT_KEY);
+    if (!p1 || p1.status !== "DONE") return true;
+    const ts = Date.parse(p1.updated_at);
+    return !Number.isFinite(ts) || Date.now() - ts >= P1_REVALIDATION_TTL_MS;
+  }
+
+  private async ensureCorpusReady(
+    store: StjSqliteStore,
+    options: { forceLive: boolean; timeoutMs: number }
+  ): Promise<void> {
+    const baseUrl = this.getBaseUrl();
+    const timeoutMs = Math.max(options.timeoutMs, 15_000);
+
+    if (options.forceLive) {
+      await syncIncrementalDelta({ baseUrl, timeoutMs });
+      return;
+    }
+
+    if (this.isCkanMockMode()) {
+      const summary = store.getStatusSummary();
+      if (summary.corpus_status === "UNINITIALIZED" || this.isP1MissingOrExpired(store)) {
+        await runFullSync({ baseUrl, timeoutMs });
+      }
+      return;
+    }
+
+    const p1 = store.getCheckpoint(P1_CHECKPOINT_KEY);
+    if (!p1 || p1.status !== "DONE") {
+      await ensurePriority1Hydrated({ baseUrl, timeoutMs });
+    }
+  }
+
+  public override async searchWithDiagnostic(
+    query: string,
+    options?: Partial<SearchJurisOptions>
+  ): Promise<{
+    hits: RawJurisSearchResult[];
+    diagnostic: CourtDiagnostic;
+    stj_triage?: StjTriageResult;
+    stj_corpus_status?: StjCorpusStatus;
+  }> {
+    const mode: StjTriageMode =
+      options?.triage_mode === "raw" || options?.triage_mode === "compare"
+        ? options.triage_mode
+        : "triaged";
+
+    if (this.isMockMode()) {
+      const legacy = await super.searchWithDiagnostic(query, options);
+      if (mode === "raw") return legacy;
+      const { keptHits, triage } = triageStjPrecedents(legacy.hits, query, mode);
+      return {
+        hits: keptHits,
+        diagnostic: { ...legacy.diagnostic, hits: keptHits.length },
+        stj_triage: triage,
+      };
+    }
+
+    const limit = Math.min(options?.limit || 10, 20);
+    const forceLive = options?.force_live === true;
+    const startMs = Date.now();
+    const store = openStjStore();
+
+    if (!forceLive && this.isCircuitOpen()) {
+      const summary = store.getStatusSummary();
+      return {
+        hits: [],
+        diagnostic: {
+          court: this.courtId,
+          status: "error",
+          hits: 0,
+          latency_ms: Math.max(0, Date.now() - startMs),
+          error: "circuit_open",
+          source_mode: "LIVE_FAILED",
+          live_error: "circuit_open",
+        },
+        stj_corpus_status: summary.corpus_status,
+      };
+    }
+
+    try {
+      const timeoutMs = forceLive ? this.forceLiveTimeoutMs : this.defaultLiveTimeoutMs;
+      await this.ensureCorpusReady(store, { forceLive, timeoutMs });
+      if (forceLive) this.resetCircuit();
+
+      const summary = store.getStatusSummary();
+      const coverageSummary = buildStjCoverageSummary(summary);
+      const rawHits = store.searchCorpus(query, limit).map((h) => ({
+        ...mapStjCorpusHitToResult(h),
+        origin: "LIVE" as const,
+      }));
+
+      if (mode === "raw") {
+        return {
+          hits: rawHits,
+          diagnostic: {
+            court: this.courtId,
+            status: "ok",
+            hits: rawHits.length,
+            latency_ms: Math.max(0, Date.now() - startMs),
+            error: null,
+            source_mode: "LIVE",
+            live_error: null,
+          },
+          stj_corpus_status: summary.corpus_status,
+        };
+      }
+
+      const { keptHits, triage } = triageStjPrecedents(rawHits, query, mode, {
+        corpusStatus: summary.corpus_status,
+        coverageSummary,
+      });
+
+      return {
+        hits: keptHits,
+        diagnostic: {
+          court: this.courtId,
+          status: "ok",
+          hits: keptHits.length,
+          latency_ms: Math.max(0, Date.now() - startMs),
+          error: null,
+          source_mode: "LIVE",
+          live_error: null,
+        },
+        stj_triage: triage,
+        stj_corpus_status: summary.corpus_status,
+      };
+    } catch (err: any) {
+      const liveError = err?.message || String(err);
+      this.openCircuit();
+      const summary = store.getStatusSummary();
+      return {
+        hits: [],
+        diagnostic: {
+          court: this.courtId,
+          status: "error",
+          hits: 0,
+          latency_ms: Math.max(0, Date.now() - startMs),
+          error: liveError,
+          source_mode: "LIVE_FAILED",
+          live_error: liveError,
+        },
+        stj_corpus_status: summary.corpus_status,
+      };
+    }
   }
 
   protected async executeLiveSearch(
@@ -50,140 +229,81 @@ export class StjProvider extends BaseJurisdictionProvider {
     limit: number,
     ctx: LiveSearchContext
   ): Promise<RawJurisSearchResult[]> {
-    const baseUrl = this.getBaseUrl();
-    const forceLive = ctx.options?.force_live === true;
-    const items = await this.loadOrFetchRecentDataset(baseUrl, ctx.timeoutMs, forceLive);
-    const { terms } = sanitizeQueryForCourt(query);
-
-    const scoredItems = items
-      .map((item) => {
-        const textCorpus = `${item.ementa || ""} ${item.teseJuridica || ""} ${
-          item.descricaoClasse || ""
-        } ${item.termosAuxiliares || ""}`.toLowerCase();
-
-        let matchScore = 0;
-        for (const term of terms) {
-          if (textCorpus.includes(term.toLowerCase())) {
-            matchScore += 1;
-          }
-        }
-        return { item, matchScore };
-      })
-      .filter((entry) => entry.matchScore > 0)
-      .sort((a, b) => b.matchScore - a.matchScore)
-      .slice(0, limit);
-
-    return scoredItems.map((entry) => this.mapStjItemToResult(entry.item));
+    const store = openStjStore();
+    await this.ensureCorpusReady(store, {
+      forceLive: ctx.options?.force_live === true,
+      timeoutMs: ctx.timeoutMs,
+    });
+    return store.searchCorpus(query, limit).map((h) => mapStjCorpusHitToResult(h));
   }
 
   protected async executeLiveFetch(
     idOrRef: string,
     ctx: LiveFetchContext
   ): Promise<RawJurisFetchResult | null> {
-    const baseUrl = this.getBaseUrl();
-    const parsed = parseCanonicalAcordaoRef(idOrRef);
-    const items = await this.loadOrFetchRecentDataset(baseUrl, ctx.timeoutMs, ctx.forceLive);
-    const match = items.find((item) => {
-      if (parsed.numero && String(item.numeroProcesso || "").trim() === parsed.numero) {
-        return true;
-      }
-      if (item.id === idOrRef || item.numeroRegistro === idOrRef) {
-        return true;
-      }
-      return false;
+    const store = openStjStore();
+    await this.ensureCorpusReady(store, {
+      forceLive: ctx.forceLive,
+      timeoutMs: ctx.timeoutMs,
     });
 
-    if (!match) return null;
+    let hit = store.findByIdentifier(idOrRef);
+    let sniperVerified = false;
 
-    return {
-      id: idOrRef,
-      court: "STJ",
-      exists: true,
-      source: "LIVE",
-      rawTextOrJson: match,
-    };
-  }
-
-  private async loadOrFetchRecentDataset(
-    baseUrl: string,
-    timeoutMs: number,
-    forceRefresh: boolean
-  ): Promise<any[]> {
-    const now = Date.now();
-    if (
-      !forceRefresh &&
-      StjProvider.cachedDataset &&
-      StjProvider.cachedDatasetUrl === baseUrl &&
-      now - StjProvider.cachedDatasetTimestamp < StjProvider.CACHE_TTL_MS
-    ) {
-      return StjProvider.cachedDataset;
+    if (!hit && ctx.options?.colegiado && ctx.options?.date_hint) {
+      try {
+        const sniperRes = await fetchSniperMonth(ctx.options.colegiado, ctx.options.date_hint, {
+          baseUrl: this.getBaseUrl(),
+          timeoutMs: Math.max(ctx.timeoutMs, 15_000),
+        });
+        sniperVerified = (sniperRes.sniper_months_checked?.length || 0) > 0;
+        hit = store.findByIdentifier(idOrRef);
+      } catch (err: any) {
+        if (this.isCkanMockMode() && /\bHTTP\s*404\b/i.test(String(err?.message || ""))) {
+          return null;
+        }
+        throw err;
+      }
     }
 
-    const pkgUrl = `${baseUrl}/package_show?id=espelhos-de-acordaos-primeira-secao`;
-    const resPkg = await this.executeHttp(pkgUrl, { timeoutMs });
-    this.assertHttpOk(resPkg, "Falha ao obter metadados do STJ CKAN");
+    if (hit) {
+      return {
+        id: hit.id || idOrRef,
+        court: "STJ",
+        exists: true,
+        source: "LIVE",
+        rawTextOrJson: buildStjFetchPayload(hit),
+      };
+    }
 
-    const resources = resPkg.data?.result?.resources || [];
-    const jsonResources = resources.filter(
-      (r: any) => r.format === "JSON" || (r.url && r.url.endsWith(".json"))
+    const summary = store.getStatusSummary();
+    const isPrecedenteRef = /\b(?:Tema|IAC|PUIL)\s*[-:#]?\s*\d+/i.test(idOrRef);
+    const p1Done = store.getCheckpoint(P1_CHECKPOINT_KEY)?.status === "DONE";
+
+    if (isPrecedenteRef && p1Done) return null;
+
+    if (ctx.options?.colegiado) {
+      const slug = resolveOrgaoPackageSlug(ctx.options.colegiado);
+      const orgaoComplete =
+        store.getCheckpoint(`phase:p2:${slug}`)?.status === "DONE" &&
+        store.getCheckpoint(`phase:p3:${slug}`)?.status === "DONE";
+      if (orgaoComplete || sniperVerified) return null;
+      throw new StjCorpusIncompleteError(
+        `[STJ_CORPUS_INCOMPLETE] O colegiado '${ctx.options.colegiado}' (${slug}) não está integralmente sincronizado no corpus local (${summary.corpus_status}). Informe 'colegiado' e 'date_hint' (Modo Sniper) para consultar os espelhos mensais ou execute 'docgov-engine --sync-stj --orgao ${slug}'.`,
+        { corpusStatus: summary.corpus_status }
+      );
+    }
+
+    if (summary.corpus_status === "COMPLETE") return null;
+
+    const cov = buildStjCoverageSummary(summary);
+    throw new StjCorpusIncompleteError(
+      `[STJ_CORPUS_INCOMPLETE] Corpus local do STJ em '${summary.corpus_status}' (cobertura: ${cov}) sem localização do julgado '${idOrRef}'. Informe 'colegiado' e 'date_hint' (Modo Sniper) ou execute 'docgov-engine --sync-stj'.`,
+      { corpusStatus: summary.corpus_status }
     );
-
-    if (jsonResources.length === 0) {
-      throw new Error("Nenhum recurso JSON encontrado no dataset da 1ª Seção do STJ");
-    }
-
-    const latestRes = jsonResources[jsonResources.length - 1];
-    const resData = await this.executeHttp(latestRes.url, { timeoutMs });
-    this.assertHttpOk(resData, "Falha ao baixar espelhos de acórdãos do STJ");
-
-    const items = Array.isArray(resData.data) ? resData.data : [];
-    StjProvider.cachedDataset = items;
-    StjProvider.cachedDatasetUrl = baseUrl;
-    StjProvider.cachedDatasetTimestamp = now;
-
-    return items;
   }
 
   protected mapMockHitToResult(raw: any): RawJurisSearchResult {
-    return this.mapStjItemToResult(raw);
-  }
-
-  private mapStjItemToResult(item: any): RawJurisSearchResult {
-    const id =
-      item.id ||
-      `STJ-${item.siglaClasse || "RESP"}-${item.numeroProcesso || "SN"}${
-        item.numeroRegistro ? `-${item.numeroRegistro}` : ""
-      }`;
-    const dataDec = item.dataDecisao || item.dataPublicacao || "";
-    const rawAno = dataDec
-      ? Number(String(dataDec).slice(0, 4))
-      : item.ano !== undefined && item.ano !== null
-      ? Number(item.ano)
-      : undefined;
-    const ano = rawAno !== undefined && Number.isFinite(rawAno) && rawAno > 1900 ? rawAno : undefined;
-    const col = item.nomeOrgaoJulgador || item.colegiado || "Primeira Seção";
-
-    return {
-      id,
-      court: "STJ",
-      colegiado: col,
-      numero: String(item.numeroProcesso || "S/N"),
-      ...(ano !== undefined ? { ano } : {}),
-      processo: `${item.siglaClasse || "Processo"} ${item.numeroProcesso || ""} ${
-        item.numeroRegistro ? `(${item.numeroRegistro})` : ""
-      }`.trim(),
-      relator: item.ministroRelator || item.relator || "Ministro Relator",
-      dataSessao: dataDec || undefined,
-      entidade: item.entidade || "NAO_INFORMADA",
-      indexacao: Array.isArray(item.termosAuxiliares)
-        ? item.termosAuxiliares.join("; ")
-        : item.termosAuxiliares || item.tema,
-      tese:
-        item.teseJuridica ||
-        item.ementa ||
-        "",
-      dispositivo: item.decisao || item.dispositivo,
-      rawPayload: item,
-    };
+    return mapStjMockHitToResult(raw);
   }
 }

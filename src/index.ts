@@ -101,6 +101,7 @@ if (import.meta.main) {
     args.includes("--search-pncp") ||
     args.includes("--search-juris") ||
     args.includes("--fetch-juris") ||
+    args.includes("--sync-stj") ||
     args.includes("audit-contract") ||
     args.includes("--audit-contract") ||
     args.includes("govern-arp") ||

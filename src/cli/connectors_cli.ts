@@ -16,6 +16,7 @@ import {
   buildSearchJurisHybridEnvelope,
   buildFetchJurisHybridEnvelope,
 } from "../tools/juris/index.ts";
+import { runStjSyncCli } from "../tools/juris/providers/stj_sync_cli.ts";
 import { generateEngineSpecMarkdown } from "../mcp/spec.ts";
 import { exportEngineSpecDir } from "../mcp/spec_exporter.ts";
 import { selfUpdate } from "../core/updater.ts";
@@ -132,6 +133,11 @@ export async function handleMaintenanceCli(args: string[]): Promise<boolean> {
 }
 
 export async function handleConnectorsCli(args: string[]): Promise<boolean> {
+  // 0) Modo --sync-stj
+  if (args.includes("--sync-stj")) {
+    return await runStjSyncCli(args);
+  }
+
   // 1) Modo --fetch-pncp
   if (args.includes("--fetch-pncp")) {
     const fetchIdx = args.indexOf("--fetch-pncp");

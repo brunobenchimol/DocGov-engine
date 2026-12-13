@@ -7,6 +7,7 @@ import { TstProvider } from "../../src/tools/juris/providers/tst_provider.ts";
 import { parseCanonicalAcordaoRef } from "../../src/tools/juris/providers/http_client.ts";
 import { assertAuthenticAcordao, sliceAcordaoAnatomically } from "../../src/tools/juris/anatomical_slicer.ts";
 import { fetchJuris } from "../../src/tools/juris/fetch_juris.ts";
+import { closeAllStjStores } from "../../src/tools/juris/providers/stj_sqlite_store.ts";
 
 describe("Jurisprudência v1.7.6 — Cortes Federais (Corte Limpo, Zero Viés e Zero Ano Fabricado)", () => {
   const dirs: string[] = [];
@@ -39,6 +40,7 @@ describe("Jurisprudência v1.7.6 — Cortes Federais (Corte Limpo, Zero Viés e 
     else process.env.DOCGOV_JURIS_BASE_URL = originalJurisEnv;
     if (originalCacheEnv === undefined) delete process.env.DOCGOV_JURIS_CACHE_DIR;
     else process.env.DOCGOV_JURIS_CACHE_DIR = originalCacheEnv;
+    closeAllStjStores();
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
     defaultJurisdictionRegistry.resetAllCircuits();
   });

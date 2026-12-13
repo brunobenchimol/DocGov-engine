@@ -63,6 +63,8 @@ import { safeReadJsonFile } from "../utils/json.ts";
 import { resolveWorkspacePath } from "../utils/paths.ts";
 import { flushPendingWrites } from "../utils/fs_safe_io.ts";
 import { buildSummaryMcpEnvelope } from "../utils/mcp_hybrid_output.ts";
+import { attachMcpBgSyncLifecycle } from "./stj_bg_sync.ts";
+export { isMcpStjBgSyncEnabled } from "./stj_bg_sync.ts";
 
 function mcpTextResponse(text: string) {
   return {
@@ -76,23 +78,25 @@ function mcpTextResponse(text: string) {
 }
 
 let shutdownHooksRegistered = false;
+let activeSessionTeardown: ((exitAfterFlush: boolean) => void) | null = null;
 
 function registerGracefulShutdownHooks(): void {
   if (shutdownHooksRegistered) return;
   shutdownHooksRegistered = true;
 
-  process.stdin.once("end", () => {
-    void flushPendingWrites();
-  });
-  process.stdin.once("close", () => {
-    void flushPendingWrites();
-  });
-  process.once("SIGTERM", () => {
-    void flushPendingWrites().finally(() => process.exit(0));
-  });
-  process.once("SIGINT", () => {
-    void flushPendingWrites().finally(() => process.exit(0));
-  });
+  const invoke = (exitAfterFlush: boolean) => {
+    if (activeSessionTeardown) {
+      activeSessionTeardown(exitAfterFlush);
+      return;
+    }
+    const p = flushPendingWrites();
+    if (exitAfterFlush) void p.finally(() => process.exit(0));
+  };
+
+  process.stdin.once("end", () => invoke(false));
+  process.stdin.once("close", () => invoke(false));
+  process.once("SIGTERM", () => invoke(true));
+  process.once("SIGINT", () => invoke(true));
 }
 
 export { getMcpPromptsDefinition, getMcpToolsDefinition } from "./tools_definition.ts";
@@ -144,12 +148,15 @@ export async function runMcpServer() {
     return await handleCallToolRequest(request as any);
   });
 
+  const teardownSession = attachMcpBgSyncLifecycle(server);
+  activeSessionTeardown = teardownSession;
+
   registerGracefulShutdownHooks();
 
   const transport = new StdioServerTransport();
   const prevOnClose = transport.onclose;
   transport.onclose = () => {
-    void flushPendingWrites();
+    teardownSession(false);
     if (prevOnClose) prevOnClose();
   };
   await server.connect(transport);
