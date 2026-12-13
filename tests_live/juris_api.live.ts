@@ -19,7 +19,7 @@ import type { LiveProbeResult } from "./pncp_api.live.ts";
 function getCanonicalFallbackId(courtId: string): string {
   switch (courtId) {
     case "TCU": return "SUMULA-TCU-247";
-    case "STJ": return "SUMULA-STJ-333";
+    case "STJ": return "STJ-Tema-1038";
     case "STF": return "SUMULA-STF-473";
     case "TST": return "SUMULA-TST-331";
     case "AGU": return "PARECER-CNLCA-001-2021";
@@ -57,10 +57,13 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
     os.tmpdir(),
     `docgov_test_juris_live_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
   );
-  const liveCaseDir = resolve(baseTemp, "cases", "live_juris_case");
 
-  mkdirSync(resolve(liveCaseDir, "inputs"), { recursive: true });
-  mkdirSync(resolve(liveCaseDir, "state"), { recursive: true });
+  const ensureIsolatedCaseDir = (slug: string): string => {
+    const dir = resolve(baseTemp, "cases", slug);
+    mkdirSync(resolve(dir, "inputs"), { recursive: true });
+    mkdirSync(resolve(dir, "state"), { recursive: true });
+    return dir;
+  };
 
   const isFullSuite = !courtFilter || courtFilter.trim().toUpperCase() === "ALL";
   let targetProviders: JurisdictionProvider[] = [];
@@ -96,6 +99,8 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
 
   try {
     for (const prov of targetProviders) {
+      const courtSlug = `live_${prov.courtId.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+      const liveCaseDir = ensureIsolatedCaseDir(courtSlug);
       let firstHitId = "";
       let searchDegradedToCurated = false;
 
@@ -269,8 +274,9 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
       const targetUf = ALL_BR_UFS.find((uf) => !supported.has(uf)) || "ZZ";
 
       try {
+        const fallbackCaseDir = ensureIsolatedCaseDir(`fallback_${targetUf.toLowerCase()}`);
         const fallbackRes = await searchJuris({
-          caseDir: liveCaseDir,
+          caseDir: fallbackCaseDir,
           query: "reajuste de preços",
           uf: targetUf,
           limit: 2,
@@ -280,10 +286,10 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
         const synth3 = formatSearchJurisSyntheticResult(
           fallbackRes.fileResult,
           fallbackRes.mdPath,
-          liveCaseDir
+          fallbackCaseDir
         );
         const synth3Bytes = Buffer.byteLength(JSON.stringify(synth3), "utf-8");
-        const routing = synth3.jurisdiction_routing;
+        const routing = fallbackRes.fileResult.jurisdiction_routing ?? synth3.jurisdiction_routing;
         const isHandledGracefully =
           synth3.status === "success" &&
           routing?.unimplemented_uf_requested === targetUf &&

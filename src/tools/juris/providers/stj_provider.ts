@@ -51,7 +51,7 @@ export class StjProvider extends BaseJurisdictionProvider {
   protected override readonly defaultLiveTimeoutMs = 15_000;
   protected override readonly defaultFetchTimeoutMs = 15_000;
 
-  public readonly liveSmokeQuery = "licitação serviço técnico especializado";
+  public readonly liveSmokeQuery = "licitação";
   public readonly idPatterns = [
     /\bSTJ\b/i,
     /\b(?:REsp|AREsp|RMS|AgInt|AgRg|EREsp)\s*\d+/i,
