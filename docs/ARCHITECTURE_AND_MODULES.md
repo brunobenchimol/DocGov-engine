@@ -63,7 +63,11 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
   - Testes transversais: `test/utils.test.ts`, `test/mcp_hybrid_output.test.ts`, `test/fs_safe_io.test.ts`, `test/ephemeral_scope_hardening.test.ts`, `test/updater.test.ts`, `test/engine_resilience.test.ts`, `test/scope_guardrail.test.ts`, `test/mcp_dispatch.test.ts`, `test/mcp_spec.test.ts`, `test/mcp_stdio_smoke.test.ts`, `test/version.test.ts`, `test/distribution.test.ts`.
   - Live Test do Updater: `tests_live/github_updater.live.ts`.
 - **Scripts de Build, Auditoria & Distribuição (`scripts/`):**
-  - `scripts/check_lines.ts`: auditoria física da Lei 9 (`<= 500` linhas).
+  - `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts`: auditoria física da Lei 9 (Guard Duplo `<= 500L | <= 43 KB`).
+  - `scripts/cli_ux.ts`: utilitários compartilhados de UX CLI (`--verbose`, spinner interativo TTY em `stderr`, logs de falha em `os.tmpdir()` e resolução portável de Bun/Git).
+  - `scripts/repo_probe.ts`: sonda determinística de repositório (`repo:probe`, `< 1,5 KB`, versão, Git, marcos do `ROADMAP.md`, métricas MCP, Guard Duplo e binário local).
+  - `scripts/release_verify.ts`: gate runner determinístico (`release:verify` / `release:verify:fast`, Guard Duplo, testes, scanner anti-vazamento de paths, frescor do binário, `smoke:real` e Bilhete de Retorno).
+  - `scripts/release_bump.ts`: bumper determinístico SemVer (`release:bump <X.Y.Z>`, `--dry-run`, `--with-spec` e idempotência no `CHANGELOG.md`).
   - `scripts/build_all.ts`: compilação cross-platform de binários standalone Windows/Linux.
   - `scripts/generate_sha256sums.ts`: geração de `SHA256SUMS.txt` para releases.
   - `scripts/extract_release_notes.ts`: extração determinística de título e Release Notes a partir do `CHANGELOG.md` para `.github/workflows/release.yml`.

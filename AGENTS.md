@@ -33,11 +33,12 @@
 
 ## Lei 8: Micro-Commits Atômicos, Árvore Limpa & Memória Evolutiva
 - Proibidos commits "Big Bang": fatiar em micro-commits semânticos (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`) 100% verdes e reversíveis, fechando com `git status` limpo.
+- **Comandos Canônicos:** proibidos `ps:inline_script`, `ps:inventory` e `bun -e` exploratórios quando existir comando canônico (`repo:probe`, `release:verify`, `release:bump`, `check:lines`).
 - Atualizar autonomamente `CHANGELOG.md`, `ROADMAP.md` e o resumo em `docs/CAPABILITIES_EVOLUTION_HISTORY.md`.
 
 ## Lei 9: Modularidade, Guard Duplo & Economia de Contexto
 - **Guard Duplo (`scripts/check_lines.ts`):** 100% dos `.ts` em `src/`, `test/`, `tests_live/` e `scripts/` respeitam `<= 500L` e `<= 43 KB` (`44.032 B`), allowlist zerada (`FAIL=0 | WARN=0`); `est_tokens` é apenas telemetria em `--report`. Testes modulares por domínio (`<= 500L`).
-- **Passo 0 *Read-Only* & Leitura Cirúrgica:** em planejamentos estruturais e tarefas multi-arquivo, delegue previamente o mapeamento *read-only* a um subagente (dispensado expressamente em ajustes cirúrgicos de 1–3 arquivos já conhecidos). Leia arquivos `> 43 KB` por faixas de linha e use edições pontuais.
+- **Passo 0 *Read-Only* & Leitura Cirúrgica:** delegação obrigatória via subagente *read-only* sempre que a descoberta inicial exigir leitura de `>= 3` arquivos desconhecidos (dispensada em ajustes cirúrgicos de 1–2 arquivos conhecidos). Proibido `read_file` integral em `ROADMAP.md`, `CHANGELOG.md` e `README.md` (use `repo:probe` ou `grep_search` + intervalo de linhas); leia arquivos `> 43 KB` por faixas de linha.
 - **Testes Cirúrgicos:** rode apenas os testes afetados nos micro-commits intermediários; reserve `bun run test` e `bun run smoke:real` para o fechamento.
 
 ## Conectores Jurisdicionais
