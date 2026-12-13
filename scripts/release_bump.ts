@@ -1,4 +1,4 @@
-// Bumper Determinístico de Versão SemVer (release:bump <X.Y.Z> [--dry-run] [--with-spec] [--verbose])
+// Bumper Determinístico de Versão SemVer (release:bump <X.Y.Z> [--dry-run] [--with-spec] [--subtitle "..."] [--verbose])
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { createCliSpinner, hasVerboseFlag, resolveBunBin, tailLines, writeFailLog } from "./cli_ux.ts";
@@ -12,6 +12,7 @@ export interface BumpOptions {
   verbose: boolean;
   rootDir: string;
   date: string;
+  subtitle?: string;
 }
 
 export interface FilePatchResult {
@@ -29,6 +30,7 @@ export function isValidSemver(v: string): boolean {
 export function parseBumpArgs(argv: string[], defaultRoot: string): { ok: true; opts: BumpOptions } | { ok: false; error: string } {
   let rootDir = defaultRoot;
   let date = new Date().toISOString().slice(0, 10);
+  let subtitle: string | undefined;
   const positionals: string[] = [];
 
   for (let i = 0; i < argv.length; i++) {
@@ -37,6 +39,9 @@ export function parseBumpArgs(argv: string[], defaultRoot: string): { ok: true; 
     else if (a.startsWith("--root=")) rootDir = resolve(a.slice("--root=".length));
     else if (a === "--date" && i + 1 < argv.length) date = argv[++i]!;
     else if (a.startsWith("--date=")) date = a.slice("--date=".length);
+    else if ((a === "--subtitle" || a === "--title") && i + 1 < argv.length) subtitle = argv[++i]!.trim();
+    else if (a.startsWith("--subtitle=")) subtitle = a.slice("--subtitle=".length).trim();
+    else if (a.startsWith("--title=")) subtitle = a.slice("--title=".length).trim();
     else if (!a.startsWith("-")) positionals.push(a);
   }
 
@@ -44,7 +49,7 @@ export function parseBumpArgs(argv: string[], defaultRoot: string): { ok: true; 
   if (!isValidSemver(version)) {
     return {
       ok: false,
-      error: `[FAIL] release:bump (SemVer inválido: "${version || "(vazio)"}")\nUso exato: bun run release:bump <X.Y.Z> [--dry-run] [--with-spec] [--verbose]`,
+      error: `[FAIL] release:bump (SemVer inválido: "${version || "(vazio)"}")\nUso exato: bun run release:bump <X.Y.Z> [--dry-run] [--with-spec] [--subtitle "..."] [--verbose]`,
     };
   }
   return {
@@ -56,8 +61,15 @@ export function parseBumpArgs(argv: string[], defaultRoot: string): { ok: true; 
       verbose: hasVerboseFlag(argv),
       rootDir,
       date,
+      ...(subtitle ? { subtitle } : {}),
     },
   };
+}
+
+export function detectPredominantEol(content: string): "\r\n" | "\n" {
+  const crlfCount = (content.match(/\r\n/g) ?? []).length;
+  const lfCount = (content.replace(/\r\n/g, "").match(/\n/g) ?? []).length;
+  return crlfCount > lfCount ? "\r\n" : "\n";
 }
 
 function escapeRe(s: string): string {
@@ -102,9 +114,20 @@ export function patchMetaTs(prev: string, newVer: string): FilePatchResult {
   return makePatch("src/constants/meta.ts", prev, next, count);
 }
 
-export function patchDocVersionRefs(file: string, prev: string, oldVer: string, newVer: string): FilePatchResult {
+export function patchDocVersionRefs(
+  file: string,
+  prev: string,
+  oldVer: string,
+  newVer: string,
+  subtitle?: string
+): FilePatchResult {
   if (oldVer === newVer) return makePatch(file, prev, prev, 0);
   const oldEsc = escapeRe(oldVer);
+  const cleanSubtitle = subtitle?.trim();
+  const atualRe = new RegExp(
+    `(Versão Atual\\s+\`v)${oldEsc}(\`)(?:\\s+\\((?:[^()\\n]|\\([^()\\n]*\\))*\\))?`,
+    "g"
+  );
   let count = 0;
   const lines = prev.split(/\r?\n/).map((line) => {
     let out = line;
@@ -112,7 +135,10 @@ export function patchDocVersionRefs(file: string, prev: string, oldVer: string, 
       const r = out.replace(new RegExp(`\\(v${oldEsc}\\)`, "g"), `(v${newVer})`);
       if (r !== out) { count++; out = r; }
     }
-    const rAtual = out.replace(new RegExp(`(Versão Atual\\s+\`v)${oldEsc}(\`)`, "g"), `$1${newVer}$2`);
+    const rAtual = out.replace(
+      atualRe,
+      cleanSubtitle ? `$1${newVer}$2 (${cleanSubtitle})` : `$1${newVer}$2`
+    );
     if (rAtual !== out) { count++; out = rAtual; }
     const rEng = out.replace(new RegExp(`("engine_version"\\s*:\\s*")${oldEsc}(")`, "g"), `$1${newVer}$2`);
     if (rEng !== out) {
@@ -121,7 +147,7 @@ export function patchDocVersionRefs(file: string, prev: string, oldVer: string, 
     }
     return out;
   });
-  const eol = prev.includes("\r\n") ? "\r\n" : "\n";
+  const eol = detectPredominantEol(prev);
   return makePatch(file, prev, lines.join(eol), count);
 }
 
@@ -141,17 +167,18 @@ export function patchRoadmap(prev: string, oldVer: string, newVer: string): File
     }
     return out;
   });
-  const eol = prev.includes("\r\n") ? "\r\n" : "\n";
+  const eol = detectPredominantEol(prev);
   return makePatch("ROADMAP.md", prev, lines.join(eol), count);
 }
 
-export function patchChangelog(prev: string, newVer: string, date: string): FilePatchResult {
+export function patchChangelog(prev: string, newVer: string, date: string, subtitle?: string): FilePatchResult {
   if (new RegExp(`^## \\[${escapeRe(newVer)}\\]`, "m").test(prev)) {
     return makePatch("CHANGELOG.md", prev, prev, 0);
   }
-  const eol = prev.includes("\r\n") ? "\r\n" : "\n";
+  const eol = detectPredominantEol(prev);
+  const title = subtitle?.trim() || "<TÍTULO>";
   const block = [
-    `## [${newVer}] - ${date} — <TÍTULO>`,
+    `## [${newVer}] - ${date} — ${title}`,
     "",
     "### Added",
     "-",
@@ -184,12 +211,12 @@ export function planReleaseBump(opts: BumpOptions): { oldVersion: string; patche
   };
 
   addIfExists("src/constants/meta.ts", (raw) => patchMetaTs(raw, opts.version));
-  addIfExists("README.md", (raw) => patchDocVersionRefs("README.md", raw, oldVersion, opts.version));
+  addIfExists("README.md", (raw) => patchDocVersionRefs("README.md", raw, oldVersion, opts.version, opts.subtitle));
   addIfExists("docs/ARCHITECTURE_AND_MODULES.md", (raw) =>
-    patchDocVersionRefs("docs/ARCHITECTURE_AND_MODULES.md", raw, oldVersion, opts.version)
+    patchDocVersionRefs("docs/ARCHITECTURE_AND_MODULES.md", raw, oldVersion, opts.version, opts.subtitle)
   );
   addIfExists("ROADMAP.md", (raw) => patchRoadmap(raw, oldVersion, opts.version));
-  addIfExists("CHANGELOG.md", (raw) => patchChangelog(raw, opts.version, opts.date));
+  addIfExists("CHANGELOG.md", (raw) => patchChangelog(raw, opts.version, opts.date, opts.subtitle));
 
   return { oldVersion, patches };
 }

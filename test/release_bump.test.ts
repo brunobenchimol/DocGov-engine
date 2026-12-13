@@ -3,9 +3,12 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os";
 import { join } from "path";
 import {
+  detectPredominantEol,
   executeReleaseBump,
   isValidSemver,
   parseBumpArgs,
+  patchChangelog,
+  patchDocVersionRefs,
   planReleaseBump,
 } from "../scripts/release_bump.ts";
 
@@ -155,6 +158,90 @@ describe("scripts/release_bump.ts", () => {
       const afterSecond = readFileSync(join(dir, "CHANGELOG.md"), "utf-8");
       expect(afterSecond).toBe(afterFirst);
       expect(afterSecond.match(/## \[1\.7\.14\]/g)?.length).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("atualiza ou remove subtitulo defasado em Versao Atual no README.md via --subtitle/--title sem afetar historico", () => {
+    const dir = createSyntheticRepo();
+    try {
+      writeFileSync(
+        join(dir, "README.md"),
+        [
+          "# docgov-engine — Motor Standalone (v1.7.13)",
+          "## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.13` (Onda Anterior: Teste (Sub))",
+          "- **Onda Anterior (`v1.7.13`):** histórico preservado integralmente.",
+        ].join("\n") + "\n",
+        "utf-8"
+      );
+
+      const parsed = parseBumpArgs(["1.7.14", "--subtitle=Onda Nova: STF/STJ"], dir);
+      expect(parsed.ok).toBe(true);
+      if (parsed.ok) {
+        expect(parsed.opts.subtitle).toBe("Onda Nova: STF/STJ");
+        executeReleaseBump(parsed.opts);
+      }
+
+      const readmeWithSub = readFileSync(join(dir, "README.md"), "utf-8");
+      expect(readmeWithSub).toContain(
+        "## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.14` (Onda Nova: STF/STJ)"
+      );
+      expect(readmeWithSub).not.toContain("(Onda Anterior: Teste (Sub))");
+      expect(readmeWithSub).toContain("- **Onda Anterior (`v1.7.13`):** histórico preservado integralmente.");
+      expect(readFileSync(join(dir, "CHANGELOG.md"), "utf-8")).toContain(" — Onda Nova: STF/STJ");
+
+      const withoutSub = patchDocVersionRefs("README.md", readmeWithSub, "1.7.14", "1.7.15");
+      expect(withoutSub.nextContent).toContain("## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.15`\n");
+      expect(withoutSub.nextContent).not.toContain("(Onda Nova: STF/STJ)");
+
+      const parsedTitle = parseBumpArgs(["1.7.15", "--title", "Onda Cinco"], dir);
+      expect(parsedTitle.ok).toBe(true);
+      if (parsedTitle.ok) expect(parsedTitle.opts.subtitle).toBe("Onda Cinco");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("preserva EOL predominante (CRLF vs LF) em CHANGELOG.md e README.md sem ruido de diff", () => {
+    const crlfChangelog = ["# Changelog", "", "---", "", "## [1.7.13] - 2026-12-07 — Base", "", "- Item."].join("\r\n") + "\r\n";
+    expect(detectPredominantEol(crlfChangelog)).toBe("\r\n");
+    const patchedCrlf = patchChangelog(crlfChangelog, "1.7.14", "2026-12-13");
+    expect(patchedCrlf.changed).toBe(true);
+    expect(patchedCrlf.nextContent).toContain("## [1.7.14] - 2026-12-13 — <TÍTULO>\r\n\r\n### Added\r\n");
+    expect(patchedCrlf.nextContent.replace(/\r\n/g, "")).not.toContain("\n");
+
+    const mixedMostlyLf = [
+      "# Changelog\r\n",
+      "",
+      "---",
+      "",
+      "## [1.7.13] - 2026-12-07 — Base",
+      "",
+      "### Fixed",
+      "- Item 1.",
+      "- Item 2.",
+      "- Item 3.",
+    ].join("\n") + "\n";
+    expect(detectPredominantEol(mixedMostlyLf)).toBe("\n");
+    const patchedLf = patchChangelog(mixedMostlyLf, "1.7.14", "2026-12-13");
+    expect(patchedLf.nextContent).toContain("## [1.7.14] - 2026-12-13 — <TÍTULO>\n\n### Added\n");
+    expect((patchedLf.nextContent.match(/\r\n/g) ?? []).length).toBe(1);
+
+    const dir = createSyntheticRepo();
+    try {
+      writeFileSync(join(dir, "CHANGELOG.md"), crlfChangelog, "utf-8");
+      executeReleaseBump({
+        version: "1.7.14",
+        dryRun: false,
+        withSpec: false,
+        verbose: false,
+        rootDir: dir,
+        date: "2026-12-13",
+      });
+      const diskChangelog = readFileSync(join(dir, "CHANGELOG.md"), "utf-8");
+      expect(diskChangelog.replace(/\r\n/g, "")).not.toContain("\n");
+      expect(diskChangelog).toContain("## [1.7.14] - 2026-12-13 — <TÍTULO>\r\n");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
