@@ -75,7 +75,7 @@ Para cortes municipais que compartilham a sigla da UF com o TCE estadual:
 | Prioridade | Onda / Versão Alvo | Cortes | Estratégia & Status |
 | :--- | :--- | :--- | :--- |
 | **Base Padrão-Ouro** | **Trilha B · Etapas Concluídas (`v1.7.3` / `v1.7.6` / `v1.7.8`)** | `TST`, `AGU`, `TCU` | **Live-First + TTL 24h + Triagem Nativa concluídos** |
-| **Próxima — Onda 3** | **Trilha B · Onda 3 (`v1.7.14`)** | `STF`, `STJ`, `TCE-CE`, `TCDF` | **Planejado:** reescrita Live-First multi-base + triagem nativa |
+| **Onda 3 — Concluída (`v1.7.14`)** | **Trilha B · Onda 3 (`v1.7.14`)** | `STF`, `STJ`, `TCE-CE`, `TCDF` | **Concluído:** Live-First (`STF` multi-base ES, `TCE-CE`, `TCDF` + PDF `e-TCDF`), `STJ` SQLite/FTS5 + CKAN (`--sync-stj` + P1 + Sniper Mode) e triagem nativa (`stf_triage`, `stj_triage`, `tc_triage`) + `TCDF` cumulativo (`uf: "DF"`, `sphere: "MUNICIPAL"`) |
 | **Seguinte — Onda 4** | **Trilha B · Onda 4 (`v1.7.15`)** | `TCE-PA`, `TCM-PA`, `TCE-SP`, `TCE-MG`, `TCE-PR` | **Planejado:** reescrita Live-First + triagem nativa |
 | **On-Demand 1** | **Tribunais Municipais Restantes** | `TCM-SP`, `TCM-RIO`, `TCM-BA`, `TCM-GO` | **Sob Demanda** (`sphere: "MUNICIPAL"` + TTL 24h) |
 | **On-Demand 2** | **Grandes TCEs & Demais 15 TCEs** | `TCE-RJ`, `TCE-RS`, `TCE-PE`, `TCE-BA`, `TCE-SC`, `TCE-AM` + demais 15 UFs | **Sob Demanda** (Graceful Fallback ativo na camada federal) |

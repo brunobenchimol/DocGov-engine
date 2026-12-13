@@ -20,8 +20,8 @@ export const DOCX_ENGINE_INSTRUCTIONS = `Motor MCP standalone determinístico **
 6. **generate_technical_note_docx** — Compila Nota Técnica comparativa (Antes vs. Depois) em DOCX/PDF.
 7. **fetch_pncp** — Baixa contratação pública do PNCP e seus anexos para o caso.
 8. **search_pncp** — Busca textual multi-query de contratações no PNCP.
-9. **search_juris** — Pesquisa jurisprudência Live-First + Cache TTL 24h com triagem nativa (\`AGU\`, \`TCU\`, \`TST\` e cortes federais/estaduais/municipais).
-10. **fetch_juris** — Recupera inteiro teor anatômico de precedente jurisprudencial em \`state/\`.
+9. **search_juris** — Pesquisa jurisprudência Live-First + Cache TTL 24h / SQLite FTS5 (\`STJ\`) com triagem nativa (\`AGU\`, \`TCU\`, \`TST\`, \`STF\`, \`STJ\`, \`TCEs/TCDF\`).
+10. **fetch_juris** — Recupera inteiro teor anatômico (ou Modo Sniper \`colegiado\`/\`date_hint\`) de precedente jurisprudencial em \`state/\`.
 11. **docgov_audit_contract_execution** — Audita aditivos 25%/50%, batimento quadripartite, reajuste, PAS e cesta de preços.
 12. **docgov_govern_arp** — Governa saldos e limites 50%/200% de Atas de Registro de Preços (ARP).
 13. **docgov_evaluate_bidding_proposals** — Avalia propostas TIC, inexequibilidade, habilitação, ACT forense e fase recursal.
