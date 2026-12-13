@@ -18,6 +18,8 @@
     "check:lines": "bun run ./scripts/check_lines.ts",
     "check:context": "bun run ./scripts/check_lines.ts --report",
     "repo:probe": "bun run scripts/repo_probe.ts",
+    "release:verify": "bun run scripts/release_verify.ts",
+    "release:verify:fast": "bun run scripts/release_verify.ts --fast",
     "dump:spec": "bun run ./src/index.ts --dump-spec docs/especificacao_motor.md",
     "release:notes": "bun run ./scripts/extract_release_notes.ts",
     "smoke:real:discover": "bun run ./scripts/discover_real_corpus.ts",
