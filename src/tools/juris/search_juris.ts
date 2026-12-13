@@ -14,32 +14,21 @@ import {
   JurisdictionProviderRegistry,
 } from "./provider_registry.ts";
 import { expandQueryWithStatutoryBridge } from "./statutory_bridge.ts";
-import { scoreJurisItem } from "./relevance_scorer.ts";
+import { dedupeAndScoreJurisHits } from "./relevance_scorer.ts";
 import {
-  compactBridgeLabel,
-  compactPayloadOverheadStage,
-  jsonUtf8Bytes,
-} from "./precedent_triage_core.ts";
-import {
-  compactTstTriageToBudget,
-  mergeTstTriageResults,
-  type TstTriageResult,
-} from "./tst_precedent_triage.ts";
-import {
-  compactAguTriageToBudget,
-  mergeAguTriageResults,
   normalizeClientRegime,
   normalizeClientSphere,
-  type AguTriageResult,
 } from "./agu_precedent_triage.ts";
 import {
-  compactTcuTriageToBudget,
-  mergeTcuTriageResults,
-  type TcuTriageResult,
-} from "./tcu_precedent_triage.ts";
+  buildProviderSearchOptions,
+  cloneTriageSnapshot,
+  collectProviderTriage,
+  compactSearchJurisSyntheticPayload,
+  createTriageCollector,
+  finalizeTriageResults,
+} from "./juris_triage_dispatcher.ts";
 import {
   buildLiveDegradedNotices,
-  makeJurisDedupeKey,
   persistAccumulatedJurisSearch,
 } from "./juris_search_store.ts";
 import type {
@@ -105,9 +94,7 @@ export async function searchJuris(
   // 3. Execução paralela por provedor com telemetria determinística (court_diagnostics)
   const courtDiagnostics: import("./types.ts").CourtDiagnostic[] = [];
   const rawHits: Array<{ raw: any; matchedQuery: string }> = [];
-  const tstTriageParts: TstTriageResult[] = [];
-  const aguTriageParts: AguTriageResult[] = [];
-  const tcuTriageParts: TcuTriageResult[] = [];
+  const triageCollector = createTriageCollector();
 
   const providerTasks = selectedProviders.map(async (prov) => {
     const provStart = Date.now();
@@ -118,36 +105,27 @@ export async function searchJuris(
     let provCacheHit = false;
     let provFetchedAt: string | undefined;
     let provStatus: "ok" | "error" = "ok";
-    const isTst = prov.courtId === "TST";
-    const isAgu = prov.courtId === "AGU";
-    const isTcu = prov.courtId === "TCU";
+    const providerSearchOpts = buildProviderSearchOptions(
+      prov.courtId,
+      {
+        limit,
+        colegiado: options.colegiado,
+        force_live: options.force_live,
+        triage_mode: options.triage_mode,
+      },
+      resolvedClientSphere,
+      resolvedClientRegime
+    );
 
     try {
       for (const q of rawQueries) {
         if (prov.searchWithDiagnostic) {
-          const res = await prov.searchWithDiagnostic(q, {
-            limit,
-            colegiado: options.colegiado,
-            force_live: options.force_live,
-            ...((isTst || isAgu || isTcu) && options.triage_mode
-              ? { triage_mode: options.triage_mode }
-              : {}),
-            ...(isAgu && resolvedClientSphere ? { client_sphere: resolvedClientSphere } : {}),
-            ...(isAgu && resolvedClientRegime ? { client_regime: resolvedClientRegime } : {}),
-          });
+          const res = await prov.searchWithDiagnostic(q, providerSearchOpts);
           for (const h of res.hits) {
             rawHits.push({ raw: h, matchedQuery: q });
           }
           provHitsCount += res.hits.length;
-          if (isTst && res.tst_triage) {
-            tstTriageParts.push(res.tst_triage);
-          }
-          if (isAgu && res.agu_triage) {
-            aguTriageParts.push(res.agu_triage);
-          }
-          if (isTcu && res.tcu_triage) {
-            tcuTriageParts.push(res.tcu_triage);
-          }
+          collectProviderTriage(triageCollector, res);
           if (res.diagnostic.status === "error") {
             provStatus = "error";
             if (!provError) provError = res.diagnostic.error;
@@ -209,87 +187,13 @@ export async function searchJuris(
   });
 
   await Promise.all(providerTasks);
-
-  let finalTstTriage: TstTriageResult | undefined;
-  if (tstTriageParts.length === 1) {
-    finalTstTriage = tstTriageParts[0];
-  } else if (tstTriageParts.length > 1) {
-    finalTstTriage = mergeTstTriageResults(tstTriageParts, tstTriageParts[0].mode);
-  }
-
-  let finalAguTriage: AguTriageResult | undefined;
-  if (aguTriageParts.length === 1) {
-    finalAguTriage = aguTriageParts[0];
-  } else if (aguTriageParts.length > 1) {
-    finalAguTriage = mergeAguTriageResults(aguTriageParts, aguTriageParts[0].mode);
-  }
-
-  let finalTcuTriage: TcuTriageResult | undefined;
-  if (tcuTriageParts.length === 1) {
-    finalTcuTriage = tcuTriageParts[0];
-  } else if (tcuTriageParts.length > 1) {
-    finalTcuTriage = mergeTcuTriageResults(tcuTriageParts, tcuTriageParts[0].mode);
-  }
+  const mergedTriages = finalizeTriageResults(triageCollector);
 
   // 4. Desduplicação da Rodada Atual e Cálculo Determinístico do Score (0..100)
-  const hitMap = new Map<string, JurisSearchResultItem>();
-
-  for (const { raw, matchedQuery } of rawHits) {
-    if (!raw || !raw.id) continue;
-    const dedupeKey = makeJurisDedupeKey({ court: raw.court, id: raw.id });
-    const existing = hitMap.get(dedupeKey);
-
-    if (!existing) {
-      const scoring = scoreJurisItem(raw, matchedQuery || rawQueries.join(" "), {
-        stance,
-        regime,
-      });
-      const teseClean = (raw.tese || "").replace(/\s+/g, " ").trim();
-      const teseShort = teseClean.length > 180 ? `${teseClean.slice(0, 177)}...` : teseClean;
-
-      const scoredItem: JurisSearchResultItem = {
-        id: raw.id,
-        court: raw.court,
-        colegiado: raw.colegiado,
-        numero: raw.numero,
-        ano: raw.ano,
-        processo: raw.processo,
-        relator: raw.relator,
-        dataSessao: raw.dataSessao,
-        entidade: raw.entidade,
-        indexacao: raw.indexacao,
-        tese: teseClean,
-        tese_short: teseShort,
-        dispositivo: raw.dispositivo,
-        outcome: scoring.outcome,
-        stance_alignment: scoring.stance_alignment,
-        relevance_score: scoring.relevance_score,
-        score: scoring.score,
-        origin: raw.origin || "LIVE",
-        statutory_bridge_refs: scoring.statutoryBridgeRefs,
-        matched_queries: [matchedQuery],
-      };
-
-      hitMap.set(dedupeKey, scoredItem);
-    } else {
-      const prevQueries = existing.matched_queries || [];
-      if (matchedQuery && !prevQueries.includes(matchedQuery)) {
-        existing.matched_queries = [...prevQueries, matchedQuery];
-      }
-      const rescoring = scoreJurisItem(raw, matchedQuery, { stance, regime });
-      if (rescoring.relevance_score > existing.relevance_score) {
-        existing.relevance_score = rescoring.relevance_score;
-        existing.score = rescoring.score;
-        existing.outcome = rescoring.outcome;
-        existing.stance_alignment = rescoring.stance_alignment;
-      }
-    }
-  }
-
-  // Ordena rodada atual por relevance_score decrescente
-  const currentHits = Array.from(hitMap.values()).sort(
-    (a, b) => b.relevance_score - a.relevance_score
-  );
+  const currentHits = dedupeAndScoreJurisHits(rawHits, rawQueries.join(" "), {
+    stance,
+    regime,
+  });
 
   // 5. Determinação de Destino no Disco (com Whitelist ENG-10 e Preservação Efêmera Nomeada)
   const { targetDir, isEphemeral } = resolveEphemeralTargetDir({
@@ -321,9 +225,7 @@ export async function searchJuris(
       normative_bridge: appliedBridges,
       jurisdiction_routing: routingInfo,
       court_diagnostics: courtDiagnostics,
-      ...(finalTstTriage ? { tst_triage: finalTstTriage } : {}),
-      ...(finalAguTriage ? { agu_triage: finalAguTriage } : {}),
-      ...(finalTcuTriage ? { tcu_triage: finalTcuTriage } : {}),
+      ...mergedTriages,
       results: currentHits,
     },
   });
@@ -363,7 +265,11 @@ export function formatSearchJurisSyntheticResult(
     tese_short: (h.tese_short || h.tese || "").slice(0, 110),
   }));
 
-  const liveDegraded = buildLiveDegradedNotices(fileResult.court_diagnostics);
+  const liveDegraded = buildLiveDegradedNotices(
+    fileResult.court_diagnostics,
+    fileResult.stj_corpus_status,
+    fileResult.stj_triage?.coverage_summary
+  );
   const resolvedClientSphere =
     fileResult.client_sphere ?? fileResult.agu_triage?.client_sphere;
   const resolvedClientRegime =
@@ -385,9 +291,7 @@ export function formatSearchJurisSyntheticResult(
     jurisdiction_routing: structuredClone(fileResult.jurisdiction_routing),
     ...(liveDegraded.length > 0 ? { live_degraded: liveDegraded } : {}),
     top_hits: topHits,
-    ...(fileResult.tst_triage ? { tst_triage: structuredClone(fileResult.tst_triage) } : {}),
-    ...(fileResult.agu_triage ? { agu_triage: structuredClone(fileResult.agu_triage) } : {}),
-    ...(fileResult.tcu_triage ? { tcu_triage: structuredClone(fileResult.tcu_triage) } : {}),
+    ...cloneTriageSnapshot(fileResult),
     results_md: relMd,
     next_step_hint: `Consulte ${relMd} e execute 'fetch_juris' nos leading cases escolhidos.`,
   };
@@ -396,37 +300,6 @@ export function formatSearchJurisSyntheticResult(
     return payload;
   }
 
-  if (payload.tst_triage || payload.agu_triage || payload.tcu_triage) {
-    if (payload.tst_triage) compactTstTriageToBudget(payload, relMd, 880);
-    if (payload.agu_triage) compactAguTriageToBudget(payload, relMd, 880);
-    if (payload.tcu_triage) compactTcuTriageToBudget(payload, relMd, 880);
-    if (jsonUtf8Bytes(payload) > 880) {
-      if (payload.tcu_triage && payload.agu_triage) delete payload.tcu_triage;
-      if (jsonUtf8Bytes(payload) > 880 && payload.tcu_triage) delete payload.tcu_triage;
-      if (jsonUtf8Bytes(payload) > 880 && payload.agu_triage) delete payload.agu_triage;
-      if (jsonUtf8Bytes(payload) > 880 && payload.tst_triage) delete payload.tst_triage;
-    }
-    return payload;
-  }
-
-  // Poda Progressiva Rigorosa garantindo < 900 bytes em chamadas legadas diretas (Lei 2)
-  const courtTag = payload.jurisdiction_routing.executed_courts[0] || "JURIS";
-  if (jsonUtf8Bytes(payload) >= 880) {
-    compactPayloadOverheadStage(payload, relMd, courtTag, 1);
-  }
-  if (jsonUtf8Bytes(payload) >= 880) {
-    compactPayloadOverheadStage(payload, relMd, courtTag, 2);
-  }
-  if (jsonUtf8Bytes(payload) >= 880) {
-    compactPayloadOverheadStage(payload, relMd, courtTag, 3);
-  }
-  if (jsonUtf8Bytes(payload) >= 880 && payload.statutory_bridge_applied.length > 0) {
-    payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 12)];
-  }
-  if (jsonUtf8Bytes(payload) >= 880) {
-    payload.top_hits = [];
-    if (jsonUtf8Bytes(payload) >= 880) payload.statutory_bridge_applied = [];
-  }
-
+  compactSearchJurisSyntheticPayload(payload, relMd, 880);
   return payload;
 }

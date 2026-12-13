@@ -15,10 +15,16 @@ import {
   assertAuthenticAcordao,
   sliceAcordaoAnatomically,
 } from "./anatomical_slicer.ts";
+import {
+  formatStjCorpusIncompleteError,
+  isStjCorpusIncompleteError,
+} from "./triage_types.ts";
 import type {
   FetchJurisOptions,
   FetchJurisSyntheticResult,
+  FetchProviderOptions,
   JurisOrigin,
+  RawJurisFetchResult,
   SlicedDossierResult,
 } from "./types.ts";
 
@@ -54,7 +60,20 @@ export async function fetchJuris(
   }
 
   // 1. Busca na fonte oficial (ou Mock Server)
-  const rawFetch = await provider.fetch(ref, { force_live: options.force_live });
+  const fetchOptions: FetchProviderOptions = {
+    force_live: options.force_live,
+    ...(options.colegiado ? { colegiado: options.colegiado } : {}),
+    ...(options.date_hint ? { date_hint: options.date_hint } : {}),
+  };
+  let rawFetch: RawJurisFetchResult | null;
+  try {
+    rawFetch = await provider.fetch(ref, fetchOptions);
+  } catch (err: unknown) {
+    if (isStjCorpusIncompleteError(err)) {
+      throw formatStjCorpusIncompleteError(err, ref, court);
+    }
+    throw err;
+  }
 
   // 2. Trava Anti-Alucinação Estrita (Lei 3)
   const isAuthentic = !!rawFetch && rawFetch.exists && !!rawFetch.rawTextOrJson;

@@ -277,6 +277,7 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
       ? parseInt(args[limitIdx + 1], 10)
       : undefined;
     const force_live = args.includes("--force-live");
+    const colegiado = getCliFlagValue(args, "--colegiado");
     const triage_mode =
       getCliFlagValue(args, "--triage-mode") as any;
     const rawClientSphere = getCliFlagValue(args, "--client-sphere");
@@ -297,6 +298,7 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
         sphere,
         stance,
         regime,
+        ...(colegiado ? { colegiado } : {}),
         limit,
         force_live,
         triage_mode,
@@ -348,6 +350,8 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
       ? args[topicIdx + 1]
       : undefined;
     const stance = getCliFlagValue(args, "--stance") as any;
+    const colegiado = getCliFlagValue(args, "--colegiado");
+    const date_hint = getCliFlagValue(args, "--date-hint");
     const rawFetchSphere = getCliFlagValue(args, "--client-sphere");
     const client_sphere = rawFetchSphere ? (rawFetchSphere.toUpperCase() as any) : undefined;
     const rawFetchRegime = getCliFlagValue(args, "--client-regime");
@@ -361,6 +365,8 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
         shortname,
         topicFilter,
         stance,
+        ...(colegiado ? { colegiado } : {}),
+        ...(date_hint ? { date_hint } : {}),
         force_live,
         deferMarkdownWrite: true,
         client_sphere,

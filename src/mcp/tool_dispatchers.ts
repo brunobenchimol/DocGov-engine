@@ -126,6 +126,8 @@ export async function dispatchModularTool(
       shortname: args.shortname,
       topicFilter: args.topicFilter,
       stance: args.stance,
+      ...(args.colegiado ? { colegiado: args.colegiado } : {}),
+      ...(args.date_hint ? { date_hint: args.date_hint } : {}),
       force_live: args.force_live === true,
       deferMarkdownWrite: true,
       client_sphere: args.client_sphere,

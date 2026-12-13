@@ -5,12 +5,12 @@
 
 import { basename } from "node:path";
 import type { RawJurisSearchResult, SearchJurisSyntheticResult } from "./types.ts";
+import type { TriageBucketItem } from "./triage_types.ts";
 
-export interface TriageBucketItem {
-  id: string;
-  kind: string;
-  year?: number;
-  title: string;
+export type { TriageBucketItem };
+
+export function isStjCorpusDegradedEntry(entry: string): boolean {
+  return /^STJ\((?:backfilling|uninitialized):/i.test(String(entry || "").trim());
 }
 
 export const DEFAULT_STOPWORDS_PT_LEGAL = new Set([
@@ -312,7 +312,9 @@ export function compactPayloadOverheadStage(
       payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
     }
     if (payload.live_degraded?.length) {
-      payload.live_degraded = [`${courtTag}(ttl_cache)`];
+      const preserved = payload.live_degraded.filter(isStjCorpusDegradedEntry);
+      const hasOther = payload.live_degraded.some((e) => !isStjCorpusDegradedEntry(e));
+      payload.live_degraded = hasOther ? [...preserved, `${courtTag}(ttl_cache)`] : preserved;
     }
     if (payload.jurisdiction_routing.fallback_notice) {
       payload.jurisdiction_routing.fallback_notice = payload.jurisdiction_routing.unimplemented_uf_requested

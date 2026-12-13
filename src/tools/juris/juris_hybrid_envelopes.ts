@@ -11,15 +11,7 @@ import {
 } from "../../utils/mcp_hybrid_output.ts";
 import { formatSearchJurisSyntheticResult } from "./search_juris.ts";
 import { formatFetchJurisSyntheticResult } from "./fetch_juris.ts";
-import {
-  SEARCH_JURIS_POINTER_HINT,
-  compactBridgeLabel,
-  compactPayloadOverheadStage,
-  jsonUtf8Bytes,
-} from "./precedent_triage_core.ts";
-import { compactTstTriageToBudget } from "./tst_precedent_triage.ts";
-import { compactAguTriageToBudget } from "./agu_precedent_triage.ts";
-import { compactTcuTriageToBudget } from "./tcu_precedent_triage.ts";
+import { compactSearchJurisSyntheticPayload } from "./juris_triage_dispatcher.ts";
 import type {
   FetchJurisSyntheticResult,
   JurisOrigin,
@@ -56,52 +48,7 @@ export async function buildSearchJurisHybridEnvelope(args: {
     markdownContent: mdContent,
     writeMode: "sync",
     compactForPointer: (payload, targetBytes) => {
-      const fits = () => jsonUtf8Bytes(payload) <= targetBytes;
-      if (fits()) return;
-
-      const courtTag = payload.jurisdiction_routing.executed_courts[0] || "JURIS";
-      if (payload.tst_triage || payload.agu_triage || payload.tcu_triage) {
-        if (payload.tst_triage) compactTstTriageToBudget(payload, relMd, targetBytes);
-        if (payload.agu_triage) compactAguTriageToBudget(payload, relMd, targetBytes);
-        if (payload.tcu_triage) compactTcuTriageToBudget(payload, relMd, targetBytes);
-        if (fits()) return;
-
-        // Multi-corte em POINTER <= 880B: prioriza preservar client_sphere/regime, bridges e top_hits
-        if (payload.agu_triage && payload.tcu_triage) {
-          delete payload.tcu_triage;
-          compactAguTriageToBudget(payload, relMd, targetBytes);
-          if (fits()) return;
-        }
-        if (payload.tcu_triage && payload.tst_triage) {
-          delete payload.tcu_triage;
-          compactTstTriageToBudget(payload, relMd, targetBytes);
-          if (fits()) return;
-        }
-        if (!fits() && payload.tcu_triage) delete payload.tcu_triage;
-        if (!fits() && payload.agu_triage) delete payload.agu_triage;
-        if (!fits() && payload.tst_triage) delete payload.tst_triage;
-        if (fits()) return;
-      }
-
-      compactPayloadOverheadStage(payload, relMd, courtTag, 1);
-      if (fits()) return;
-
-      compactPayloadOverheadStage(payload, relMd, courtTag, 2);
-      if (fits()) return;
-
-      compactPayloadOverheadStage(payload, relMd, courtTag, 3);
-      if (fits()) return;
-
-      if (payload.statutory_bridge_applied.length > 0) {
-        payload.statutory_bridge_applied = [compactBridgeLabel(payload.statutory_bridge_applied[0], 16)];
-      }
-      payload.next_step_hint = SEARCH_JURIS_POINTER_HINT;
-      delete (payload as any).results_md;
-      if (fits()) return;
-
-      payload.top_hits = [];
-      if (fits()) return;
-      payload.statutory_bridge_applied = [];
+      compactSearchJurisSyntheticPayload(payload, relMd, targetBytes);
     },
   });
 }

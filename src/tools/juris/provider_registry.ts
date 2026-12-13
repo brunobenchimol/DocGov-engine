@@ -90,8 +90,18 @@ export class JurisdictionProviderRegistry {
     return Array.from(ufs);
   }
 
+  private getCandidatesByUf(targetUf: string): JurisdictionProvider[] {
+    return Array.from(this.providers.values()).filter((prov) => {
+      if (prov.uf && prov.uf.toUpperCase() === targetUf) return true;
+      if (prov.courtId.toUpperCase() === `TCE-${targetUf}`) return true;
+      if (prov.courtId.toUpperCase() === `TCM-${targetUf}`) return true;
+      if (targetUf === "DF" && prov.courtId.toUpperCase() === "TCDF") return true;
+      return false;
+    });
+  }
+
   /**
-   * Localiza conector subnacional associado a uma UF, respeitando a esfera solicitada.
+   * Localiza conector estadual/distrital/municipal associado a uma UF, respeitando a esfera solicitada.
    * Por padrão ("STATE"), prioriza TCE-<UF>/TCDF para retrocompatibilidade com a Onda 1/2.
    */
   public getProviderByUf(
@@ -99,19 +109,14 @@ export class JurisdictionProviderRegistry {
     sphere: "STATE" | "MUNICIPAL" = "STATE"
   ): JurisdictionProvider | undefined {
     const targetUf = uf.trim().toUpperCase();
-    const candidates = Array.from(this.providers.values()).filter((prov) => {
-      if (prov.uf && prov.uf.toUpperCase() === targetUf) return true;
-      if (prov.courtId.toUpperCase() === `TCE-${targetUf}`) return true;
-      if (prov.courtId.toUpperCase() === `TCM-${targetUf}`) return true;
-      if (targetUf === "DF" && prov.courtId.toUpperCase() === "TCDF") return true;
-      return false;
-    });
-
+    const candidates = this.getCandidatesByUf(targetUf);
     if (candidates.length === 0) return undefined;
 
     if (sphere === "MUNICIPAL") {
-      return candidates.find(
-        (p) => p.tier === "MUNICIPAL" || p.courtId.toUpperCase().startsWith("TCM-")
+      return (
+        candidates.find(
+          (p) => p.tier === "MUNICIPAL" || p.courtId.toUpperCase().startsWith("TCM-")
+        ) || candidates.find((p) => p.handlesMunicipalSphere === true)
       );
     }
 
@@ -123,21 +128,23 @@ export class JurisdictionProviderRegistry {
   }
 
   /**
-   * Retorna todos os conectores subnacionais aplicáveis a uma UF segundo a esfera ("STATE" | "MUNICIPAL" | "ALL").
+   * Retorna todos os conectores estaduais/distritais/municipais aplicáveis a uma UF segundo a esfera ("STATE" | "MUNICIPAL" | "ALL").
    */
   public getProvidersByUf(
     uf: string,
     sphere: JurisdictionSphere = "STATE"
   ): JurisdictionProvider[] {
     const targetUf = uf.trim().toUpperCase();
+    const candidates = this.getCandidatesByUf(targetUf);
     if (sphere === "ALL") {
-      return Array.from(this.providers.values()).filter((prov) => {
-        if (prov.uf && prov.uf.toUpperCase() === targetUf) return true;
-        if (prov.courtId.toUpperCase() === `TCE-${targetUf}`) return true;
-        if (prov.courtId.toUpperCase() === `TCM-${targetUf}`) return true;
-        if (targetUf === "DF" && prov.courtId.toUpperCase() === "TCDF") return true;
-        return false;
-      });
+      return candidates;
+    }
+    if (sphere === "MUNICIPAL") {
+      const explicitMunicipal = candidates.filter(
+        (p) => p.tier === "MUNICIPAL" || p.courtId.toUpperCase().startsWith("TCM-")
+      );
+      if (explicitMunicipal.length > 0) return explicitMunicipal;
+      return candidates.filter((p) => p.handlesMunicipalSphere === true);
     }
     const single = this.getProviderByUf(targetUf, sphere);
     return single ? [single] : [];

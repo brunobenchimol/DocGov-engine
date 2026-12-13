@@ -13,6 +13,7 @@ import type {
   RawJurisSearchResult,
   SearchJurisOptions,
 } from "../types.ts";
+import { isStjCorpusIncompleteError } from "../triage_types.ts";
 import {
   executeJurisHttpRequest,
   type JurisHttpOptions,
@@ -28,6 +29,7 @@ export interface LiveSearchContext {
 export interface LiveFetchContext {
   timeoutMs: number;
   forceLive: boolean;
+  options?: FetchProviderOptions;
 }
 
 export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
@@ -241,7 +243,7 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
 
     const timeoutMs = forceLive ? this.forceLiveTimeoutMs : this.defaultFetchTimeoutMs;
     try {
-      const liveRes = await this.executeLiveFetch(idOrRef, { timeoutMs, forceLive });
+      const liveRes = await this.executeLiveFetch(idOrRef, { timeoutMs, forceLive, options });
       if (forceLive) this.resetCircuit();
       if (liveRes && liveRes.exists) {
         const normalized: RawJurisFetchResult = { ...liveRes, source: "LIVE" };
@@ -250,6 +252,9 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
       }
       return this.notFoundFetchResult(idOrRef);
     } catch (err: any) {
+      if (isStjCorpusIncompleteError(err)) {
+        throw err;
+      }
       const liveError = err?.message || String(err);
       this.openCircuit();
       if (!forceLive) {

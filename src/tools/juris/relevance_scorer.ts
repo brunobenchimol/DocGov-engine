@@ -2,7 +2,12 @@
 // Motor de Ranking Determinístico de Jurisprudência (0..100 pts)
 // ============================================================================
 
-import type { JurisSearchResultItem, JurisStance, JurisLegalRegime, StanceAlignment } from "./types.ts";
+import type {
+  JurisLegalRegime,
+  JurisSearchResultItem,
+  JurisStance,
+  StanceAlignment,
+} from "./types.ts";
 import { findStatutoryBridgesForText, hasProcurementContext, isStateItEntity } from "./statutory_bridge.ts";
 
 const STOPWORDS = new Set([
@@ -386,4 +391,61 @@ export function scoreJurisItem(
     stance_alignment: stanceAlignment,
     statutoryBridgeRefs: bridgeRefs,
   };
+}
+
+export function dedupeAndScoreJurisHits(
+  rawHits: Array<{ raw: any; matchedQuery: string }>,
+  fallbackQuery: string,
+  options: { stance: JurisStance; regime: JurisLegalRegime }
+): JurisSearchResultItem[] {
+  const hitMap = new Map<string, JurisSearchResultItem>();
+
+  for (const { raw, matchedQuery } of rawHits) {
+    if (!raw || !raw.id) continue;
+    const dedupeKey = `${raw.court}-${raw.id}`.toUpperCase();
+    const existing = hitMap.get(dedupeKey);
+
+    if (!existing) {
+      const scoring = scoreJurisItem(raw, matchedQuery || fallbackQuery, options);
+      const teseClean = (raw.tese || "").replace(/\s+/g, " ").trim();
+      const teseShort = teseClean.length > 180 ? `${teseClean.slice(0, 177)}...` : teseClean;
+
+      hitMap.set(dedupeKey, {
+        id: raw.id,
+        court: raw.court,
+        colegiado: raw.colegiado,
+        numero: raw.numero,
+        ano: raw.ano,
+        processo: raw.processo,
+        relator: raw.relator,
+        dataSessao: raw.dataSessao,
+        entidade: raw.entidade,
+        indexacao: raw.indexacao,
+        tese: teseClean,
+        tese_short: teseShort,
+        dispositivo: raw.dispositivo,
+        outcome: scoring.outcome,
+        stance_alignment: scoring.stance_alignment,
+        relevance_score: scoring.relevance_score,
+        score: scoring.score,
+        origin: raw.origin || "LIVE",
+        statutory_bridge_refs: scoring.statutoryBridgeRefs,
+        matched_queries: [matchedQuery],
+      });
+    } else {
+      const prevQueries = existing.matched_queries || [];
+      if (matchedQuery && !prevQueries.includes(matchedQuery)) {
+        existing.matched_queries = [...prevQueries, matchedQuery];
+      }
+      const rescoring = scoreJurisItem(raw, matchedQuery, options);
+      if (rescoring.relevance_score > existing.relevance_score) {
+        existing.relevance_score = rescoring.relevance_score;
+        existing.score = rescoring.score;
+        existing.outcome = rescoring.outcome;
+        existing.stance_alignment = rescoring.stance_alignment;
+      }
+    }
+  }
+
+  return Array.from(hitMap.values()).sort((a, b) => b.relevance_score - a.relevance_score);
 }

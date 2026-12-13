@@ -6,6 +6,13 @@ import type { McpDeliveryEnvelopeFields } from "../../types/index.ts";
 import type { TstTriageMode, TstTriageResult } from "./tst_precedent_triage.ts";
 import type { AguTriageResult } from "./agu_precedent_triage.ts";
 import type { TcuTriageResult } from "./tcu_precedent_triage.ts";
+import type {
+  StfTriageResult,
+  StjCorpusStatus,
+  StjTriageResult,
+  TcTriageResult,
+} from "./triage_types.ts";
+export * from "./triage_types.ts";
 export type {
   TstTriageMode,
   TstPrecedentBucket,
@@ -145,6 +152,10 @@ export interface JurisQueryHistoryEntry {
   tst_triage?: TstTriageResult;
   agu_triage?: AguTriageResult;
   tcu_triage?: TcuTriageResult;
+  stf_triage?: StfTriageResult;
+  stj_triage?: StjTriageResult;
+  tc_triage?: TcTriageResult;
+  stj_corpus_status?: StjCorpusStatus;
 }
 
 export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
@@ -172,6 +183,10 @@ export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
   tst_triage?: TstTriageResult;
   agu_triage?: AguTriageResult;
   tcu_triage?: TcuTriageResult;
+  stf_triage?: StfTriageResult;
+  stj_triage?: StjTriageResult;
+  tc_triage?: TcTriageResult;
+  stj_corpus_status?: StjCorpusStatus;
   results_md: string;
   next_step_hint: string;
 }
@@ -195,6 +210,10 @@ export interface SearchJurisFileResult {
   tst_triage?: TstTriageResult;
   agu_triage?: AguTriageResult;
   tcu_triage?: TcuTriageResult;
+  stf_triage?: StfTriageResult;
+  stj_triage?: StjTriageResult;
+  tc_triage?: TcTriageResult;
+  stj_corpus_status?: StjCorpusStatus;
   results: JurisSearchResultItem[];
 }
 
@@ -263,6 +282,8 @@ export interface FetchJurisOptions {
   shortname?: string;
   topicFilter?: string;
   stance?: JurisStance;
+  colegiado?: string;
+  date_hint?: string;
   force_live?: boolean;
   deferMarkdownWrite?: boolean;
   client_sphere?: ClientSphere;
@@ -322,12 +343,15 @@ export type JurisdictionTier = "FEDERAL" | "STATE" | "MUNICIPAL";
 
 export interface FetchProviderOptions {
   force_live?: boolean;
+  colegiado?: string;
+  date_hint?: string;
 }
 
 export interface JurisdictionProvider {
   readonly courtId: string;
   readonly tier?: JurisdictionTier;
   readonly uf?: string;
+  readonly handlesMunicipalSphere?: boolean;
   readonly defaultFederal?: boolean;
   readonly envOverrideKey?: string;
   readonly liveSmokeQuery?: string;
@@ -339,6 +363,10 @@ export interface JurisdictionProvider {
     tst_triage?: TstTriageResult;
     agu_triage?: AguTriageResult;
     tcu_triage?: TcuTriageResult;
+    stf_triage?: StfTriageResult;
+    stj_triage?: StjTriageResult;
+    tc_triage?: TcTriageResult;
+    stj_corpus_status?: StjCorpusStatus;
   }>;
   fetch(idOrRef: string, options?: FetchProviderOptions): Promise<RawJurisFetchResult | null>;
   resetCircuit?(): void;

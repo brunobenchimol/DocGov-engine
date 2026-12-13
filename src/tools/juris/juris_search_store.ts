@@ -11,6 +11,10 @@ import type {
   JurisQueryHistoryEntry,
   JurisSearchResultItem,
   SearchJurisFileResult,
+  StfTriageResult,
+  StjCorpusStatus,
+  StjTriageResult,
+  TcTriageResult,
   TcuTriageResult,
   TstTriageResult,
 } from "./types.ts";
@@ -138,6 +142,10 @@ export async function persistAccumulatedJurisSearch(params: {
         ...(currentRound.tst_triage ? { tst_triage: currentRound.tst_triage } : {}),
         ...(currentRound.agu_triage ? { agu_triage: currentRound.agu_triage } : {}),
         ...(currentRound.tcu_triage ? { tcu_triage: currentRound.tcu_triage } : {}),
+        ...(currentRound.stf_triage ? { stf_triage: currentRound.stf_triage } : {}),
+        ...(currentRound.stj_triage ? { stj_triage: currentRound.stj_triage } : {}),
+        ...(currentRound.tc_triage ? { tc_triage: currentRound.tc_triage } : {}),
+        ...(currentRound.stj_corpus_status ? { stj_corpus_status: currentRound.stj_corpus_status } : {}),
       };
 
       const queriesHistory = [...prevHistory, historyEntry];
@@ -161,6 +169,10 @@ export async function persistAccumulatedJurisSearch(params: {
         ...(currentRound.tst_triage ? { tst_triage: currentRound.tst_triage } : {}),
         ...(currentRound.agu_triage ? { agu_triage: currentRound.agu_triage } : {}),
         ...(currentRound.tcu_triage ? { tcu_triage: currentRound.tcu_triage } : {}),
+        ...(currentRound.stf_triage ? { stf_triage: currentRound.stf_triage } : {}),
+        ...(currentRound.stj_triage ? { stj_triage: currentRound.stj_triage } : {}),
+        ...(currentRound.tc_triage ? { tc_triage: currentRound.tc_triage } : {}),
+        ...(currentRound.stj_corpus_status ? { stj_corpus_status: currentRound.stj_corpus_status } : {}),
         results: consolidatedResults,
       };
 
@@ -173,24 +185,36 @@ export async function persistAccumulatedJurisSearch(params: {
 }
 
 export function buildLiveDegradedNotices(
-  diagnostics?: CourtDiagnostic[]
+  diagnostics?: CourtDiagnostic[],
+  stjCorpusStatus?: StjCorpusStatus,
+  stjCoverageSummary?: string
 ): string[] {
-  if (!diagnostics || diagnostics.length === 0) return [];
   const notices: string[] = [];
-  for (const d of diagnostics) {
-    const mode = d.source_mode;
-    if (mode === "CACHE_TTL_FALLBACK") {
-      const reason = /timeout|timed out/i.test(d.live_error || "")
-        ? "timeout"
-        : d.live_error
-        ? d.live_error.slice(0, 18).replace(/\s+/g, " ")
-        : "fallback";
-      notices.push(`${d.court}(${reason}->ttl_cache; retry com force_live=true)`);
-    } else if (mode === "CIRCUIT_OPEN_FALLBACK") {
-      notices.push(`${d.court}(circuit_open->ttl_cache; retry com force_live=true)`);
-    } else if (mode === "LIVE_FAILED") {
-      const errShort = (d.live_error || d.error || "err").slice(0, 22);
-      notices.push(`${d.court}(live_failed:${errShort})`);
+  if (diagnostics && diagnostics.length > 0) {
+    for (const d of diagnostics) {
+      const mode = d.source_mode;
+      if (mode === "CACHE_TTL_FALLBACK") {
+        const reason = /timeout|timed out/i.test(d.live_error || "")
+          ? "timeout"
+          : d.live_error
+          ? d.live_error.slice(0, 18).replace(/\s+/g, " ")
+          : "fallback";
+        notices.push(`${d.court}(${reason}->ttl_cache; retry com force_live=true)`);
+      } else if (mode === "CIRCUIT_OPEN_FALLBACK") {
+        notices.push(`${d.court}(circuit_open->ttl_cache; retry com force_live=true)`);
+      } else if (mode === "LIVE_FAILED") {
+        const errShort = (d.live_error || d.error || "err").slice(0, 22);
+        notices.push(`${d.court}(live_failed:${errShort})`);
+      }
+    }
+  }
+  if (stjCorpusStatus && stjCorpusStatus !== "COMPLETE") {
+    const tag =
+      stjCorpusStatus === "BACKFILLING"
+        ? `STJ(backfilling:${stjCoverageSummary || "corpus_parcial"})`
+        : `STJ(uninitialized:${stjCoverageSummary || "execute_--sync-stj"})`;
+    if (!notices.some((n) => n.toUpperCase().startsWith(tag.slice(0, 10).toUpperCase()))) {
+      notices.push(tag);
     }
   }
   return notices;
@@ -204,7 +228,11 @@ function generateJurisSearchMarkdown(
   md += `> **Query Atual:** \`${res.query}\` | **Stance:** \`${res.stance}\` | **Regime:** \`${res.regime}\`\n`;
   md += `> **Precedentes na Rodada:** ${res.total_hits} | **Total Acumulado Único:** ${res.total_accumulated} | **Cortes:** \`${res.jurisdiction_routing.executed_courts.join(", ")}\`\n`;
 
-  const degradedNotices = buildLiveDegradedNotices(res.court_diagnostics);
+  const degradedNotices = buildLiveDegradedNotices(
+    res.court_diagnostics,
+    res.stj_corpus_status,
+    res.stj_triage?.coverage_summary
+  );
   if (degradedNotices.length > 0) {
     md += `> ⚠️ **Aviso de Cache TTL / Degradação Live:** \`${degradedNotices.join(" | ")}\`\n`;
   }
@@ -254,6 +282,15 @@ function generateJurisSearchMarkdown(
   }
   if (res.tcu_triage) {
     md += renderTcuTriageMarkdownSection(res.tcu_triage);
+  }
+  if (res.stf_triage) {
+    md += renderStfTriageMarkdownSection(res.stf_triage);
+  }
+  if (res.stj_triage) {
+    md += renderStjTriageMarkdownSection(res.stj_triage);
+  }
+  if (res.tc_triage) {
+    md += renderTcTriageMarkdownSection(res.tc_triage);
   }
 
   md += `## 🏆 Precedentes Consolidados (${res.results.length})\n\n`;
@@ -355,6 +392,59 @@ function renderTcuTriageMarkdownSection(triage: TcuTriageResult): string {
       ["camaras", "Acórdãos das Câmaras (1ª e 2ª Câmaras)"],
       ["decisoes_monocraticas", "Decisões Monocráticas / Despachos"],
       ["nao_classificado", "Não Classificados (Fallback Defensivo)"],
+    ],
+    triage.buckets,
+    triage.raw_diff
+  );
+}
+
+function renderStfTriageMarkdownSection(triage: StfTriageResult): string {
+  const c = triage.counts;
+  return renderGenericBucketsMd(
+    `⚖️ Triagem Estruturada STF (5 Baldes — modo \`${triage.mode}\`)`,
+    `> **Contagens:** \`vinculante_erga_omnes=${c.vinculante_erga_omnes}\` | \`sumulas_plenario=${c.sumulas_plenario}\` | \`turmas=${c.turmas}\` | \`decisoes_monocraticas=${c.decisoes_monocraticas}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\``,
+    [
+      ["vinculante_erga_omnes", "Vinculante Erga Omnes (SV, ADI/ADC/ADPF, RG)"],
+      ["sumulas_plenario", "Súmulas & Plenário"],
+      ["turmas", "Turmas"],
+      ["decisoes_monocraticas", "Decisões Monocráticas"],
+      ["nao_classificado", "Não Classificados"],
+    ],
+    triage.buckets,
+    triage.raw_diff
+  );
+}
+
+function renderStjTriageMarkdownSection(triage: StjTriageResult): string {
+  const c = triage.counts;
+  const meta = triage.corpus_status ? ` | **Corpus:** \`${triage.corpus_status}\`` : "";
+  return renderGenericBucketsMd(
+    `⚖️ Triagem Estruturada STJ (5 Baldes — modo \`${triage.mode}\`)`,
+    `> **Contagens:** \`precedentes_qualificados=${c.precedentes_qualificados}\` | \`corte_especial_secoes=${c.corte_especial_secoes}\` | \`turmas=${c.turmas}\` | \`decisoes_monocraticas=${c.decisoes_monocraticas}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\`${meta}`,
+    [
+      ["precedentes_qualificados", "Precedentes Qualificados (Repetitivos/IAC)"],
+      ["corte_especial_secoes", "Corte Especial, Seções & Súmulas"],
+      ["turmas", "Turmas"],
+      ["decisoes_monocraticas", "Decisões Monocráticas"],
+      ["nao_classificado", "Não Classificados"],
+    ],
+    triage.buckets,
+    triage.raw_diff
+  );
+}
+
+function renderTcTriageMarkdownSection(triage: TcTriageResult): string {
+  const c = triage.counts;
+  const courtsMeta = triage.courts?.length ? ` (${triage.courts.join(", ")})` : "";
+  return renderGenericBucketsMd(
+    `⚖️ Triagem Estruturada Cortes de Contas${courtsMeta} (5 Baldes — modo \`${triage.mode}\`)`,
+    `> **Contagens:** \`sumulas_prejulgados_consultas=${c.sumulas_prejulgados_consultas}\` | \`plenario=${c.plenario}\` | \`camaras=${c.camaras}\` | \`decisoes_singulares=${c.decisoes_singulares}\` | \`nao_classificado=${c.nao_classificado}\` | \`filtered_out=${c.filtered_out}\``,
+    [
+      ["sumulas_prejulgados_consultas", "Súmulas, Prejulgados & Consultas"],
+      ["plenario", "Plenário"],
+      ["camaras", "Câmaras"],
+      ["decisoes_singulares", "Decisões Singulares / Monocráticas"],
+      ["nao_classificado", "Não Classificados"],
     ],
     triage.buckets,
     triage.raw_diff

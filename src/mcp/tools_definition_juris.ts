@@ -6,12 +6,12 @@ const CLIENT_JURISDICTION_PROPERTIES = {
   client_sphere: {
     type: "string",
     enum: ["FEDERAL", "ESTADUAL", "DISTRITAL", "MUNICIPAL", "NAO_INFORMADA"],
-    description: "Esfera do ente cliente p/ eficácia AGU (padrão: NAO_INFORMADA).",
+    description: "Esfera do cliente p/ AGU.",
   },
   client_regime: {
     type: "string",
     enum: ["DIREITO_PUBLICO", "ESTATAL_13303", "NAO_INFORMADO"],
-    description: "Regime jurídico do cliente p/ AGU (padrão: NAO_INFORMADO).",
+    description: "Regime do cliente p/ AGU.",
   },
 };
 
@@ -19,7 +19,7 @@ export const JURIS_TOOL_DEFINITIONS = [
   {
     name: "search_juris",
     description:
-      "Busca multi-query (TCU, STJ, STF, TST, AGU, TCE/TCDF/TCM) com cache TTL 24h Live-First, Statutory Bridge, eficácia relacional AGU e triagem nativa (TST/AGU/TCU). Retorno <=8KB/<=1KB.\n" +
+      "Busca multi-query (TCU, STJ, STF, TST, AGU, TCE/TCDF/TCM) com cache TTL 24h Live-First, Statutory Bridge, eficácia relacional AGU e triagem nativa (TST/AGU/TCU/STF/STJ/TCEs/TCDF). Retorno <=8KB/<=1KB.\n" +
       "- Quando usar: Pesquisa jurídica neutra ou tática.\n" +
       "- Próximo Passo: Leia state/juris_search_results.md e chame fetch_juris.",
     inputSchema: {
@@ -42,12 +42,12 @@ export const JURIS_TOOL_DEFINITIONS = [
         },
         uf: {
           type: "string",
-          description: "UF opcional (ex.: 'PA', 'CE', 'DF', 'SP', 'MG', 'PR') ou código subnacional.",
+          description: "UF opcional ('PA','CE','DF','SP','MG','PR') ou estadual/distrital/municipal.",
         },
         sphere: {
           type: "string",
           enum: ["STATE", "MUNICIPAL", "ALL"],
-          description: "Esfera subnacional quando UF tem TCE+TCM (padrão: 'STATE').",
+          description: "Esfera estadual/distrital/municipal (padrão: 'STATE').",
         },
         stance: {
           type: "string",
@@ -74,7 +74,7 @@ export const JURIS_TOOL_DEFINITIONS = [
         triage_mode: {
           type: "string",
           enum: ["triaged", "raw", "compare"],
-          description: "Modo de triagem nativa TST/AGU/TCU ('triaged'|'raw'|'compare').",
+          description: "Triagem TST/AGU/TCU/STF/STJ/TCEs/TCDF.",
         },
         ...CLIENT_JURISDICTION_PROPERTIES,
       },
@@ -111,6 +111,14 @@ export const JURIS_TOOL_DEFINITIONS = [
           type: "string",
           enum: ["NEUTRAL", "DEFENSE", "ATTACK", "BOTH"],
           description: "Postura opcional para enquadramento (padrão: 'NEUTRAL').",
+        },
+        colegiado: {
+          type: "string",
+          description: "Colegiado alvo (Sniper).",
+        },
+        date_hint: {
+          type: "string",
+          description: "Data/ano alvo (YYYY ou YYYY-MM-DD).",
         },
         force_live: {
           type: "boolean",
