@@ -202,6 +202,26 @@ describe("Spoke E2 — P1.7 / REG-08: Gate INLINE <= 8192 B & Integridade de out
     expect(stressed.next_step_hint).toBe(SEARCH_JURIS_POINTER_HINT);
     if (stressed.top_hits[0]) expect(stressed.top_hits[0].outcome).toBe("PROCEDENTE / DETERMINACAO");
 
+    // Regressão Windows %TEMP% longo: preserva agu_triage + outcome íntegro em <= 880 B
+    const winAguStressed = {
+      status: "success", engine_version: "1.7.15", delivery_mode: "POINTER", read_file_required: true,
+      artifact_path: "C:/Users/runneradmin/AppData/Local/Temp/docgov_ephemeral_inspect/juris_search_1797271890000_abcd/juris_search_results.md",
+      artifact_size_kb: 2.1, artifact_lines: 42, queries_executed: 1, stance: "NEUTRAL", regime: "AUTO",
+      client_sphere: "FEDERAL", client_regime: "DIREITO_PUBLICO", total_hits: 2, total_accumulated: 2,
+      statutory_bridge_applied: ["SB-04: Lei 14.133 Art. 41 vs Lei 13.303 Art. 47 (Padronizacao e Marca)"],
+      jurisdiction_routing: { executed_courts: ["AGU"], unimplemented_uf_requested: null, supported_ufs: ["CE", "DF", "PA"], fallback_notice: null },
+      top_hits: [{ id: "PARECER-AGU-JM-75-2026", court: "AGU", score: 88, relevance_score: 88, stance_alignment: "NEUTRAL", outcome: "PROCEDENTE / DETERMINACAO", tese_short: "Padronizacao tecnica." }],
+      agu_triage: { mode: "triaged", client_sphere: "FEDERAL", client_regime: "DIREITO_PUBLICO", relational_summary: "Eficacia vinculante federal.", counts: { vinculante_adm_federal: 1, vinculante_juridico_agu: 0, orientacao_consultiva: 1, referencial_doutrinario: 0, nao_classificado: 0, filtered_out: 0 }, buckets: { vinculante_adm_federal: [{ id: "PARECER-AGU-JM-75-2026", kind: "PARECER_ART40", title: "Parecer 75/2026" }], vinculante_juridico_agu: [], orientacao_consultiva: [], referencial_doutrinario: [], nao_classificado: [] } },
+      results_md: "C:/Users/runneradmin/AppData/Local/Temp/docgov_ephemeral_inspect/juris_search_1797271890000_abcd/juris_search_results.md",
+      next_step_hint: "LER_DISCO",
+    } as unknown as SearchJurisSyntheticResult;
+    compactSearchJurisSyntheticPayload(winAguStressed, winAguStressed.results_md, 880);
+    expect(Buffer.byteLength(JSON.stringify(winAguStressed), "utf8")).toBeLessThanOrEqual(880);
+    expect(winAguStressed.agu_triage).toBeDefined();
+    expect(winAguStressed.agu_triage?.counts.vinculante_adm_federal).toBe(1);
+    expect(winAguStressed.statutory_bridge_applied.length).toBeGreaterThanOrEqual(1);
+    expect(winAguStressed.top_hits[0]?.outcome).toBe("PROCEDENTE / DETERMINACAO");
+
     const fetchEnv = await buildFetchJurisHybridEnvelope({
       result: {
         dossiePath: join(dir, "state", "dossie_juris_tcu_2000_2025.md"),

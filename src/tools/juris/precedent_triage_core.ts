@@ -380,7 +380,10 @@ export function compactPayloadOverheadStage(
   }
 }
 
-export function trimOptionalFieldsBeforeDrop(payload: SearchJurisSyntheticResult): void {
+export function trimOptionalFieldsBeforeDrop(
+  payload: SearchJurisSyntheticResult,
+  maxBytes: number = 880
+): void {
   if (isPointerEnvelope(payload)) {
     payload.next_step_hint = SEARCH_JURIS_POINTER_HINT;
     delete (payload as any).results_md;
@@ -399,4 +402,8 @@ export function trimOptionalFieldsBeforeDrop(payload: SearchJurisSyntheticResult
     delete h.tese_short;
     delete h.score;
   }
+  // Em caminhos longos (ex.: Windows %TEMP%), libera ~56B de metadados redundantes antes de descartar *_triage
+  if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).queries_executed;
+  if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).stance;
+  if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).regime;
 }
