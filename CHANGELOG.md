@@ -6,6 +6,29 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.15] - 2026-12-14 — Buffer de Estabilização & Hardening JURIS (Pós-HITL Onda 3)
+
+### Added
+- **Roteamento Estrito `court` & Erro Tipado `[JURIS_ID_COURT_UNRESOLVED]` (`src/tools/juris/fetch_juris.ts`, `src/contracts/errors.ts`, `src/mcp/tools_definition_juris.ts`, `src/cli/connectors_cli.ts`):** Novo parâmetro opcional `court` (CLI `--court`) para desambiguar IDs numéricos puros em `fetch_juris`, mantendo `tools/list` em `24.315` chars (`<= 24.350`); quando omitido e nenhum padrão explícito (`STJ-<id>`, `SUMULA-TCU-<N>`, `STF-SV-<N>`, `STF-SUM-<N>`, classes processuais) casar, falha rápido com `[JURIS_ID_COURT_UNRESOLVED]` sem fallback silencioso para `TCU`.
+- **Renderizador Modular Markdown JURIS (`src/tools/juris/juris_search_renderer.ts`):** Extração limpa da renderização de `juris_search_results.md` a partir de `juris_search_store.ts`, adicionando a coluna compacta `Processo / Relator / Data` na tabela consolidada e a diretiva `> **Escopo:** <scope_note>` + cobertura na seção `Triagem Estruturada STJ` (e `STF`).
+- **`caseDir` Efêmero Determinístico por Slug em Modo 0 (`src/utils/ephemeral_scope.ts`):** Slugs simples/relativos fora de `cases/` (sem `..`, `/` ou `\`) mapeiam deterministicamente para `%TEMP%/docgov_ephemeral_inspect/<slug_sanitizado>/`, permitindo acumulação concorrente segura sob `juris_search.lock`; o sufixo aleatório `<prefix>_<ts>_<rand>` é preservado quando `caseDir` é omitido ou rejeitado por `ENG-10`.
+- **Suítes Determinísticas de Regressão `v1.7.15` & Split Preventivo (`test/juris/v1715_p0_*.test.ts`, `test/juris/v1715_p1_p2_contracts.test.ts`, `test/fill_template_inspect_and_pdf.test.ts`):** Cobertura integral para `FIX-01`–`FIX-11`, `P1.7`/`REG-08`, isolamento offline de `REG-01c` (`< 2s`) e fatiamento preventivo de `test/fill_template_multilevel.test.ts` (`498L` -> 2 arquivos `<= 320L` cada).
+
+### Changed
+- **Precedência Estrita `courts` vs. `uf` & Filtro `colegiado` no STJ (`src/tools/juris/provider_registry.ts`, `src/tools/juris/providers/stj_provider.ts`, `stj_sqlite_queries.ts`, `stj_sqlite_store.ts`, `stj_ckan_parsers.ts`, `stf_provider.ts`):**
+  - Quando `courts` é informado explicitamente, aplica precedência estrita sem anexar cortes estaduais/distritais via `uf` (preservando `uf: "DF"` + `sphere: "MUNICIPAL"` -> `TCDF` quando `courts` é omitido).
+  - No `STJ`, `search_juris` aplica filtro real de `colegiado` sobre `orgao_julgador` (e retorna `0` hits com aviso não-fatal em `live_degraded` + `scope_note` orientando Modo Sniper / `--sync-stj` quando o colegiado não constar na cobertura local), além de fallback FTS5 controlado removendo stopwords/termos genéricos em queries `AND` com `>= 4` termos.
+  - No `STF`, aplica piso mínimo de aderência lexical na sub-base `sumulas` antes do merge com `acordaos`, preservando siglas jurídicas de 3+ chars e referências numéricas.
+- **Sincronia de Spec & Shift `+1` no `ROADMAP.md` (`src/mcp/spec/juris.ts`, `docs/especificacao_motor.md`, `ROADMAP.md`):** Documentação completa dos contratos `v1.7.15` (`specs/juris.md <= 400L | <= 38 KB`, zero `"subnacional"`) e realinhamento de marcos (`v1.7.15` Buffer `[CONCLUÍDO]` -> `v1.7.16` Onda 4 -> `v1.7.17`/`v1.7.18` Pregoeiro -> `v1.7.19` PoC -> `v1.7.20` Otimização MD).
+
+### Fixed
+- **Separação Estrita STF SV vs. Súmula, TCU HTML/`SUMULA-TCU-<N>` & Prefixo `STJ-<id>` (`stf_fetch_plan.ts`, `stf_provider.ts`, `tcu_provider.ts`, `stj_provider_mapper.ts`, `stj_sqlite_queries.ts`):** Bloqueio `[ANTI_HALLUCINATION_BLOCK]` em divergência de espécie Súmula Vinculante vs. Súmula comum no STF, sanitização de tags HTML (`<em>`) antes da deduplicação no TCU, resolução de `SUMULA-TCU-<N>` com zeros à esquerda e emissão idempotente de `STJ-<id>`.
+- **Promoção de Espelhos STJ, TCDF & Hardening Anatômico Camadas `3..6` (`stj_precedent_triage.ts`, `tcdf_provider.ts`, `anatomical_extractors.ts`, `anatomical_slicer.ts`, `relevance_scorer.ts`):** Promoção real de espelhos STJ qualificados com tags `[AFETADO-PENDENTE]`/`[CANCELADO]`/`[CONTROVÉRSIA — NÃO VINCULANTE]`, títulos STJ montados em `${processo}: ${ementa_resumida}` sem vazar `LEG:FED`, normalização de `indexacao`/datas `YYYY-MM-DD` no TCDF e hardening das Camadas `3..6`, `regime_detected` e `isStateItEntity()`.
+- **Resiliência Multi-Query `|`, Paridade `live_degraded` & Contrato Bimodal `P1.7` (`base_provider.ts`, `search_juris.ts`, `juris_search_store.ts`, `precedent_triage_core.ts`, `juris_triage_dispatcher.ts`, `juris_hybrid_envelopes.ts`, `fetch_juris.ts`, `mcp_hybrid_output.ts`):**
+  - Derivação única de `live_degraded` a partir de `court_diagnostics` final (priorizando `live_failed`/`circuit_open` e `STJ(backfilling:...)` sobre `ttl_cache`, inclusive na compactação `POINTER`);
+  - Circuit breaker granular em multi-query `|` abrindo somente em falha total das sub-queries da corte na rodada ou após `>= 2` rodadas completas consecutivas, tentando TTL cache antes de devolver `0` hits com `circuit_open`;
+  - Gate `INLINE <= 8192 B` sobre o JSON final serializado (`search_juris` e `fetch_juris`) com promoção automática para `POINTER`, e eliminação de truncamento no meio da palavra em enums de `outcome` (`"PROCEDE"`, `"PROCEDENTE / DETERMINACA"`).
+
 ## [1.7.14] - 2026-12-13 — Trilha B (Onda 3): STF, STJ (SQLite/FTS5), TCE-CE & TCDF Live-First + Triagem Nativa
 
 ### Added
