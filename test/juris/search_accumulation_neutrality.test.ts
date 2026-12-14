@@ -108,10 +108,10 @@ describe("JURIS v1.7.3 — Acumulação com Lock, Desduplicação & Neutralidade
   });
 
   it("2. deve eliminar falsos positivos de isStateItEntity ('ATI'/'CAIXA'), aplicar defaults neutros e rebalancear 0..100", () => {
-    // Substrings falsas NÃO casam
+    // Substrings falsas e estatais não-TI NÃO casam
     expect(isStateItEntity("Atividade externa e controle normativo relativo")).toBe(false);
     expect(isStateItEntity("Justificativa administrativa de caixa postal")).toBe(false);
-    expect(isStateItEntity("CAIXA ECONÔMICA FEDERAL")).toBe(true);
+    expect(isStateItEntity("CAIXA ECONÔMICA FEDERAL")).toBe(false);
     expect(isStateItEntity("SERPRO")).toBe(true);
 
     // Query livre sem contexto licitatório não aciona Statutory Bridge

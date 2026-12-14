@@ -49,12 +49,12 @@ describe("Jurisprudência v1.4.0 — Statutory Bridge (Lei 13.303/16 <-> Lei 14.
     }
   });
 
-  it("deve reconhecer empresas estatais de TI e entidades públicas estratégicas", () => {
+  it("deve reconhecer exclusivamente empresas estatais de TIC (rejeitando estatais não-TI)", () => {
     expect(isStateItEntity("SERPRO")).toBe(true);
     expect(isStateItEntity("Serviço Federal de Processamento de Dados - Serpro")).toBe(true);
     expect(isStateItEntity("Empresa de Tecnologia e Informações da Previdência - DATAPREV")).toBe(true);
     expect(isStateItEntity("BB Tecnologia e Serviços (BBTS)")).toBe(true);
-    expect(isStateItEntity("Petróleo Brasileiro S.A. - Petrobras")).toBe(true);
+    expect(isStateItEntity("Petróleo Brasileiro S.A. - Petrobras")).toBe(false);
     expect(isStateItEntity("Empresa de Tecnologia da Informação e Comunicação do Pará - PRODEPA")).toBe(true);
     expect(isStateItEntity("Companhia de Processamento de Dados do Estado de São Paulo - PRODESP")).toBe(true);
     expect(isStateItEntity("SECRETARIA_MUNICIPAL_GENERICA")).toBe(false);

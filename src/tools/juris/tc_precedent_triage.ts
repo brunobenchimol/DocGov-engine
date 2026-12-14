@@ -42,8 +42,12 @@ function classifyTceCeHit(hit: RawJurisSearchResult): { bucket: TcPrecedentBucke
   // Ignorar tpespeciecategoria (sempre nulo em 2026)
   const nmTipo = asCleanText(raw.nmtipodocumento).toUpperCase();
   const dsEspecie = asCleanText(raw.dsespecie).toUpperCase();
-  const header = asCleanText(String(raw.conteudo || "").slice(0, 700)).toUpperCase();
   const col = asCleanText(hit.colegiado).toUpperCase();
+  const isGenericCol = !col || col === "ACÓRDÃO" || col === "ACORDAO" || col === "NAO_INFORMADO";
+  const rawConteudo = String(raw.conteudo || "");
+  const headerWindow = isGenericCol ? rawConteudo.slice(0, 3500) : rawConteudo.slice(0, 1200);
+  const acordamSnippet = rawConteudo.match(/(?:ACORDAM|DECIDE)[\s\S]{0,400}/i)?.[0] || "";
+  const header = asCleanText(`${headerWindow} ${acordamSnippet}`).toUpperCase();
   const idx = asCleanText(hit.indexacao).toUpperCase();
   const idText = asCleanText(hit.id).toUpperCase();
   const combined = `${nmTipo} ${dsEspecie} ${header} ${col} ${idx} ${idText}`;
@@ -68,17 +72,18 @@ function classifyTceCeHit(hit: RawJurisSearchResult): { bucket: TcPrecedentBucke
     return { bucket: "decisoes_singulares", kind: "DECISAO_SINGULAR" };
   }
 
-  if (/(?:1[ªa]|PRIMEIRA)\s*C[ÂA]MARA/.test(`${header} ${col}`)) {
+  const orgaoText = `${header} ${col}`;
+  if (/(?:1[ªa]|PRIMEIRA)\s*C[ÂA]MARA/.test(orgaoText)) {
     return { bucket: "camaras", kind: "1A_CAMARA" };
   }
-  if (/(?:2[ªa]|SEGUNDA)\s*C[ÂA]MARA/.test(`${header} ${col}`)) {
+  if (/(?:2[ªa]|SEGUNDA)\s*C[ÂA]MARA/.test(orgaoText)) {
     return { bucket: "camaras", kind: "2A_CAMARA" };
   }
-  if (/C[ÂA]MARA/.test(`${header} ${col}`)) {
+  if (/C[ÂA]MARA/.test(orgaoText)) {
     return { bucket: "camaras", kind: "CAMARA" };
   }
 
-  if (/TRIBUNAL\s+PLENO|\bPLENO\b|\bPLEN[ÁA]RIO\b/.test(`${header} ${col} ${nmTipo}`)) {
+  if (/TRIBUNAL\s+PLENO|PLENO\s+VIRTUAL|\bPLENO\b|\bPLEN[ÁA]RIO\b/.test(`${orgaoText} ${nmTipo}`)) {
     return { bucket: "plenario", kind: "PLENARIO" };
   }
 

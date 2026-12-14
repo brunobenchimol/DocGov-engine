@@ -49,17 +49,30 @@ function parseRelatorFromConteudo(conteudo?: string): string | undefined {
 function inferColegiadoFromTceCe(hit: any): string {
   const nmTipo = String(hit.nmtipodocumento || "").toUpperCase();
   const dsEspecie = String(hit.dsespecie || "").toUpperCase();
-  const header = String(hit.conteudo || "").slice(0, 700).toUpperCase();
-  const combined = `${nmTipo} ${dsEspecie} ${header}`;
+  const conteudoFull = String(hit.conteudo || "");
+  const header = conteudoFull.slice(0, 3000).toUpperCase();
+  const acordamSnippet = (conteudoFull.match(/(?:ACORDAM|DECIDE)[\s\S]{0,400}/i)?.[0] || "").toUpperCase();
+  const setor = String(hit.nmsetor || "").toUpperCase();
+  const combined = `${nmTipo} ${dsEspecie} ${header} ${acordamSnippet} ${setor}`;
 
   if (/(?:1[ªa]|PRIMEIRA)\s*C[ÂA]MARA/.test(combined)) return "1ª Câmara";
   if (/(?:2[ªa]|SEGUNDA)\s*C[ÂA]MARA/.test(combined)) return "2ª Câmara";
   if (/DECIS[ÃA]O\s+SINGULAR|DESPACHO\s+SINGULAR|MONOCR[ÁA]TIC/.test(combined)) {
     return "Decisão Singular";
   }
-  if (/PLENO|PLEN[ÁA]RIO/.test(combined)) return "Pleno";
+  if (/TRIBUNAL\s+PLENO|PLENO\s+VIRTUAL|\bPLENO\b|\bPLEN[ÁA]RIO\b/.test(combined)) return "Pleno";
   if (/CONSULTA/.test(combined)) return "Pleno";
   return nmTipo ? cleanHtmlAndNormalize(nmTipo) : "Pleno";
+}
+
+function extractTceCeDispositivo(conteudoClean: string, fallback: string): string {
+  if (conteudoClean) {
+    const m = conteudoClean.match(/(?:^|\n)[ \t]*((?:ACORDAM|DECIDE|RESOLVE)\b[\s\S]*)/i);
+    if (m && m[1]) {
+      return m[1].trim().slice(0, 1500);
+    }
+  }
+  return fallback;
 }
 
 export class TceCeProvider extends BaseJurisdictionProvider {
@@ -231,6 +244,7 @@ export class TceCeProvider extends BaseJurisdictionProvider {
       String(hit.tesauro_ementa_documento || hit.dssumula || mapped.tese || "")
     );
 
+    const dispositivoFromBody = extractTceCeDispositivo(conteudoFull, "");
     return {
       id: mapped.id || idOrRef,
       court: "TCE-CE",
@@ -250,7 +264,7 @@ export class TceCeProvider extends BaseJurisdictionProvider {
         indexacao: mapped.indexacao,
         ementa: ementaText,
         tese: ementaText || mapped.tese,
-        dispositivo: mapped.dispositivo,
+        dispositivo: dispositivoFromBody || undefined,
         inteiroTeorTexto: conteudoFull,
         rawText: conteudoFull,
       },
@@ -290,7 +304,7 @@ export class TceCeProvider extends BaseJurisdictionProvider {
       hit.dssumula ||
       (conteudoClean ? conteudoClean.slice(0, 350) : "");
     const tese = cleanHtmlAndNormalize(String(teseRaw || ""));
-    const dispositivo = conteudoClean ? conteudoClean.slice(0, 450) : tese;
+    const dispositivo = extractTceCeDispositivo(conteudoClean, tese);
     const relator =
       cleanHtmlAndNormalize(String(hit.nmmembrorelator || "")) ||
       cleanHtmlAndNormalize(String(hit.nmsetor || "")) ||

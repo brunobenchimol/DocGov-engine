@@ -23,6 +23,15 @@ import {
   generateSlicedDossierMarkdown,
   truncateCleanBoundary,
 } from "./anatomical_markdown.ts";
+import {
+  extractClosingQuorumNonAgu,
+  extractOperativeCommands,
+  extractRelatorioFromText,
+  extractVotoFromText,
+  sanitizeStfInteiroTeor,
+  splitIntoTopicSlicesSafe,
+  stripAmicusCuriaeBlocks,
+} from "./anatomical_extractors.ts";
 
 export { truncateCleanBoundary };
 
@@ -66,39 +75,7 @@ export function assertAuthenticAcordao(
  * Divide texto longo em blocos de tópicos identificados por cabeçalhos ou numerais romanos/decimais.
  */
 export function splitIntoTopicSlices(text: string): TopicSectionSlice[] {
-  if (!text) return [];
-  const lines = text.split("\n");
-  const slices: TopicSectionSlice[] = [];
-  let currentTitle = "Visão Geral";
-  let currentBuffer: string[] = [];
-
-  const topicHeaderRegex = /^(?:\s*)(?:[IVXLCDM]{1,6}|[0-9]{1,2}(?:\.[0-9]{1,2})?)\s*[-–.]\s+(.+)$/i;
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    const match = trimmed.match(topicHeaderRegex);
-    if (match && trimmed.length < 120 && !trimmed.endsWith(",")) {
-      if (currentBuffer.length > 0) {
-        slices.push({
-          title: currentTitle,
-          rawText: currentBuffer.join("\n").trim(),
-        });
-        currentBuffer = [];
-      }
-      currentTitle = trimmed;
-    } else {
-      currentBuffer.push(line);
-    }
-  }
-
-  if (currentBuffer.length > 0) {
-    slices.push({
-      title: currentTitle,
-      rawText: currentBuffer.join("\n").trim(),
-    });
-  }
-
-  return slices;
+  return splitIntoTopicSlicesSafe(text);
 }
 
 /**
@@ -117,7 +94,7 @@ export function sliceAcordaoAnatomically(
 ): SlicedDossierResult {
   const court = options.court || rawInput.tribunal || rawInput.court || "TCU";
   const obj = typeof rawInput === "object" && rawInput !== null ? rawInput : {};
-  const rawText =
+  const rawTextInitial =
     typeof rawInput === "string"
       ? rawInput
       : typeof obj.rawText === "string"
@@ -131,6 +108,8 @@ export function sliceAcordaoAnatomically(
       : typeof obj.texto === "string"
       ? obj.texto
       : "";
+  const isStf = String(court).toUpperCase() === "STF";
+  const rawText = isStf ? sanitizeStfInteiroTeor(rawTextInitial) : rawTextInitial;
 
   // 1A. Metadados & Jurisdição
   const numeroMatch = rawText.match(/ACÓRDÃO\s+(?:Nº\s*)?(\d+)\/(\d{4})/i);
@@ -185,12 +164,14 @@ export function sliceAcordaoAnatomically(
     rawEntidade ||
     rawText.match(/Unidade\s+Jurisdicionada\s*[:\s]*([^\n\r]+)/i)?.[1] ||
     "NAO_INFORMADA";
-  const fullContent = `${rawText} ${obj.relatorio || obj.RELATORIO || ""} ${
+  const entidadeForRegime = isStf ? stripAmicusCuriaeBlocks(String(entidade)) : String(entidade);
+  const fullContentRaw = `${rawText} ${obj.relatorio || obj.RELATORIO || ""} ${
     obj.voto || obj.VOTO || ""
   } ${obj.sumario || obj.SUMARIO || ""} ${
     obj.enunciado || obj.ENUNCIADO || ""
-  }`;
-  const isItEntity = isStateItEntity(entidade);
+  } ${obj.dispositivo || obj.DISPOSITIVO || ""}`;
+  const fullContent = isStf ? stripAmicusCuriaeBlocks(fullContentRaw) : fullContentRaw;
+  const isItEntity = isStateItEntity(entidadeForRegime);
   const procurementCtx = hasProcurementContext(fullContent);
   const mentions13303 = /\b(13\.?303|rilc)\b/i.test(fullContent) || (isItEntity && procurementCtx);
   const regimeLegal: JurisRegimeDetected = mentions13303
@@ -234,8 +215,7 @@ export function sliceAcordaoAnatomically(
     obj.relatorio ||
       obj.RELATORIO ||
       obj.EXCERTO ||
-      rawText.match(/(?:R\s*E\s*L\s*A\s*T\s*Ó\s*R\s*I\s*O|RELATÓRIO|Vistos,\s*relatados[\s\S]*?)([\s\S]*?)(?=V\s*O\s*T\s*O|VOTO|ACÓRDÃO|A\s*C\s*Ó\s*R\s*D\s*Ã\s*O|$)/i)?.[0] ||
-      rawText.match(/RELATÓRIO[\s\S]*?(?=VOTO|ACÓRDÃO|$)/i)?.[0] ||
+      extractRelatorioFromText(rawText) ||
       ""
   );
   let factualControversy = "";
@@ -256,43 +236,37 @@ export function sliceAcordaoAnatomically(
   const votoRaw = cleanHtmlAndNormalize(
     obj.voto ||
       obj.VOTO ||
-      rawText.match(/(?:V\s*O\s*T\s*O|VOTO|FUNDAMENTAÇÃO|I\s*-\s*CONHECIMENTO)[\s\S]*?(?=ISTO\s+POSTO|ACORDAM|\n\s*(?:A\s*C\s*Ó\s*R\s*D\s*Ã\s*O|ACÓRDÃO)\s*(?:Nº|\n|:)|$)/i)?.[0] ||
-      rawText.match(/VOTO[\s\S]*?(?=\n\s*(?:A\s*C\s*Ó\s*R\s*D\s*Ã\s*O|ACÓRDÃO)|$)/i)?.[0] ||
+      extractVotoFromText(rawText) ||
       ""
   );
   const ratioDecidendi = votoRaw;
 
   // 5A. Dispositivo / Moduladores
   const rawDispositivo = obj.dispositivo || obj.DISPOSITIVO || obj.conclusao || obj.CONCLUSAO || "";
+  const isTceCe = String(court).toUpperCase() === "TCE-CE";
+  const tceCeAnchored = isTceCe
+    ? rawText.match(/(?:^|\n)[ \t]*(?:ACORDAM|DECIDE|RESOLVE)\b[\s\S]*$/i)?.[0] || ""
+    : "";
   const acordaoRaw = cleanHtmlAndNormalize(
     obj.acordao ||
       obj.ACORDAO ||
-      rawDispositivo ||
-      rawText.match(/(?:ISTO\s+POSTO[\s\S]*?)?(?:ACORDAM[\s\S]*?|A\s*C\s*Ó\s*R\s*D\s*Ã\s*O[\s\S]*?|ACÓRDÃO[\s\S]*|D\s*E\s*C\s*I\s*S\s*Ã\s*O[\s\S]*)$/i)?.[0] ||
-      rawText.match(/ACÓRDÃO[\s\S]*$/i)?.[0] ||
+      (isTceCe && tceCeAnchored ? tceCeAnchored : rawDispositivo) ||
+      rawText.match(/(?:^|\n)[ \t]*(?:ISTO\s+POSTO[\s\S]*?)?(?:ACORDAM\b[\s\S]*|DECIDE\b[\s\S]*|A\s*C\s*Ó\s*R\s*D\s*Ã\s*O[\s\S]*|ACÓRDÃO[\s\S]*|D\s*E\s*C\s*I\s*S\s*Ã\s*O[\s\S]*)$/i)?.[0] ||
+      rawText.match(/(?:^|\n)[ \t]*ACÓRDÃO[\s\S]*$/i)?.[0] ||
       ""
   );
-  const operativeCommands: string[] = [];
-  const itemMatches = acordaoRaw.match(/\b9\.\d+[\s\S]*?(?=\b9\.\d+|$)/g);
-  if (itemMatches && itemMatches.length > 0) {
-    for (const m of itemMatches) {
-      operativeCommands.push(m.trim());
-    }
-  } else if (/ACORDAM/i.test(acordaoRaw)) {
-    const acordamMatch = acordaoRaw.match(/ACORDAM[\s\S]*?(?=(?:Bras[íi]lia|Firmado|\n\s*Ministr[oa]|$))/i);
-    operativeCommands.push(acordamMatch ? acordamMatch[0].trim() : acordaoRaw.slice(0, 800));
-  } else if (rawDispositivo) {
-    operativeCommands.push(cleanHtmlAndNormalize(rawDispositivo));
-  } else if (acordaoRaw.length > 0) {
-    operativeCommands.push(acordaoRaw.slice(0, 800));
-  } else {
-    operativeCommands.push(enunciadoTese.slice(0, 800));
-  }
+  const operativeCommands = extractOperativeCommands({
+    court: String(court),
+    acordaoRaw,
+    rawDispositivo: String(rawDispositivo),
+    rawText,
+    enunciadoTese,
+    normalize: cleanHtmlAndNormalize,
+  });
   const outcomeSummary = classifyDecisionOutcome(acordaoRaw, enunciadoTese, court);
 
   // 6A. Quórum de Fecho & Eficácia Relacional (AGU) + Vigência
   const isAgu = court === "AGU" || /AGU/i.test(court);
-  const isUnanime = /\b(unânime|unanimidade)\b/i.test(acordaoRaw);
   const aguFailSafeNote =
     "Eficácia condicionada à esfera federal e ao regime de direito público (não presumida)";
 
@@ -350,14 +324,12 @@ export function sliceAcordaoAnatomically(
       justificativa_relacional: rel.justificativa,
     };
   } else {
-    const quorum = obj.QUORUM
-      ? cleanHtmlAndNormalize(obj.QUORUM)
-      : isUnanime
-      ? "Unânime"
-      : "NAO_INFORMADO";
-    const baseVotos = isUnanime
-      ? "Votação unânime dos membros do colegiado"
-      : "NAO_INFORMADO";
+    const { quorum, baseVotos } = extractClosingQuorumNonAgu({
+      obj,
+      acordaoRaw,
+      rawText,
+      normalize: cleanHtmlAndNormalize,
+    });
     const vigenciaSuffix = hasVigenciaMeta
       ? isRevokedFlag
         ? " | Vigência: NÃO VIGENTE/REVOGADA"
