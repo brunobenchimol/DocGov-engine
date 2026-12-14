@@ -245,7 +245,11 @@ describe("STJ Wave 3 — Triage, Provider SQLite/Sniper, --sync-stj & MCP", () =
       .map((b) => b.title);
     expect(pendingTitles.every((t) => t.startsWith("[AFETADO-PENDENTE]"))).toBe(true);
     expect(triage.buckets.nao_classificado.find((b) => b.id === "STJ-SIRDR-60")?.title).toContain("[SIRDR]");
-    expect(triage.buckets.nao_classificado.find((b) => b.id === "STJ-TEMA-70")?.title).toContain("STATUS IMPEDITIVO");
+    expect(triage.buckets.nao_classificado.find((b) => b.id === "STJ-CONT-50")?.title).toContain(
+      "[CONTROVÉRSIA — NÃO VINCULANTE]"
+    );
+    expect(triage.buckets.nao_classificado.find((b) => b.id === "STJ-TEMA-70")?.title).toContain("[CANCELADO]");
+    expect(triage.buckets.nao_classificado.find((b) => b.id === "STJ-TEMA-72")?.title).toContain("STATUS IMPEDITIVO");
   });
 
   it("2. Bootstrap P1, live_degraded STJ(backfilling) em POINTER <= 880B e zero congelamento por TTL cache", async () => {

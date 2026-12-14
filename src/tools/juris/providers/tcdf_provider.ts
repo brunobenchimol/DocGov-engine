@@ -293,7 +293,8 @@ export class TcdfProvider extends BaseJurisdictionProvider {
   }
 
   protected mapMockHitToResult(hit: any): RawJurisSearchResult {
-    const ano = parseReliableYearValue(hit.ano ?? hit.dataSessao ?? hit.data);
+    const dataSessao = normalizeTcdfDate(hit.dataSessao ?? hit.data);
+    const ano = parseReliableYearValue(hit.ano ?? dataSessao ?? hit.dataSessao ?? hit.data);
     return {
       id: hit.id || `TCDF-${hit.numero || "SN"}${ano !== undefined ? `-${ano}` : ""}`,
       court: "TCDF",
@@ -302,9 +303,9 @@ export class TcdfProvider extends BaseJurisdictionProvider {
       ...(ano !== undefined ? { ano } : {}),
       processo: hit.processo,
       relator: hit.relator || "Conselheiro Relator",
-      dataSessao: hit.dataSessao || hit.data,
+      ...(dataSessao ? { dataSessao } : {}),
       entidade: hit.entidade || hit.orgao || "NAO_INFORMADA",
-      indexacao: hit.indexacao,
+      indexacao: serializeTcdfIndexacao(hit.indexacao),
       tese: hit.tese || hit.ementa,
       dispositivo: hit.dispositivo,
       rawPayload: hit,
@@ -313,9 +314,10 @@ export class TcdfProvider extends BaseJurisdictionProvider {
 
   private mapTcdfSource(src: any): RawJurisSearchResult {
     const numero = String(src.documento_numero || "S/N");
+    const dataSessao = normalizeTcdfDate(src.sessao_data);
     const ano =
       parseReliableYearValue(src.documento_ano) ??
-      parseReliableYearValue(src.sessao_data);
+      parseReliableYearValue(dataSessao ?? src.sessao_data);
     const id = `TCDF-Decisão-${numero}${ano !== undefined ? `-${ano}` : ""}`;
     const rawTese =
       src.jurisprudencia_ementa ||
@@ -334,12 +336,76 @@ export class TcdfProvider extends BaseJurisdictionProvider {
       ...(ano !== undefined ? { ano } : {}),
       processo: src.processo_numero_completo || src.processo_numero,
       relator: src.processo_relator || "Conselheiro Relator",
-      dataSessao: src.sessao_data,
+      ...(dataSessao ? { dataSessao } : {}),
       entidade: src.orgao || src.entidade || "NAO_INFORMADA",
-      indexacao: src.jurisprudencia_assunto || src.jurisprudencia_tipo_descricao,
+      indexacao: serializeTcdfIndexacao(src.jurisprudencia_assunto, src.jurisprudencia_tipo_descricao),
       tese,
       dispositivo,
       rawPayload: src,
     };
   }
+}
+
+export function serializeTcdfIndexacao(
+  rawAssunto: unknown,
+  fallbackTipo?: unknown
+): string | undefined {
+  const extractOne = (entry: unknown): string => {
+    if (entry === null || entry === undefined) return "";
+    if (typeof entry === "string" || typeof entry === "number") {
+      return cleanHtmlAndNormalize(String(entry));
+    }
+    if (typeof entry === "object") {
+      const obj = entry as Record<string, unknown>;
+      const candidate =
+        obj.assuntocompleto ??
+        obj.assuntoCompleto ??
+        obj.descritor ??
+        obj.descricao ??
+        obj.nome;
+      if (typeof candidate === "string" || typeof candidate === "number") {
+        return cleanHtmlAndNormalize(String(candidate));
+      }
+      return "";
+    }
+    return "";
+  };
+
+  const items = Array.isArray(rawAssunto) ? rawAssunto : [rawAssunto];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    const text = extractOne(item);
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  if (out.length > 0) return out.join(" | ");
+  const fb = extractOne(fallbackTipo);
+  return fb || undefined;
+}
+
+export function normalizeTcdfDate(raw: unknown): string | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const ms = raw > 1e11 ? raw : raw > 1e8 ? raw * 1000 : NaN;
+    if (!Number.isFinite(ms)) return undefined;
+    const d = new Date(ms);
+    return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : undefined;
+  }
+  const s = String(raw).trim();
+  if (!s) return undefined;
+  const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})(?:T|$|\s)/);
+  if (isoMatch) return isoMatch[1];
+  const brMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s|$)/);
+  if (brMatch) return `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
+  if (/^\d{10,13}$/.test(s)) {
+    const num = Number(s);
+    const ms = s.length >= 13 ? num : num * 1000;
+    const d = new Date(ms);
+    return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : undefined;
+  }
+  return undefined;
 }

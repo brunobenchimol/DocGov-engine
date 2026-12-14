@@ -39,23 +39,65 @@ export const STJ_SCOPE_NOTE =
   "Hierarquia STJ: Precedentes Qualificados (Tema/IAC/PUIL) > Corte Especial/Seções > Turmas > Monocráticas. Nota: o portal de Dados Abertos do STJ não disponibiliza dataset próprio de Súmulas.";
 
 const PENDING_SITUACAO_RE =
-  /\b(afetad[ao]|em\s+julgamento|pendente|em\s+afetacao|admitid[ao]|relevancia\s+reconhecida|sobrestad[ao]|possivel\s+revisao\s+de\s+tese)\b/i;
+  /\b(afetad[ao]|em\s+julgamento|pendente|em\s+afetacao|proposta\s+de\s+afetacao|proafr|admitid[ao]|relevancia\s+reconhecida|sobrestad[ao]|possivel\s+revisao\s+de\s+tese|sem\s+julgamento\s+de\s+merito)\b/i;
 
-const BLOCKING_SITUACAO_RE =
-  /\b(cancelad[ao]|prejudicad[ao]|sem\s+processo\s+vinculado)\b/i;
+const CANCELLED_STATUS_RE =
+  /\b(cancelad[ao]|desafetad[ao]|prejudicad[ao]|cancelamento\s+d[eo]\s+tema|desafetacao\s+d[eo]\s+tema|(?:cancelar|desafetar|cancela|desafeta)\s+(?:o\s+)?tema)\b/i;
 
-function detectQualifiedKind(
-  tipoPrecNorm: string,
-  idNorm: string,
-  procNorm: string
-): "TEMA" | "IAC" | "PUIL" | null {
-  if (/\bpuil\b/i.test(tipoPrecNorm) || /^stj-puil-/i.test(idNorm) || /\bpuil\s*[-:#]?\s*\d+/i.test(procNorm)) {
+const OTHER_BLOCKING_SITUACAO_RE = /\bsem\s+processo\s+vinculado\b/i;
+
+const MIRROR_REPETITIVO_META_RE =
+  /\b(julgamento\s+submetido\s+ao\s+rito\s+dos\s+recursos\s+repetitivos|recurso\s+especial\s+repetitivo|tema\s+repetitivo\s*(?:n[º°o.]?\s*)?\d+|proposta\s+de\s+afetacao)\b/i;
+
+const MIRROR_REPETITIVO_HEAD_RE =
+  /\b(proposta\s+de\s+afetacao|recurso\s+especial\s+repetitivo|afetacao\s+do\s+tema|tema\s+repetitivo\s*(?:n[º°o.]?\s*)?\d+|questao\s+de\s+ordem[\s\S]{0,80}\btema\s*(?:repetitivo\s*)?\d+|(?:cancelamento|desafetacao)\s+d[eo]\s+tema\s*(?:repetitivo\s*)?\d+)\b/i;
+
+const MIRROR_PENDING_RE =
+  /\b(proposta\s+de\s+afetacao|acordao\s+de\s+afetacao|afetacao\s+do\s+recurso\s+especial|afetado\s+ao\s+rito|pendente\s+de\s+julgamento|sem\s+julgamento\s+de\s+merito)\b/i;
+
+const MIRROR_JUDGED_MERIT_RE =
+  /\b(tese\s+firmada|fixada\s+a\s+seguinte\s+tese|transito\s+em\s+julgado|merito\s+julgado)\b/i;
+
+function detectQualifiedKind(ctx: {
+  tipoPrecNorm: string;
+  idNorm: string;
+  procNorm: string;
+  siglaNorm: string;
+  temaNorm: string;
+  mirrorMetaNorm: string;
+  ementaHeadNorm: string;
+}): "TEMA" | "IAC" | "PUIL" | null {
+  const { tipoPrecNorm, idNorm, procNorm, siglaNorm, temaNorm, mirrorMetaNorm, ementaHeadNorm } = ctx;
+  if (
+    /\bpuil\b/i.test(tipoPrecNorm) ||
+    /^stj-puil-/i.test(idNorm) ||
+    /\bpuil\s*[-:#]?\s*\d+/i.test(procNorm) ||
+    /^puil\b/i.test(siglaNorm) ||
+    /\bpedido\s+de\s+uniformizacao\s+de\s+interpretacao\s+de\s+lei\b/i.test(ementaHeadNorm)
+  ) {
     return "PUIL";
   }
-  if (/\biac\b/i.test(tipoPrecNorm) || /^stj-iac-/i.test(idNorm) || /\biac\s*[-:#]?\s*\d+/i.test(procNorm)) {
+  if (
+    /\biac\b/i.test(tipoPrecNorm) ||
+    /^stj-iac-/i.test(idNorm) ||
+    /\biac\s*[-:#]?\s*\d+/i.test(procNorm) ||
+    /^iac\b/i.test(siglaNorm) ||
+    /\biac\s*(?:n[º°o.]?\s*)?\d+/i.test(temaNorm) ||
+    /\bincidente\s+de\s+assuncao\s+de\s+competencia\b/i.test(ementaHeadNorm)
+  ) {
     return "IAC";
   }
-  if (/\btema\b/i.test(tipoPrecNorm) || /^stj-tema-/i.test(idNorm) || /\btema\s*[-:#]?\s*\d+/i.test(procNorm)) {
+  if (
+    /\b(tema|repetitiv[ao]|recurso\s+repetitivo|prr|irr)\b/i.test(tipoPrecNorm) ||
+    /^stj-tema-/i.test(idNorm) ||
+    /\btema\s*[-:#]?\s*\d+/i.test(procNorm) ||
+    /\bproafr\b/i.test(siglaNorm) ||
+    /\bproafr\b/i.test(procNorm) ||
+    /\btema\s*(?:repetitivo\s*)?(?:n[º°o.]?\s*)?\d+/i.test(temaNorm) ||
+    /^\d{1,5}$/.test(temaNorm) ||
+    MIRROR_REPETITIVO_META_RE.test(mirrorMetaNorm) ||
+    MIRROR_REPETITIVO_HEAD_RE.test(ementaHeadNorm)
+  ) {
     return "TEMA";
   }
   return null;
@@ -98,23 +140,65 @@ export function classifyStjHit(hit: RawJurisSearchResult): {
   const orgaoNorm = normalizeText(orgaoJulgador);
   const idNorm = normalizeText(asCleanText(hit.id));
   const procNorm = normalizeText(asCleanText(hit.processo));
+  const siglaNorm = normalizeText(asCleanText(raw.sigla_classe || raw.siglaClasse));
+  const temaNorm = normalizeText(asCleanText(raw.tema));
+  const notasNorm = normalizeText(asCleanText(raw.notas));
+  const infoCompNorm = normalizeText(asCleanText(raw.informacoes_complementares || raw.informacoesComplementares));
+  const idxNorm = normalizeText(asCleanText(hit.indexacao));
+  const ementaHeadNorm = normalizeText(asCleanText(raw.ementa || hit.tese).slice(0, 600));
+  const decisaoNorm = normalizeText(asCleanText(raw.decisao || hit.dispositivo));
+  const mirrorMetaNorm = [temaNorm, notasNorm, infoCompNorm, idxNorm].filter(Boolean).join(" ");
+  const mirrorSignalNorm = [siglaNorm, procNorm, mirrorMetaNorm, ementaHeadNorm, decisaoNorm]
+    .filter(Boolean)
+    .join(" ");
 
-  // Balde 5 explícito: SIRDR e Controvérsia
-  if (tipoPrecNorm.includes("sirdr") || /\bsirdr\b/i.test(idNorm) || /\bsirdr\b/i.test(procNorm)) {
+  // Balde 5 explícito: SIRDR e Controvérsia (sempre fora do balde vinculante)
+  if (
+    tipoPrecNorm.includes("sirdr") ||
+    /\bsirdr\b/i.test(idNorm) ||
+    /\bsirdr\b/i.test(procNorm) ||
+    /\bsirdr\b/i.test(siglaNorm) ||
+    /\bsirdr\b/i.test(temaNorm)
+  ) {
     return { bucket: "nao_classificado", kind: "SIRDR", marker: "[SIRDR]" };
   }
   if (
     tipoPrecNorm.includes("controversia") ||
     /\bcontroversia\b/i.test(idNorm) ||
-    /\bcontroversia\b/i.test(procNorm)
+    /\bcontroversia\b/i.test(procNorm) ||
+    /\bcontroversia\b/i.test(temaNorm) ||
+    /\bcontroversia\s*(?:n[º°o.]?\s*)?\d+/i.test(mirrorSignalNorm)
   ) {
-    return { bucket: "nao_classificado", kind: "CONTROVERSIA" };
+    return {
+      bucket: "nao_classificado",
+      kind: "CONTROVERSIA",
+      marker: "[CONTROVÉRSIA — NÃO VINCULANTE]",
+    };
   }
 
-  // Balde 1: Precedentes Qualificados (Tema, IAC, PUIL)
-  const precKind = detectQualifiedKind(tipoPrecNorm, idNorm, procNorm);
+  // Balde 1: Precedentes Qualificados (Tema Repetitivo, IAC, PUIL) — P1 e Espelhos
+  const precKind = detectQualifiedKind({
+    tipoPrecNorm,
+    idNorm,
+    procNorm,
+    siglaNorm,
+    temaNorm,
+    mirrorMetaNorm,
+    ementaHeadNorm,
+  });
   if (precKind) {
-    if (situacaoNorm && BLOCKING_SITUACAO_RE.test(situacaoNorm)) {
+    const mirrorStatusText = [notasNorm, infoCompNorm, ementaHeadNorm, decisaoNorm].filter(Boolean).join(" ");
+    if (
+      (situacaoNorm && CANCELLED_STATUS_RE.test(situacaoNorm)) ||
+      (!situacaoNorm && CANCELLED_STATUS_RE.test(mirrorStatusText))
+    ) {
+      return {
+        bucket: "nao_classificado",
+        kind: `${precKind}_CANCELADO`,
+        marker: "[CANCELADO]",
+      };
+    }
+    if (situacaoNorm && OTHER_BLOCKING_SITUACAO_RE.test(situacaoNorm)) {
       return {
         bucket: "nao_classificado",
         kind: `${precKind}_IMPEDITIVO`,
@@ -122,7 +206,13 @@ export function classifyStjHit(hit: RawJurisSearchResult): {
       };
     }
     const isReafirmacao = situacaoNorm.includes("reafirmacao");
-    if (situacaoNorm && !isReafirmacao && PENDING_SITUACAO_RE.test(situacaoNorm)) {
+    const isPendingP1 = Boolean(situacaoNorm && !isReafirmacao && PENDING_SITUACAO_RE.test(situacaoNorm));
+    const isPendingMirror =
+      !situacaoNorm &&
+      (/\bproafr\b/i.test(siglaNorm) ||
+        /\bproafr\b/i.test(procNorm) ||
+        (MIRROR_PENDING_RE.test(mirrorSignalNorm) && !MIRROR_JUDGED_MERIT_RE.test(mirrorSignalNorm)));
+    if (isPendingP1 || isPendingMirror) {
       return {
         bucket: "precedentes_qualificados",
         kind: `${precKind}_PENDENTE`,
