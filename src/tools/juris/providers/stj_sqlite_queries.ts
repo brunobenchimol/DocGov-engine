@@ -7,7 +7,7 @@ import type { Database } from "bun:sqlite";
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import type { StjCorpusStatus } from "../triage_types.ts";
-import { buildSafeFts5Query } from "./stj_ckan_parsers.ts";
+import { buildRelaxedFts5Query, buildSafeFts5Query } from "./stj_ckan_parsers.ts";
 import {
   DEFAULT_STJ_PUBLIC_ORGANS,
   type CkanCheckpointRow,
@@ -57,31 +57,152 @@ export function mapAcordaoHit(a: Record<string, any>, rank: number): StjCorpusSe
   };
 }
 
-export function queryCorpusFts(db: Database, query: string, limit = 20): StjCorpusSearchHit[] {
-  const ftsQuery = buildSafeFts5Query(query);
-  if (!ftsQuery) return [];
-  const cap = Math.max(1, Math.min(200, limit));
+const STJ_COLEGIADO_CANONICAL_MAP: Record<string, string> = {
+  "1a turma": "primeira-turma",
+  "1 turma": "primeira-turma",
+  "t1": "primeira-turma",
+  "primeira turma": "primeira-turma",
+  "2a turma": "segunda-turma",
+  "2 turma": "segunda-turma",
+  "t2": "segunda-turma",
+  "segunda turma": "segunda-turma",
+  "3a turma": "terceira-turma",
+  "3 turma": "terceira-turma",
+  "t3": "terceira-turma",
+  "terceira turma": "terceira-turma",
+  "4a turma": "quarta-turma",
+  "4 turma": "quarta-turma",
+  "t4": "quarta-turma",
+  "quarta turma": "quarta-turma",
+  "5a turma": "quinta-turma",
+  "5 turma": "quinta-turma",
+  "t5": "quinta-turma",
+  "quinta turma": "quinta-turma",
+  "6a turma": "sexta-turma",
+  "6 turma": "sexta-turma",
+  "t6": "sexta-turma",
+  "sexta turma": "sexta-turma",
+  "1a secao": "primeira-secao",
+  "1 secao": "primeira-secao",
+  "s1": "primeira-secao",
+  "primeira secao": "primeira-secao",
+  "2a secao": "segunda-secao",
+  "2 secao": "segunda-secao",
+  "s2": "segunda-secao",
+  "segunda secao": "segunda-secao",
+  "3a secao": "terceira-secao",
+  "3 secao": "terceira-secao",
+  "s3": "terceira-secao",
+  "terceira secao": "terceira-secao",
+  "corte especial": "corte-especial",
+  "ce": "corte-especial",
+};
 
+export function normalizeStjColegiadoSlug(input: string): string {
+  const norm = String(input || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[ªº°]/g, "a")
+    .replace(/^espelhos[-_\s]+de[-_\s]+acordaos[-_\s]+/, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!norm) return "";
+  return STJ_COLEGIADO_CANONICAL_MAP[norm] || norm.replace(/\s+/g, "-");
+}
+
+export function matchesStjColegiado(
+  orgaoJulgador: string | undefined,
+  dataset: string | undefined,
+  requestedColegiado: string
+): boolean {
+  const target = normalizeStjColegiadoSlug(requestedColegiado);
+  if (!target) return true;
+  const normOrgao = normalizeStjColegiadoSlug(orgaoJulgador || "");
+  if (normOrgao && (normOrgao === target || normOrgao.includes(target) || target.includes(normOrgao))) {
+    return true;
+  }
+  const normDs = normalizeStjColegiadoSlug(dataset || "");
+  return !!normDs && (normDs === target || normDs.includes(target));
+}
+
+export function hasStjColegiadoCoverage(db: Database, requestedColegiado: string): boolean {
+  const target = normalizeStjColegiadoSlug(requestedColegiado);
+  if (!target) return true;
+
+  const orgaoRows = db
+    .query(
+      `SELECT DISTINCT orgao_julgador, dataset FROM stj_acordaos WHERE orgao_julgador != '' OR dataset != ''
+       UNION
+       SELECT DISTINCT orgao_julgador, '' AS dataset FROM stj_precedentes WHERE orgao_julgador != ''`
+    )
+    .all() as Array<{ orgao_julgador?: string; dataset?: string }>;
+
+  if (orgaoRows.some((r) => matchesStjColegiado(r.orgao_julgador, r.dataset, target))) {
+    return true;
+  }
+
+  const cpRows = db
+    .query("SELECT resource_key, dataset FROM ckan_checkpoints WHERE status = 'DONE'")
+    .all() as Array<{ resource_key?: string; dataset?: string }>;
+  return cpRows.some((r) => matchesStjColegiado(undefined, r.dataset || r.resource_key, target));
+}
+
+function executeCorpusFtsOnce(
+  db: Database,
+  ftsQuery: string,
+  cap: number,
+  colegiado?: string
+): StjCorpusSearchHit[] {
+  const fetchLimit = colegiado ? Math.max(cap * 6, 120) : cap;
   const precRows = db
     .query(
       `SELECT p.*, bm25(stj_precedentes_fts) AS rank FROM stj_precedentes_fts f
        JOIN stj_precedentes p ON p.rowid = f.rowid WHERE stj_precedentes_fts MATCH ? ORDER BY rank LIMIT ?`
     )
-    .all(ftsQuery, cap) as Array<Record<string, any>>;
+    .all(ftsQuery, fetchLimit) as Array<Record<string, any>>;
 
   const acordRows = db
     .query(
       `SELECT a.*, bm25(stj_acordaos_fts) AS rank FROM stj_acordaos_fts f
        JOIN stj_acordaos a ON a.rowid = f.rowid WHERE stj_acordaos_fts MATCH ? ORDER BY rank LIMIT ?`
     )
-    .all(ftsQuery, cap) as Array<Record<string, any>>;
+    .all(ftsQuery, fetchLimit) as Array<Record<string, any>>;
+
+  const filteredPrec = colegiado
+    ? precRows.filter((p) => matchesStjColegiado(p.orgao_julgador, undefined, colegiado))
+    : precRows;
+  const filteredAcord = colegiado
+    ? acordRows.filter((a) => matchesStjColegiado(a.orgao_julgador, a.dataset, colegiado))
+    : acordRows;
 
   return [
-    ...precRows.map((p) => mapPrecedenteHit(p, Number(p.rank || 0))),
-    ...acordRows.map((a) => mapAcordaoHit(a, Number(a.rank || 0))),
+    ...filteredPrec.map((p) => mapPrecedenteHit(p, Number(p.rank || 0))),
+    ...filteredAcord.map((a) => mapAcordaoHit(a, Number(a.rank || 0))),
   ]
     .sort((a, b) => a.rank - b.rank)
     .slice(0, cap);
+}
+
+export function queryCorpusFts(
+  db: Database,
+  query: string,
+  limit = 20,
+  colegiado?: string
+): StjCorpusSearchHit[] {
+  const ftsQuery = buildSafeFts5Query(query);
+  if (!ftsQuery) return [];
+  const cap = Math.max(1, Math.min(200, limit));
+  const cleanColegiado = colegiado?.trim() || undefined;
+
+  const strictHits = executeCorpusFtsOnce(db, ftsQuery, cap, cleanColegiado);
+  if (strictHits.length > 0) return strictHits;
+
+  const relaxedQuery = buildRelaxedFts5Query(query);
+  if (!relaxedQuery || relaxedQuery === ftsQuery) return [];
+  return executeCorpusFtsOnce(db, relaxedQuery, cap, cleanColegiado);
 }
 
 export function queryByIdentifier(db: Database, ref: string): StjCorpusSearchHit | null {

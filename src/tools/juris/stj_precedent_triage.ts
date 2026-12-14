@@ -24,6 +24,7 @@ export type StjTriageMode = "triaged" | "raw" | "compare";
 export interface StjTriageMetadata {
   corpusStatus?: StjCorpusStatus;
   coverageSummary?: string;
+  scopeNoteSuffix?: string;
 }
 
 const STJ_LEXICAL_EQUIVALENCES: Record<string, string[]> = {
@@ -371,7 +372,9 @@ export function triageStjPrecedents(
     mode,
     ...(meta.corpusStatus ? { corpus_status: meta.corpusStatus } : {}),
     ...(meta.coverageSummary ? { coverage_summary: meta.coverageSummary } : {}),
-    scope_note: STJ_SCOPE_NOTE,
+    scope_note: meta.scopeNoteSuffix
+      ? `${STJ_SCOPE_NOTE} ${meta.scopeNoteSuffix}`
+      : STJ_SCOPE_NOTE,
     counts: buildStjCounts(buckets, filteredOut.length),
     buckets,
     ...(mode === "compare"

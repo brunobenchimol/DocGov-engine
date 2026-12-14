@@ -262,19 +262,10 @@ export class JurisdictionProviderRegistry {
     };
 
     if (requestedCourts && requestedCourts.length > 0) {
-      // 1. Cortes explícitas
+      // 1. Precedência estrita de courts explícitas sobre uf (FIX-11)
       for (const courtName of requestedCourts) {
         const prov = this.get(courtName);
         if (prov) addSelected(prov);
-      }
-      if (upperUf) {
-        const ufProvs = resolveUfOrDirectCourt(upperUf);
-        if (ufProvs.length > 0) {
-          ufProvs.forEach(addSelected);
-        } else {
-          unimplementedUf = upperUf;
-          fallbackNotice = `Conector estadual para UF '${upperUf}' ainda não implementado (UFs nativas: ${supportedUfs.join(", ")}). Pesquisa executada nas cortes selecionadas via Graceful Fallback.`;
-        }
       }
     } else {
       // 2. Sem cortes explícitas -> Camada federal padrão (escolha adicional pertence ao cognitivo)

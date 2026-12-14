@@ -165,10 +165,44 @@ export class StjProvider extends BaseJurisdictionProvider {
 
       const summary = store.getStatusSummary();
       const coverageSummary = buildStjCoverageSummary(summary);
-      const rawHits = store.searchCorpus(query, limit).map((h) => ({
-        ...mapStjCorpusHitToResult(h),
-        origin: "LIVE" as const,
-      }));
+      const requestedColegiado = options?.colegiado?.trim() || undefined;
+
+      if (requestedColegiado && !store.hasColegiadoCoverage(requestedColegiado)) {
+        const slug = resolveOrgaoPackageSlug(requestedColegiado);
+        const coverageWarning = `STJ(colegiado_nao_sincronizado:${requestedColegiado}; use fetch_juris Modo Sniper ou --sync-stj --orgao ${slug})`;
+        const scopeNoteSuffix = `Colegiado '${requestedColegiado}' não consta na cobertura local (${coverageSummary}). Use fetch_juris em Modo Sniper (colegiado + date_hint) ou sincronize com --sync-stj --orgao ${slug}.`;
+        const diagnostic = {
+          court: this.courtId,
+          status: "ok" as const,
+          hits: 0,
+          latency_ms: Math.max(0, Date.now() - startMs),
+          error: null,
+          source_mode: "LIVE" as const,
+          live_error: null,
+          coverage_warning: coverageWarning,
+        };
+        if (mode === "raw") {
+          return { hits: [], diagnostic, stj_corpus_status: summary.corpus_status };
+        }
+        const { triage } = triageStjPrecedents([], query, mode, {
+          corpusStatus: summary.corpus_status,
+          coverageSummary,
+          scopeNoteSuffix,
+        });
+        return {
+          hits: [],
+          diagnostic,
+          stj_triage: triage,
+          stj_corpus_status: summary.corpus_status,
+        };
+      }
+
+      const rawHits = store
+        .searchCorpus(query, limit, { colegiado: requestedColegiado })
+        .map((h) => ({
+          ...mapStjCorpusHitToResult(h),
+          origin: "LIVE" as const,
+        }));
 
       if (mode === "raw") {
         return {
@@ -237,7 +271,9 @@ export class StjProvider extends BaseJurisdictionProvider {
       forceLive: ctx.options?.force_live === true,
       timeoutMs: ctx.timeoutMs,
     });
-    return store.searchCorpus(query, limit).map((h) => mapStjCorpusHitToResult(h));
+    const colegiado = ctx.options?.colegiado?.trim() || undefined;
+    if (colegiado && !store.hasColegiadoCoverage(colegiado)) return [];
+    return store.searchCorpus(query, limit, { colegiado }).map((h) => mapStjCorpusHitToResult(h));
   }
 
   protected async executeLiveFetch(

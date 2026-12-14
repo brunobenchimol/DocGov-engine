@@ -2,7 +2,7 @@
 // Isolamento Efêmero (%TEMP%/docgov_ephemeral_inspect), Proteção de inputs/ e Sweep >= 72h
 // ============================================================================
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -205,6 +205,32 @@ export function redirectInputsDirToSiblingState(
   return resolve(caseBaseDir, "state");
 }
 
+/**
+ * FIX-10: Valida e sanitiza um slug simples/relativo de `caseDir` fora de `cases/`
+ * para mapeamento determinístico sob `%TEMP%/docgov_ephemeral_inspect/<slug>/`.
+ * Rejeita caminhos absolutos, separadores de diretório (`/` ou `\`), `..` ou slugs vazios.
+ */
+export function resolveDeterministicEphemeralSlug(rawCaseDir: string): string | null {
+  const trimmed = String(rawCaseDir || "").trim();
+  if (!trimmed || trimmed.includes("\0") || trimmed.includes("..")) return null;
+  if (
+    isAbsolute(trimmed) ||
+    trimmed.includes("/") ||
+    trimmed.includes("\\") ||
+    /^[a-zA-Z]:/.test(trimmed)
+  ) {
+    return null;
+  }
+  const sanitized = trimmed
+    .replace(/[^a-zA-Z0-9_-]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^[_-]+|[_-]+$/g, "");
+  if (!sanitized) return null;
+  if (sanitized.length <= 64) return sanitized;
+  const hash = createHash("sha256").update(trimmed).digest("hex").slice(0, 8);
+  return `${sanitized.slice(0, 55)}_${hash}`;
+}
+
 export function resolveEphemeralTargetDir(params: {
   caseDir?: string;
   prefix: string;
@@ -234,6 +260,18 @@ export function resolveEphemeralTargetDir(params: {
           : resolved,
         isEphemeral: true,
       };
+    }
+    const slug = resolveDeterministicEphemeralSlug(caseDir);
+    if (slug) {
+      const slugDir = join(getEphemeralRootDir(), slug);
+      const targetDir = appendStateIfNamedEphemeral
+        ? join(slugDir, "state")
+        : slugDir;
+      if (!existsSync(targetDir)) {
+        mkdirSync(targetDir, { recursive: true });
+      }
+      maybeCleanupStaleEphemeralDirs(slugDir);
+      return { targetDir, isEphemeral: true };
     }
   }
 

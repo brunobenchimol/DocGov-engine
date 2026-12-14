@@ -7,7 +7,13 @@ import { Database } from "bun:sqlite";
 import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import type { StjAcordaoRecord, StjPrecedenteRecord } from "./stj_ckan_parsers.ts";
-import { queryByIdentifier, queryCorpusFts, queryStatusSummary, runStoreIntegrityCheck } from "./stj_sqlite_queries.ts";
+import {
+  hasStjColegiadoCoverage,
+  queryByIdentifier,
+  queryCorpusFts,
+  queryStatusSummary,
+  runStoreIntegrityCheck,
+} from "./stj_sqlite_queries.ts";
 import {
   DEFAULT_STJ_PUBLIC_ORGANS,
   resolveStjStorePaths,
@@ -217,8 +223,16 @@ export class StjSqliteStore {
     }
   }
 
-  public searchCorpus(query: string, limit = 20): StjCorpusSearchHit[] {
-    return queryCorpusFts(this.db, query, limit);
+  public searchCorpus(
+    query: string,
+    limit = 20,
+    options?: { colegiado?: string }
+  ): StjCorpusSearchHit[] {
+    return queryCorpusFts(this.db, query, limit, options?.colegiado);
+  }
+
+  public hasColegiadoCoverage(colegiado: string): boolean {
+    return hasStjColegiadoCoverage(this.db, colegiado);
   }
 
   public findByIdentifier(ref: string): StjCorpusSearchHit | null {

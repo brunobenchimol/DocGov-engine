@@ -398,6 +398,49 @@ export function buildSafeFts5Query(rawQuery: string): string | null {
   return safeTokens.length > 0 ? safeTokens.join(" ") : null;
 }
 
+const STJ_FTS_STOPWORDS = new Set([
+  "a", "ao", "aos", "as", "com", "como", "da", "das", "de", "do", "dos", "e",
+  "em", "entre", "foi", "na", "nas", "no", "nos", "o", "os", "ou", "para",
+  "pela", "pelas", "pelo", "pelos", "por", "qual", "quais", "que", "sao", "se",
+  "sem", "ser", "sob", "sobre", "um", "uma", "uns", "umas",
+  "art", "artigo", "inciso", "paragrafo", "lei", "recurso", "especial",
+  "acordao", "decisao", "processo", "jurisprudencia", "stj", "tribunal",
+  "superior", "justica", "publico", "publica", "administracao",
+]);
+
+/**
+ * FIX-11: Fallback controlado FTS5 quando uma query AND com >= 4 termos retorna 0 hits.
+ * Remove stopwords PT e termos genéricos mantendo os termos substantivos em AND.
+ */
+export function buildRelaxedFts5Query(rawQuery: string): string | null {
+  if (typeof rawQuery !== "string") return null;
+  const rawTokens = rawQuery.trim().split(/\s+/).filter(Boolean);
+  const validTokens: string[] = [];
+
+  for (const token of rawTokens) {
+    if (!/[\p{L}\p{N}]/u.test(token)) continue;
+    const clean = token.replace(/^"+|"+$/g, "").replace(/"/g, '""');
+    if (!clean || !/[\p{L}\p{N}]/u.test(clean)) continue;
+    validTokens.push(clean);
+  }
+
+  if (validTokens.length < 4) return null;
+
+  const substantive = validTokens.filter((t) => {
+    const norm = t
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    if (!norm) return false;
+    if (/^\d+$/.test(norm)) return true;
+    return norm.length >= 3 && !STJ_FTS_STOPWORDS.has(norm);
+  });
+
+  if (substantive.length < 2 || substantive.length === validTokens.length) return null;
+  return substantive.map((t) => `"${t}"`).join(" ");
+}
+
 /**
  * Allowlist estrita para nomes de arquivo em staging/ contra path traversal.
  */

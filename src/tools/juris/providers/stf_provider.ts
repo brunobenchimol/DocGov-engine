@@ -36,6 +36,64 @@ export const STF_SEARCH_FIELDS = [
   "documental_indexacao_texto^2",
 ] as const;
 
+const STF_SUMULA_STOPWORDS = new Set([
+  "com", "sem", "para", "por", "dos", "das", "que", "uma", "uns", "nao", "sobre",
+  "entre", "pela", "pelo", "pelas", "pelos", "como", "mais", "menos", "seja",
+  "sao", "foi", "sera", "lei", "art", "artigo", "sumula", "vinculante", "stf",
+]);
+
+function normalizeStfLex(value: string): string {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+/**
+ * FIX-11: Piso mínimo de aderência lexical para sub-base `sumulas` do STF antes
+ * do merge com `acordaos`, preservando siglas jurídicas de 3+ chars e referências numéricas.
+ */
+export function filterStfSumulasByLexicalFloor(
+  sumulaHits: RawJurisSearchResult[],
+  query: string
+): RawJurisSearchResult[] {
+  if (sumulaHits.length === 0) return sumulaHits;
+  const normQuery = normalizeStfLex(query);
+  const explicitNumMatch = normQuery.match(/\b(?:sumula(?:\s+vinculante)?|sv)\s*(?:n\.?|nº|no)?\s*(\d{1,4})\b/i);
+  const explicitNum = explicitNumMatch?.[1];
+
+  const queryTokens = Array.from(
+    new Set(
+      normQuery
+        .split(/[^a-z0-9.]+/)
+        .map((t) => t.replace(/^\.+|\.+$/g, ""))
+        .filter((t) => {
+          if (!t) return false;
+          if (/^\d+(?:\.\d+)*$/.test(t)) return t.length >= 2;
+          return t.length >= 3 && !STF_SUMULA_STOPWORDS.has(t);
+        })
+    )
+  );
+  if (queryTokens.length === 0) return sumulaHits;
+
+  const minMatches = queryTokens.length <= 2 ? 1 : Math.min(2, queryTokens.length);
+  const minRatio = queryTokens.length >= 3 ? 0.35 : 0.5;
+
+  return sumulaHits.filter((hit) => {
+    const haystack = normalizeStfLex(
+      [hit.tese, hit.indexacao, hit.processo, hit.id, hit.numero].filter(Boolean).join(" ")
+    );
+    if (explicitNum && (String(hit.numero || "") === explicitNum || new RegExp(`\\b${explicitNum}\\b`).test(haystack))) {
+      return true;
+    }
+    let matched = 0;
+    for (const token of queryTokens) {
+      if (haystack.includes(token)) matched += 1;
+    }
+    return matched >= minMatches && matched / queryTokens.length >= minRatio;
+  });
+}
+
 function isWafOrHtmlResponse(res: JurisHttpResponse): boolean {
   const ct = (res.contentType || "").toLowerCase();
   if (ct.includes("text/html")) return true;
@@ -179,9 +237,10 @@ export class StfProvider extends BaseJurisdictionProvider {
       this.assertHttpOk(resAcordaos, "STF search");
     }
 
-    const sumulaHits = (resSumulas.ok ? resSumulas.data?.result?.hits?.hits || [] : []).map(
+    const rawSumulaHits = (resSumulas.ok ? resSumulas.data?.result?.hits?.hits || [] : []).map(
       (h: any) => mapStfHitToResult({ ...(h._source || h), base: (h._source || h).base || "sumulas" })
     );
+    const sumulaHits = filterStfSumulasByLexicalFloor(rawSumulaHits, queryTerm);
     const acordaoHits = (resAcordaos.ok ? resAcordaos.data?.result?.hits?.hits || [] : []).map(
       (h: any) => mapStfHitToResult({ ...(h._source || h), base: (h._source || h).base || "acordaos" })
     );
