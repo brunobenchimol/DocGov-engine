@@ -23,7 +23,7 @@ Uso:
   docgov-engine --fetch-pncp --case-dir <dir> --pncp <id_ou_url> [--shortname <nome>]
   docgov-engine --search-pncp --case-dir <dir> --query <termos> [--status <todas|recebendo_proposta|encerradas>] [--uf <UF>] [--modalidade <termo>] [--limit <1..20>]
   docgov-engine --search-juris [--case-dir <dir>] --query <termos> [--courts <TCU,AGU...>] [--uf <UF>] [--sphere <STATE|MUNICIPAL|ALL>] [--colegiado <nome>] [--stance <NEUTRAL|DEFENSE|ATTACK|BOTH>] [--triage-mode <triaged|raw|compare>] [--client-sphere <FEDERAL|ESTADUAL|DISTRITAL|MUNICIPAL|NAO_INFORMADA>] [--client-regime <DIREITO_PUBLICO|ESTATAL_13303|NAO_INFORMADO>] [--limit <n>] [--force-live]
-  docgov-engine --fetch-juris [--case-dir <dir>] --id <acordao> [--shortname <nome>] [--topic <filtro>] [--colegiado <nome>] [--date-hint <YYYY|YYYY-MM-DD>] [--stance <NEUTRAL|DEFENSE|ATTACK|BOTH>] [--client-sphere <...>] [--client-regime <...>] [--force-live]
+  docgov-engine --fetch-juris [--case-dir <dir>] --id <acordao> [--court <tribunal>] [--shortname <nome>] [--topic <filtro>] [--colegiado <nome>] [--date-hint <YYYY|YYYY-MM-DD>] [--stance <NEUTRAL|DEFENSE|ATTACK|BOTH>] [--client-sphere <...>] [--client-regime <...>] [--force-live]
   docgov-engine --sync-stj [--status] [--dry-run] [--verify] [--clean-staging] [--orgao <slug|all>] [--json]
   docgov-engine audit-contract --contract-json <dados.json> [--case-dir <dir>] [--output-dir <dir>] [--type <FULL|ADDENDUM_LIMITS|...>] [--mode <NONE|PAS_NOTIFICATION|SANCTION_DOSIMETRY_OPINION|DOSIMETRY_OPINION|BOTH>] [--format <docx|pdf|both>]
   docgov-engine govern-arp --arp-json <arp.json> [--case-dir <dir>] [--output-dir <dir>] [--mode <GRANT_NOTE|ADVANTAGE_STUDY>]

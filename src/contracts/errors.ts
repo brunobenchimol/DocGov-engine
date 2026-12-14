@@ -379,6 +379,14 @@ export function createJurisFetchContractError(reason: string): Error {
   );
 }
 
+export function createJurisCourtUnresolvedError(ref: string): Error {
+  return new Error(
+    `[JURIS_ID_COURT_UNRESOLVED] Não foi possível identificar o tribunal do identificador '${ref}'. ` +
+      `Use prefixo explícito (ex.: 'STJ-<id>', 'STF-SV-<N>', 'SUMULA-TCU-<N>', 'Acórdão N/YYYY-TCU-Plenário') ` +
+      `ou informe o parâmetro 'court' (ex.: { "acordaoIdOrUrl": "${ref}", "court": "STJ" }).`
+  );
+}
+
 // ============================================================================
 // Contratos de Obras e Serviços de Engenharia (v1.6.7 — Exact Copy-Paste Error)
 // ============================================================================

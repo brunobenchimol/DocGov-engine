@@ -26,6 +26,24 @@ import {
   type TcuTriageResult,
 } from "../tcu_precedent_triage.ts";
 
+export function stripHtmlTags(raw: unknown): string {
+  if (raw === null || raw === undefined) return "";
+  return String(raw)
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeLeadingZeros(num: string): string {
+  return num.trim().replace(/^0+(?=\d)/, "");
+}
+
 export class TcuProvider extends BaseJurisdictionProvider {
   public readonly courtId = "TCU";
   public readonly tier = "FEDERAL" as const;
@@ -43,7 +61,11 @@ export class TcuProvider extends BaseJurisdictionProvider {
     /\bTCU\b/i,
     /\bAcórdão\s+\d+[/_-]\d+[-_\s]*TCU/i,
     /\bSUMULA[-_\s]?TCU[-_\s]?\d{1,4}\b/i,
+    /\bS[ÚU]MULA\s+(?:N[º°O.]?\s*)?\d{1,4}\s*[-/\s]\s*TCU\b/i,
     /\bSUMULA-EJURIS-\d+\b/i,
+    /^JURISPRUDENCIA-SELECIONADA-\d+/i,
+    /^ACORDAO-COMPLETO-\d+/i,
+    /pesquisa\.apps\.tcu\.gov\.br/i,
   ];
 
   protected getDefaultBaseUrl(): string {
@@ -159,11 +181,13 @@ export class TcuProvider extends BaseJurisdictionProvider {
     if (/^SUMULA-EJURIS-/i.test(clean)) {
       return { isSumula: true, key: clean.toUpperCase() };
     }
-    const m = clean.match(
-      /(?:SUMULA[-_\s]?TCU[-_\s]?|S[ÚU]MULA\s+(?:TCU\s+)?(?:N[º°]?\s*)?)0*(\d{1,4})\b/i
-    );
+    const m =
+      clean.match(
+        /(?:SUMULA[-_\s]?TCU[-_\s]?|S[ÚU]MULA\s+(?:TCU\s+)?(?:N[º°O.]?\s*)?)0*(\d{1,4})\b/i
+      ) ||
+      clean.match(/S[ÚU]MULA\s+(?:N[º°O.]?\s*)?0*(\d{1,4})\s*[-/\s]*TCU\b/i);
     if (m) {
-      return { isSumula: true, numero: String(parseInt(m[1], 10)) };
+      return { isSumula: true, numero: normalizeLeadingZeros(m[1]) };
     }
     return { isSumula: false };
   }
@@ -171,17 +195,35 @@ export class TcuProvider extends BaseJurisdictionProvider {
   private enrichSumulaFetchDoc(doc: any): any {
     const cab = cleanHtmlAndNormalize(doc.CABECALHO || doc.ENUNCIADO || doc.enunciado || "");
     const excerto = cleanHtmlAndNormalize(doc.EXCERTO || "");
+    const paradigma = stripHtmlTags(doc.ACORDAO || doc.PARADIGMA || doc.PRECEDENTES || doc.REFERENCIA || "");
     const vigenteFlag = doc.VIGENTE !== undefined ? String(doc.VIGENTE).toLowerCase() !== "false" : true;
+    const numeroClean = normalizeLeadingZeros(stripHtmlTags(doc.NUMERO || doc.numero || "")) || "S/N";
+    const votoParts = [excerto, paradigma && !excerto.includes(paradigma) ? `Acórdão Paradigma: ${paradigma}` : ""]
+      .filter(Boolean)
+      .join("\n\n");
+    const cleanIndexacao = [
+      stripHtmlTags(doc.INDEXACAO || doc.indexacao || ""),
+      stripHtmlTags([doc.AREA, doc.TEMA, doc.SUBTEMA].filter(Boolean).join(" / ")),
+    ]
+      .filter(Boolean)
+      .join(" / ");
     return {
       ...doc,
       tribunal: "TCU",
-      colegiado: doc.COLEGIADO || doc.colegiado || "Plenário",
-      numero: String(doc.NUMERO || doc.numero || "S/N"),
-      ano: parseReliableYearValue(doc.ANOAPROVACAO ?? doc.DATASESSAOFORMATADA ?? doc.DATASESSAO),
-      relator: doc.RELATOR || doc.AUTORTESE || doc.relator || "Ministro Relator",
-      dataSessao: doc.DATASESSAO || doc.DATASESSAOFORMATADA || doc.dataSessao,
-      enunciado: cab || cleanHtmlAndNormalize(doc.TITULO || ""),
-      voto: excerto,
+      colegiado: stripHtmlTags(doc.COLEGIADO || doc.colegiado || "") || "Plenário",
+      numero: numeroClean,
+      ano: parseReliableYearValue(
+        doc.ANOAPROVACAO ?? stripHtmlTags(doc.DATASESSAOFORMATADA || doc.DATASESSAO || "")
+      ),
+      relator: stripHtmlTags(doc.RELATOR || doc.AUTORTESE || doc.relator || "") || "Ministro Relator",
+      dataSessao: stripHtmlTags(doc.DATASESSAO || doc.DATASESSAOFORMATADA || doc.dataSessao || "") || undefined,
+      INDEXACAO: cleanIndexacao || undefined,
+      indexacao: cleanIndexacao || undefined,
+      TITULO: stripHtmlTags(doc.TITULO || "") || undefined,
+      CABECALHO: cab || undefined,
+      EXCERTO: excerto || undefined,
+      enunciado: cab || stripHtmlTags(doc.TITULO || ""),
+      voto: votoParts,
       dispositivo: `${cab}${vigenteFlag ? "" : " [SÚMULA NÃO VIGENTE/REVOGADA]"}`,
       VIGENTE: vigenteFlag ? "true" : "false",
     };
@@ -224,16 +266,25 @@ export class TcuProvider extends BaseJurisdictionProvider {
         );
         if (docs && docs.length > 0) exactDoc = this.enrichSumulaFetchDoc(docs[0]);
       } else if (sumulaRef.numero) {
-        const docs = await queryTcu(
-          `${baseUrl}/sumula/documento?termo=${encodeURIComponent(sumulaRef.numero)}&inicio=0&quantidade=10`
-        );
-        if (docs && docs.length > 0) {
-          const match = docs.find(
+        const targetNum = normalizeLeadingZeros(sumulaRef.numero);
+        const findMatch = (docs: any[] | null) =>
+          docs?.find(
             (d: any) =>
-              String(d.NUMERO || d.numero || "").replace(/^0+/, "").trim() === sumulaRef.numero
+              normalizeLeadingZeros(stripHtmlTags(d.NUMERO || d.numero || "")) === targetNum
           );
-          if (match) exactDoc = this.enrichSumulaFetchDoc(match);
+        let match = findMatch(
+          await queryTcu(
+            `${baseUrl}/sumula/documento?filtro=NUMERO:${encodeURIComponent(targetNum)}&inicio=0&quantidade=10`
+          )
+        );
+        if (!match) {
+          match = findMatch(
+            await queryTcu(
+              `${baseUrl}/sumula/documento?termo=${encodeURIComponent(targetNum)}&inicio=0&quantidade=20`
+            )
+          );
         }
+        if (match) exactDoc = this.enrichSumulaFetchDoc(match);
       }
     }
 
@@ -256,8 +307,9 @@ export class TcuProvider extends BaseJurisdictionProvider {
       if (docs && docs.length > 0) {
         const matches = docs.filter(
           (d: any) =>
-            String(d.NUMACORDAO || "").trim() === parsed.numero &&
-            String(d.ANOACORDAO || "").trim() === String(parsed.ano)
+            normalizeLeadingZeros(stripHtmlTags(d.NUMACORDAO || "")) ===
+              normalizeLeadingZeros(parsed.numero!) &&
+            stripHtmlTags(d.ANOACORDAO || "") === String(parsed.ano)
         );
         if (matches.length > 0) {
           exactDoc = parsed.colegiado
@@ -312,23 +364,27 @@ export class TcuProvider extends BaseJurisdictionProvider {
   }
 
   private mapTcuDocToResult(doc: any): RawJurisSearchResult {
+    const keyClean = stripHtmlTags(doc.KEY || doc.id || "");
+    const tituloClean = stripHtmlTags(doc.TITULO || doc.title || "");
     const isSumula =
       Boolean(doc.CABECALHO !== undefined && !doc.NUMACORDAO) ||
-      /^SUMULA-/i.test(String(doc.KEY || "")) ||
-      /^S[ÚU]MULA\s+(?:TCU\s+)?\d+/i.test(String(doc.TITULO || ""));
+      /^SUMULA-/i.test(keyClean) ||
+      /^S[ÚU]MULA\s+(?:TCU\s+)?\d+/i.test(tituloClean);
 
     if (isSumula) {
-      const numStr = String(doc.NUMERO || doc.numero || "").trim();
-      const numNorm = numStr ? String(parseInt(numStr, 10) || numStr) : "SN";
+      const numStr = stripHtmlTags(doc.NUMERO || doc.numero || "");
+      const numNorm = numStr ? normalizeLeadingZeros(numStr) : "SN";
       const id =
         numNorm !== "SN"
           ? `SUMULA-TCU-${numNorm.padStart(3, "0")}`
-          : doc.KEY || doc.id || "SUMULA-TCU-SN";
-      const col = doc.COLEGIADO || doc.colegiado || "Plenário";
-      const dataSessao = doc.DATASESSAO || doc.DATASESSAOFORMATADA || doc.dataSessao || doc.data;
+          : keyClean || "SUMULA-TCU-SN";
+      const col = stripHtmlTags(doc.COLEGIADO || doc.colegiado || "") || "Plenário";
+      const dataSessao =
+        stripHtmlTags(doc.DATASESSAO || doc.DATASESSAOFORMATADA || doc.dataSessao || doc.data || "") ||
+        undefined;
       const ano = parseReliableYearValue(doc.ANOAPROVACAO ?? dataSessao ?? doc.ano);
       const enunciadoClean = cleanHtmlAndNormalize(
-        doc.CABECALHO || doc.ENUNCIADO || doc.enunciado || doc.tese || doc.TITULO || ""
+        doc.CABECALHO || doc.ENUNCIADO || doc.enunciado || doc.tese || tituloClean || ""
       );
       const excertoClean = cleanHtmlAndNormalize(doc.EXCERTO || "");
       const vigenteVal =
@@ -336,8 +392,8 @@ export class TcuProvider extends BaseJurisdictionProvider {
           ? String(doc.VIGENTE).toLowerCase() !== "false"
           : doc.vigente !== false;
       const indexacao = [
-        doc.INDEXACAO || doc.indexacao,
-        cleanHtmlAndNormalize([doc.AREA, doc.TEMA, doc.SUBTEMA].filter(Boolean).join(" / ")),
+        stripHtmlTags(doc.INDEXACAO || doc.indexacao || ""),
+        stripHtmlTags([doc.AREA, doc.TEMA, doc.SUBTEMA].filter(Boolean).join(" / ")),
         vigenteVal ? "VIGENTE" : "NAO_VIGENTE",
       ]
         .filter(Boolean)
@@ -349,7 +405,7 @@ export class TcuProvider extends BaseJurisdictionProvider {
         colegiado: col,
         numero: numNorm,
         ...(ano !== undefined ? { ano } : {}),
-        relator: doc.RELATOR || doc.AUTORTESE || doc.relator,
+        relator: stripHtmlTags(doc.RELATOR || doc.AUTORTESE || doc.relator || "") || undefined,
         ...(dataSessao ? { dataSessao } : {}),
         entidade: "NAO_INFORMADA",
         indexacao,
@@ -361,29 +417,23 @@ export class TcuProvider extends BaseJurisdictionProvider {
       };
     }
 
-    const num = doc.NUMACORDAO || doc.numeroAcordao || doc.numero;
-    const rawAno = doc.ANOACORDAO ?? doc.anoAcordao ?? doc.ano;
-    const parsedAno =
-      rawAno !== undefined && rawAno !== null && rawAno !== ""
-        ? Number(rawAno)
-        : undefined;
+    const num = stripHtmlTags(doc.NUMACORDAO || doc.numeroAcordao || doc.numero || "");
+    const rawAno = stripHtmlTags(doc.ANOACORDAO ?? doc.anoAcordao ?? doc.ano ?? "");
+    const parsedAno = rawAno !== "" ? Number(rawAno) : undefined;
     const ano = parsedAno !== undefined && Number.isFinite(parsedAno) ? parsedAno : undefined;
-    const col = doc.COLEGIADO || doc.colegiado || "Plenário";
+    const col = stripHtmlTags(doc.COLEGIADO || doc.colegiado || "") || "Plenário";
     const id =
       num && ano !== undefined && num !== "S/N"
         ? `Acórdão ${num}/${ano}-TCU-${col}`
-        : doc.KEY ||
-          doc.id ||
+        : keyClean ||
           `ACORDAO-TCU-${num || "SN"}${ano !== undefined ? `-${ano}` : ""}-${String(col)
             .toUpperCase()
             .replace(/\s+/g, "_")}`;
 
-    const procRaw = doc.PROC || doc.processo || "";
-    const procClean = procRaw.replace(/<[^>]+>/g, "").trim() || undefined;
-
+    const procClean = stripHtmlTags(doc.PROC || doc.processo || "") || undefined;
     const rawEntidade = Array.isArray(doc.ENTIDADE)
-      ? doc.ENTIDADE.join("; ")
-      : doc.ENTIDADE || doc.unidadeJurisdicionada || doc.entidade;
+      ? doc.ENTIDADE.map((e: unknown) => stripHtmlTags(e)).filter(Boolean).join("; ")
+      : stripHtmlTags(doc.ENTIDADE || doc.unidadeJurisdicionada || doc.entidade || "");
 
     const tese =
       doc.ENUNCIADO ||
@@ -394,23 +444,25 @@ export class TcuProvider extends BaseJurisdictionProvider {
       doc.ASSUNTO;
 
     const indexacao =
-      doc.INDEXACAO ||
-      doc.indexacao ||
-      [doc.AREA, doc.TEMA, doc.SUBTEMA].filter(Boolean).join(" / ");
+      stripHtmlTags(doc.INDEXACAO || doc.indexacao || "") ||
+      stripHtmlTags([doc.AREA, doc.TEMA, doc.SUBTEMA].filter(Boolean).join(" / "));
 
+    const rawDisp = doc.ACORDAO || doc.acordao || doc.dispositivo;
     return {
       id,
       court: "TCU",
       colegiado: col,
-      numero: num !== undefined && num !== null ? String(num) : undefined,
+      numero: num || undefined,
       ...(ano !== undefined ? { ano } : {}),
       processo: procClean,
-      relator: doc.RELATOR || doc.relator || doc.AUTORTESE,
-      dataSessao: doc.DATASESSAO || doc.dataSessao || doc.DATASESSAOFORMATADA || doc.data,
+      relator: stripHtmlTags(doc.RELATOR || doc.relator || doc.AUTORTESE || "") || undefined,
+      dataSessao:
+        stripHtmlTags(doc.DATASESSAO || doc.dataSessao || doc.DATASESSAOFORMATADA || doc.data || "") ||
+        undefined,
       entidade: rawEntidade || "NAO_INFORMADA",
       indexacao,
       tese: typeof tese === "string" ? cleanHtmlAndNormalize(tese) : tese,
-      dispositivo: doc.ACORDAO || doc.acordao || doc.dispositivo,
+      dispositivo: typeof rawDisp === "string" ? cleanHtmlAndNormalize(rawDisp) : rawDisp,
       rawPayload: doc,
     };
   }

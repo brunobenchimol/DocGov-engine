@@ -386,26 +386,34 @@ describe("fetch_juris Spoke M1 — Usabilidade de IDs STF & STJ", () => {
     );
   });
 
-  it("Anti-colisão e anti-alucinação: números puros sem prefixo não adivinham STF/STJ e IDs falsos disparam ANTI_HALLUCINATION_BLOCK", async () => {
+  it("Anti-colisão e anti-alucinação: números puros sem prefixo não adivinham STF/STJ, falham com JURIS_ID_COURT_UNRESOLVED sem court e disparam ANTI_HALLUCINATION_BLOCK com court explícito", async () => {
+    let tcuRequests = 0;
     const tcuMock = Bun.serve({
       port: 0,
       fetch() {
+        tcuRequests++;
         return Response.json({ documentos: [] });
       },
     });
     servers.push(tcuMock);
     process.env.DOCGOV_TCU_BASE_URL = `http://127.0.0.1:${tcuMock.port}`;
 
-    expect(detectCourtFromRef("234298")).not.toBe("STF");
-    expect(detectCourtFromRef("234298")).not.toBe("STJ");
-    expect(detectCourtFromRef("999999")).not.toBe("STF");
-    expect(detectCourtFromRef("999999")).not.toBe("STJ");
+    expect(detectCourtFromRef("234298")).toBeNull();
+    expect(detectCourtFromRef("999999")).toBeNull();
 
     const caseDir = join(makeTempDir("docgov_m1_anti_case_"), "cases", "anti_halluc");
     for (const badId of ["999999", "fake", "inexistente"]) {
       await expect(fetchJuris({ acordaoIdOrUrl: badId, caseDir })).rejects.toThrow(
+        /\[JURIS_ID_COURT_UNRESOLVED\]/
+      );
+    }
+    expect(tcuRequests).toBe(0);
+
+    for (const badId of ["999999", "fake", "inexistente"]) {
+      await expect(fetchJuris({ acordaoIdOrUrl: badId, court: "TCU", caseDir })).rejects.toThrow(
         /\[ANTI_HALLUCINATION_BLOCK\]/
       );
     }
+    expect(tcuRequests).toBeGreaterThan(0);
   });
 });

@@ -169,6 +169,7 @@ function isStjExactMatch(hit: RawJurisSearchResult, query: string): boolean {
   const raw = (hit.rawPayload || {}) as Record<string, unknown>;
   const candidates = [
     asCleanText(hit.id),
+    asCleanText(raw.id),
     asCleanText(hit.numero),
     asCleanText(raw.numero_precedente),
     asCleanText(raw.numero_processo),

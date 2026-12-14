@@ -7,7 +7,10 @@ import { mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "../../constants/index.ts";
 import { writeFileSafeSync } from "../../utils/fs_safe_io.ts";
-import { createJurisFetchContractError } from "../../contracts/errors.ts";
+import {
+  createJurisCourtUnresolvedError,
+  createJurisFetchContractError,
+} from "../../contracts/errors.ts";
 import { resolveEphemeralTargetDir } from "../../utils/ephemeral_scope.ts";
 import { formatCompactMcpPath } from "../../utils/json.ts";
 import { defaultJurisdictionRegistry } from "./provider_registry.ts";
@@ -31,7 +34,7 @@ import type {
 /**
  * Detecta a corte a partir do identificador ou URL do acórdão via registro dinâmico.
  */
-export function detectCourtFromRef(ref: string): string {
+export function detectCourtFromRef(ref: string): string | null {
   return defaultJurisdictionRegistry.detectCourtFromRef(ref);
 }
 
@@ -52,12 +55,17 @@ export async function fetchJuris(
     throw createJurisFetchContractError("Parâmetro 'acordaoIdOrUrl' ausente ou inválido.");
   }
 
-  const court = options.court || detectCourtFromRef(ref);
-  const provider = defaultJurisdictionRegistry.get(court);
+  const requestedCourt = options.court?.trim();
+  const detectedCourt = requestedCourt || detectCourtFromRef(ref);
+  if (!detectedCourt) {
+    throw createJurisCourtUnresolvedError(ref);
+  }
+  const provider = defaultJurisdictionRegistry.get(detectedCourt);
 
   if (!provider) {
-    throw createJurisFetchContractError(`Tribunal '${court}' não suportado na v1.4.0.`);
+    throw createJurisFetchContractError(`Tribunal '${detectedCourt}' não suportado.`);
   }
+  const court = provider.courtId;
 
   // 1. Busca na fonte oficial (ou Mock Server)
   const fetchOptions: FetchProviderOptions = {

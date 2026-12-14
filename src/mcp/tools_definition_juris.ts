@@ -84,16 +84,20 @@ export const JURIS_TOOL_DEFINITIONS = [
   {
     name: "fetch_juris",
     description:
-      "Trava anti-alucinação e fatiador anatômico 6 Macro-Partes (1->6), autenticando na fonte (cache TTL 24h) com eficácia relacional AGU e gravando dossiê/inteiro teor. Retorno <=8KB/<=1KB.\n" +
+      "Trava anti-alucinação e fatiador 6 Macro-Partes (1->6) com cache TTL 24h, eficácia AGU e dossiê em state/. Retorno <=8KB/<=1KB.\n" +
       "- Quando usar: Autenticar e fatiar julgado antes de citá-lo.\n" +
-      "- Próximo Passo: Leia o dossiê fatiado em state/.",
+      "- Próximo Passo: Leia o dossiê em state/.",
     inputSchema: {
       type: "object",
       required: ["acordaoIdOrUrl"],
       properties: {
         acordaoIdOrUrl: {
           type: "string",
-          description: "ID oficial (ex.: 'Acórdão 1234/2024-TCU-Plenário', 'SUMULA-TCU-289', 'ON-AGU-050-2014') ou URL.",
+          description: "ID oficial ('Acórdão 1234/2024-TCU-Plenário', 'STJ-123', 'SUMULA-TCU-289') ou URL.",
+        },
+        court: {
+          type: "string",
+          description: "Tribunal alvo (ex.: 'STF','STJ','TCU').",
         },
         caseDir: {
           type: "string",

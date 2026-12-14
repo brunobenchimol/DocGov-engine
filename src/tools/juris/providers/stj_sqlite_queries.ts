@@ -25,6 +25,12 @@ function safeFileSize(filePath: string): number {
   }
 }
 
+export function formatStjPublicId(rawId: string): string {
+  const clean = String(rawId || "").trim();
+  if (!clean) return clean;
+  return /^STJ[-_]/i.test(clean) ? clean : `STJ-${clean}`;
+}
+
 export function mapPrecedenteHit(p: Record<string, any>, rank: number): StjCorpusSearchHit {
   return {
     kind: "PRECEDENTE",
@@ -41,7 +47,7 @@ export function mapPrecedenteHit(p: Record<string, any>, rank: number): StjCorpu
 export function mapAcordaoHit(a: Record<string, any>, rank: number): StjCorpusSearchHit {
   return {
     kind: "ACORDAO",
-    id: String(a.id),
+    id: formatStjPublicId(String(a.id)),
     rank,
     orgao_julgador: String(a.orgao_julgador || ""),
     data_publicacao_iso: a.data_publicacao_iso ? String(a.data_publicacao_iso) : null,
@@ -110,12 +116,25 @@ export function queryByIdentifier(db: Database, ref: string): StjCorpusSearchHit
     return byNumericId ? mapAcordaoHit(byNumericId, 0) : null;
   }
 
+  const strippedStj = raw.replace(/^STJ[-_]/i, "").trim();
   const digitsOnly = raw.replace(/\D/g, "");
-  const classMatch = raw.match(/\b(REsp|AREsp|RMS|MS|AgInt|AgRg|EDcl|EREsp|CC|Rcl|HC)\b/i);
+  const classMatch = raw.match(/\b(REsp|AREsp|RMS|MS|AgInt|AgRg|EDcl|EREsp|CC|Rcl|HC|QO)\b/i);
   const acordao =
     (db
       .query("SELECT * FROM stj_acordaos WHERE id = ? OR numero_registro = ? OR numero_processo = ? LIMIT 1")
       .get(raw, raw, raw) as Record<string, any> | null) ||
+    (strippedStj && strippedStj !== raw
+      ? (db
+          .query("SELECT * FROM stj_acordaos WHERE id = ? OR numero_registro = ? OR numero_processo = ? LIMIT 1")
+          .get(strippedStj, strippedStj, strippedStj) as Record<string, any> | null)
+      : null) ||
+    (/^\d+$/.test(raw)
+      ? (db
+          .query(
+            "SELECT * FROM stj_acordaos WHERE id = ? OR id = ? OR numero_registro = ? OR REPLACE(REPLACE(REPLACE(numero_registro, '.', ''), '-', ''), '/', '') = ? LIMIT 1"
+          )
+          .get(`STJ-${raw}`, raw, raw, raw) as Record<string, any> | null)
+      : null) ||
     (digitsOnly.length >= 4
       ? (db
           .query(

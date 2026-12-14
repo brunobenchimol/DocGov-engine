@@ -15,6 +15,35 @@ export interface StfFetchPlan {
   bases: StfFetchBase[];
   should: any[];
   preferVinculante?: boolean;
+  expectedSumulaNumero?: number;
+}
+
+export function matchesStfSumulaSpecies(
+  src: any,
+  wantVinculante: boolean,
+  expectedNum?: number
+): boolean {
+  if (!src || typeof src !== "object") return false;
+  const titulo = String(src.titulo || src.title || "").trim();
+  const titleIsSv = /^s[úu]mula\s+vinculante\b/i.test(titulo);
+  const hasBool = typeof src.is_vinculante === "boolean";
+  const hitIsSv = hasBool ? src.is_vinculante === true : titleIsSv;
+
+  if (wantVinculante) {
+    if (!hitIsSv) return false;
+    if (titulo && !titleIsSv && src.is_vinculante !== true) return false;
+  } else {
+    if (hitIsSv || titleIsSv) return false;
+  }
+
+  if (expectedNum !== undefined) {
+    const rawNum = src.sumula_numero ?? titulo.match(/\b(\d+)\b/)?.[1];
+    if (rawNum !== undefined && rawNum !== null) {
+      const hitNum = Number(String(rawNum).replace(/\D/g, ""));
+      if (Number.isFinite(hitNum) && hitNum !== expectedNum) return false;
+    }
+  }
+  return true;
 }
 
 export function buildStfPermalink(id: string): string {
@@ -23,7 +52,10 @@ export function buildStfPermalink(id: string): string {
 
 export function buildStfFetchPlan(idOrRef: string): StfFetchPlan {
   const trimmed = idOrRef.trim();
-  const strippedPrefix = trimmed.replace(/^STF[-_]/i, "").trim();
+  const strippedPrefix = trimmed
+    .replace(/^STF[-_\s]+/i, "")
+    .replace(/[-/\s]+STF$/i, "")
+    .trim();
 
   if (/^seq[-_]?sumula[-_a-z0-9]+$/i.test(strippedPrefix)) {
     return {
@@ -35,7 +67,7 @@ export function buildStfFetchPlan(idOrRef: string): StfFetchPlan {
     };
   }
 
-  if (/^sjur[-_a-z0-9]+$/i.test(strippedPrefix)) {
+  if (/^(?:sjur|repercussao[-_]?geral|colac)[-_a-z0-9]+$/i.test(strippedPrefix)) {
     return {
       bases: ["acordaos", "decisoes"],
       should: [
@@ -45,9 +77,11 @@ export function buildStfFetchPlan(idOrRef: string): StfFetchPlan {
     };
   }
 
-  const isSv = /\b(?:sv|sumula[-_\s]?vinculante)\b/i.test(strippedPrefix);
+  const isSv = /\b(?:sv[-_\s]?\d+|s[úu]mula[-_\s]+vinculante)\b/i.test(strippedPrefix);
   const isSumula = isSv || /\bs[úu]mula\b/i.test(strippedPrefix) || /^sumula[-_]/i.test(strippedPrefix);
-  const sumulaNumMatch = strippedPrefix.match(/(?:sv|s[úu]mula[-_\s]?(?:vinculante|stf)?)[-_:\s]*(\d+)/i);
+  const sumulaNumMatch = strippedPrefix.match(
+    /(?:sv|s[úu]mula[-_\s]?(?:vinculante|stf)?)[-_:\s]*(?:n[º°o.]?\s*)?(\d+)/i
+  );
 
   const idCandidates =
     strippedPrefix && strippedPrefix !== trimmed ? [strippedPrefix, trimmed] : [trimmed];
@@ -65,7 +99,12 @@ export function buildStfFetchPlan(idOrRef: string): StfFetchPlan {
       ? `Súmula Vinculante ${sumulaNumMatch[1]}`
       : `Súmula ${sumulaNumMatch[1]}`;
     should.push({ match_phrase: { titulo: tituloAlt } });
-    return { bases: ["sumulas"], should, preferVinculante: isSv };
+    return {
+      bases: ["sumulas"],
+      should,
+      preferVinculante: isSv,
+      ...(Number.isFinite(num) ? { expectedSumulaNumero: num } : {}),
+    };
   }
 
   const tituloNorm = strippedPrefix.replace(/[-_]+/g, " ").trim();

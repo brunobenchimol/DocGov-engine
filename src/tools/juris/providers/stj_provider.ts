@@ -55,7 +55,7 @@ export class StjProvider extends BaseJurisdictionProvider {
   public readonly idPatterns = [
     /\bSTJ\b/i,
     /^STJ[-_]\d+$/i,
-    /\b(?:REsp|AREsp|RMS|AgInt|AgRg|EREsp)\s*\d+/i,
+    /\b(?:REsp|AREsp|RMS|AgInt|AgRg|EREsp|QO)\s*\d+/i,
     /\bSUMULA[-_]?STJ[-_]?\d+\b/i,
     /\bSTJ[-_](?:TEMA|IAC|PUIL)[-_]\d+/i,
   ];

@@ -122,6 +122,7 @@ export async function dispatchModularTool(
     }
     const res = await fetchJuris({
       acordaoIdOrUrl: args.acordaoIdOrUrl,
+      ...(args.court ? { court: args.court } : {}),
       caseDir: args.caseDir,
       shortname: args.shortname,
       topicFilter: args.topicFilter,

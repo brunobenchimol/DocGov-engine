@@ -356,6 +356,7 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
       ? args[topicIdx + 1]
       : undefined;
     const stance = getCliFlagValue(args, "--stance") as any;
+    const court = getCliFlagValue(args, "--court");
     const colegiado = getCliFlagValue(args, "--colegiado");
     const date_hint = getCliFlagValue(args, "--date-hint");
     const rawFetchSphere = getCliFlagValue(args, "--client-sphere");
@@ -367,6 +368,7 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     try {
       const res = await fetchJuris({
         acordaoIdOrUrl: acordaoId,
+        ...(court ? { court } : {}),
         caseDir,
         shortname,
         topicFilter,

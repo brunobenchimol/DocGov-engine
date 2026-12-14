@@ -22,6 +22,7 @@ import {
   buildStfNormalizedFetchPayload,
   buildStfPermalink,
   mapStfHitToResult,
+  matchesStfSumulaSpecies,
   type StfFetchBase,
 } from "./stf_fetch_plan.ts";
 
@@ -76,12 +77,16 @@ export class StfProvider extends BaseJurisdictionProvider {
     /\bRE\s*\d+/i,
     /\bADI\s*\d+/i,
     /\b(?:ADC|ADPF|ADO)\s*\d+/i,
-    /\b(?:SV|SUMULA[-_]VINCULANTE|SUMULA[-_]STF)[-_]?\d+\b/i,
+    /\b(?:SV[-_\s]?\d+|S[ÚU]MULA[-_\s]+VINCULANTE[-_\s]+(?:N[º°O.]?\s*)?\d+)\b/i,
+    /\bSUMULA[-_]STF[-_]?\d+\b/i,
+    /\bS[ÚU]MULA\s+(?:N[º°O.]?\s*)?\d+\s*[-/\s]\s*STF\b/i,
     /\bSTF[-_]TEMA[-_]\d+\b/i,
-    /^(?:STF[-_])?seq[-_]?sumula[-_a-z0-9]+$/i,
+    /^(?:STF[-_\s]+)?seq[-_]?sumula[-_a-z0-9]+(?:[-/\s]+STF)?$/i,
     /^STF[-_]sumula[-_](?:vinculante[-_])?\d+$/i,
-    /^(?:STF[-_])?sjur[-_a-z0-9]+$/i,
+    /^(?:STF[-_\s]+)?sjur[-_a-z0-9]+(?:[-/\s]+STF)?$/i,
     /\bsjur\d+\b/i,
+    /\brepercussao[-_]?geral\d+\b/i,
+    /\bcolac\d+\b/i,
   ];
 
   protected getDefaultBaseUrl(): string {
@@ -210,7 +215,8 @@ export class StfProvider extends BaseJurisdictionProvider {
     endpoint: string,
     base: StfFetchBase,
     should: any[],
-    timeoutMs: number
+    timeoutMs: number,
+    size = 5
   ): Promise<any[]> {
     const bodyPayload = {
       query: {
@@ -220,7 +226,7 @@ export class StfProvider extends BaseJurisdictionProvider {
           filter: [{ term: { base } }],
         },
       },
-      size: 5,
+      size,
     };
     const res = await this.executeHttp(endpoint, {
       method: "POST",
@@ -240,15 +246,22 @@ export class StfProvider extends BaseJurisdictionProvider {
     const endpoint = this.getSearchEndpoint(this.getBaseUrl());
     const plan = buildStfFetchPlan(idOrRef);
 
+    const fetchSize = plan.preferVinculante !== undefined ? 10 : 5;
     for (const base of plan.bases) {
-      const rawHits = await this.fetchInBase(endpoint, base, plan.should, ctx.timeoutMs);
+      const rawHits = await this.fetchInBase(endpoint, base, plan.should, ctx.timeoutMs, fetchSize);
       if (rawHits.length === 0) continue;
 
       const selectedHit =
         plan.preferVinculante !== undefined
-          ? rawHits.find((h: any) => Boolean((h._source || h).is_vinculante) === plan.preferVinculante) ||
-            rawHits[0]
+          ? rawHits.find((h: any) =>
+              matchesStfSumulaSpecies(
+                h._source || h,
+                plan.preferVinculante!,
+                plan.expectedSumulaNumero
+              )
+            )
           : rawHits[0];
+      if (!selectedHit) continue;
       const item = selectedHit._source || selectedHit;
       const normalized = buildStfNormalizedFetchPayload(item, idOrRef, base);
 

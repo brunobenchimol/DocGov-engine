@@ -5,7 +5,10 @@
 
 import type { RawJurisSearchResult } from "../types.ts";
 import { parseReliableYearValue } from "../precedent_triage_core.ts";
+import { formatStjPublicId } from "./stj_sqlite_queries.ts";
 import type { StjCorpusSearchHit, StjStoreStatusSummary } from "./stj_sqlite_store.ts";
+
+export { formatStjPublicId };
 
 export const STJ_ESPELHO_HEADER =
   "Fonte: Espelho Oficial do STJ (Dados Abertos CKAN — ementa, decisão e metadados oficiais; não contém voto integral do SCON)";
@@ -41,11 +44,11 @@ export function buildStjCoverageSummary(summary: StjStoreStatusSummary): string 
 }
 
 export function mapStjMockHitToResult(raw: any): RawJurisSearchResult {
-  const id =
-    raw.id ||
-    `STJ-${raw.siglaClasse || "RESP"}-${raw.numeroProcesso || "SN"}${
-      raw.numeroRegistro ? `-${raw.numeroRegistro}` : ""
-    }`;
+  const id = raw.id
+    ? formatStjPublicId(String(raw.id))
+    : `STJ-${raw.siglaClasse || "RESP"}-${raw.numeroProcesso || "SN"}${
+        raw.numeroRegistro ? `-${raw.numeroRegistro}` : ""
+      }`;
   const dataDec = raw.dataDecisao || raw.dataPublicacao || "";
   const ano = parseReliableYearValue(dataDec) ?? parseReliableYearValue(raw.ano);
   return {
@@ -91,13 +94,14 @@ export function mapStjCorpusHitToResult(hit: StjCorpusSearchHit): RawJurisSearch
   }
 
   const ano = parseReliableYearValue(hit.data_publicacao_iso);
+  const publicId = formatStjPublicId(hit.id);
   return {
-    id: hit.id,
+    id: publicId,
     court: "STJ",
     colegiado: hit.orgao_julgador || "STJ",
     numero: String(r.numero_processo || r.numero_registro || "S/N"),
     ...(ano !== undefined ? { ano } : {}),
-    processo: `${r.sigla_classe || "Acordao"} ${r.numero_processo || hit.id}`.trim(),
+    processo: `${r.sigla_classe || "Acordao"} ${r.numero_processo || publicId}`.trim(),
     relator: String(r.relator || "Ministro Relator"),
     ...(hit.data_publicacao_iso ? { dataSessao: hit.data_publicacao_iso } : {}),
     entidade: "NAO_INFORMADA",

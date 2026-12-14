@@ -174,8 +174,8 @@ export class JurisdictionProviderRegistry {
    * Detecta a corte a partir de qualquer identificador ou URL de acórdão,
    * consultando primeiramente os idPatterns de cada provider registrado.
    */
-  public detectCourtFromRef(ref: string): string {
-    if (!ref) return "TCU";
+  public detectCourtFromRef(ref: string): string | null {
+    if (!ref || !ref.trim()) return null;
     const cleanRef = ref.trim();
     const upper = cleanRef.toUpperCase();
 
@@ -223,7 +223,7 @@ export class JurisdictionProviderRegistry {
     if (/\bTST\b/.test(upper)) return "TST";
     if (/\b(AGU|CGU)\b/.test(upper)) return "AGU";
 
-    return "TCU";
+    return null;
   }
 
   /**
