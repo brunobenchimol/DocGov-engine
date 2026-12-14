@@ -4,9 +4,10 @@
 // ============================================================================
 
 import {
-  SEARCH_JURIS_POINTER_HINT, compactBridgeLabel, compactPayloadOverheadStage,
-  isStjCorpusDegradedEntry, jsonUtf8Bytes, limitBucketsByPriorityGeneric,
-  pushUniqueIds, trimOptionalFieldsBeforeDrop, type TriageBucketItem,
+  SEARCH_JURIS_POINTER_HINT, compactBridgeLabel, compactLiveDegradedEntries,
+  compactPayloadOverheadStage, isRealFailureDegradedEntry, isStjCorpusDegradedEntry,
+  jsonUtf8Bytes, limitBucketsByPriorityGeneric, pushUniqueIds, trimOptionalFieldsBeforeDrop,
+  type TriageBucketItem,
 } from "./precedent_triage_core.ts";
 import { compactTstTriageToBudget, mergeTstTriageResults } from "./tst_precedent_triage.ts";
 import { compactAguTriageToBudget, mergeAguTriageResults } from "./agu_precedent_triage.ts";
@@ -339,6 +340,7 @@ export function compactSearchJurisSyntheticPayload(
   relMd: string,
   maxBytes: number = 880
 ): void {
+  preservePointerInvariants(payload);
   const fits = () => jsonUtf8Bytes(payload) <= maxBytes;
   if (fits()) return;
 
@@ -358,14 +360,14 @@ export function compactSearchJurisSyntheticPayload(
   if (presentKeys.length > 1) {
     for (const key of presentKeys) slimTriageBlock(payload[key], BUCKET_ORDERS_BY_KEY[key], 2, 22, true);
     compactPayloadOverheadStage(payload, relMd, courtTag, 1);
-    if (fits()) return;
+    if (fits()) { preservePointerInvariants(payload); return; }
 
     compactPayloadOverheadStage(payload, relMd, courtTag, 2);
     for (const key of presentKeys) slimTriageBlock(payload[key], BUCKET_ORDERS_BY_KEY[key], 1, 14, true);
     if (payload.agu_triage?.relational_summary) {
       payload.agu_triage.relational_summary = payload.agu_triage.relational_summary.slice(0, 32);
     }
-    if (fits()) return;
+    if (fits()) { preservePointerInvariants(payload); return; }
 
     compactPayloadOverheadStage(payload, relMd, courtTag, 3);
     for (const key of presentKeys) {
@@ -375,7 +377,7 @@ export function compactSearchJurisSyntheticPayload(
       delete b.scope_note;
       delete b.coverage_summary;
     }
-    if (fits()) return;
+    if (fits()) { preservePointerInvariants(payload); return; }
 
     // Ordem determinística: tc_triage -> tcu_triage -> stj_triage -> stf_triage -> tst_triage -> agu_triage
     for (const key of TRIAGE_DROP_ORDER) {
@@ -397,11 +399,11 @@ export function compactSearchJurisSyntheticPayload(
     }
   } else {
     compactPayloadOverheadStage(payload, relMd, courtTag, 1);
-    if (fits()) return;
+    if (fits()) { preservePointerInvariants(payload); return; }
     compactPayloadOverheadStage(payload, relMd, courtTag, 2);
-    if (fits()) return;
+    if (fits()) { preservePointerInvariants(payload); return; }
     compactPayloadOverheadStage(payload, relMd, courtTag, 3);
-    if (fits()) return;
+    if (fits()) { preservePointerInvariants(payload); return; }
   }
 
   if (payload.statutory_bridge_applied.length > 0) {
@@ -410,9 +412,9 @@ export function compactSearchJurisSyntheticPayload(
   preservePointerInvariants(payload);
   if (fits()) return;
 
-  payload.top_hits = [];
-  if (fits()) return;
   payload.statutory_bridge_applied = [];
+  if (fits()) return;
+  payload.top_hits = [];
   if (fits()) return;
 
   trimOptionalFieldsBeforeDrop(payload);
@@ -420,8 +422,17 @@ export function compactSearchJurisSyntheticPayload(
   if (fits()) return;
 
   if (payload.live_degraded?.length) {
-    const preserved = payload.live_degraded.filter(isStjCorpusDegradedEntry);
-    if (preserved.length > 0) payload.live_degraded = preserved;
-    else delete payload.live_degraded;
+    const compacted = compactLiveDegradedEntries(payload.live_degraded);
+    const highPriority = compacted.filter(
+      (e) => isStjCorpusDegradedEntry(e) || isRealFailureDegradedEntry(e)
+    );
+    if (highPriority.length > 0) {
+      payload.live_degraded = highPriority;
+      if (fits()) return;
+      const stjOnly = highPriority.filter(isStjCorpusDegradedEntry);
+      payload.live_degraded = stjOnly.length > 0 ? stjOnly : [highPriority[0]];
+    } else {
+      delete payload.live_degraded;
+    }
   }
 }

@@ -3,12 +3,13 @@
 // Cobertura: REG-01..REG-05 (FIX-01..FIX-05)
 // ============================================================================
 
-import { afterAll, afterEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getMcpToolsDefinition } from "../../src/mcp/tools_definition.ts";
 import { detectCourtFromRef, fetchJuris } from "../../src/tools/juris/fetch_juris.ts";
+import { defaultJurisdictionRegistry } from "../../src/tools/juris/provider_registry.ts";
 import { searchJuris } from "../../src/tools/juris/search_juris.ts";
 import {
   DEFAULT_STJ_PUBLIC_ORGANS,
@@ -28,6 +29,9 @@ const savedEnv = {
   TCU: process.env.DOCGOV_TCU_BASE_URL,
   STJ: process.env.DOCGOV_STJ_BASE_URL,
   CACHE: process.env.DOCGOV_JURIS_CACHE_DIR,
+  DISABLE_BG: process.env.DOCGOV_DISABLE_BG_SYNC,
+  JURIS_STJ: process.env.DOCGOV_JURIS_STJ_URL,
+  JURIS_BASE: process.env.DOCGOV_JURIS_BASE_URL,
 };
 
 function makeTempDir(prefix: string): string {
@@ -36,16 +40,28 @@ function makeTempDir(prefix: string): string {
   return dir;
 }
 
+beforeEach(() => {
+  closeAllStjStores();
+  defaultJurisdictionRegistry.resetAllCircuits();
+  process.env.DOCGOV_DISABLE_BG_SYNC = "1";
+  delete process.env.DOCGOV_JURIS_STJ_URL;
+  delete process.env.DOCGOV_JURIS_BASE_URL;
+});
+
 afterEach(() => {
   while (servers.length > 0) {
     servers.pop()!.stop(true);
   }
   closeAllStjStores();
+  defaultJurisdictionRegistry.resetAllCircuits();
   for (const [k, v] of [
     ["DOCGOV_STF_BASE_URL", savedEnv.STF],
     ["DOCGOV_TCU_BASE_URL", savedEnv.TCU],
     ["DOCGOV_STJ_BASE_URL", savedEnv.STJ],
     ["DOCGOV_JURIS_CACHE_DIR", savedEnv.CACHE],
+    ["DOCGOV_DISABLE_BG_SYNC", savedEnv.DISABLE_BG],
+    ["DOCGOV_JURIS_STJ_URL", savedEnv.JURIS_STJ],
+    ["DOCGOV_JURIS_BASE_URL", savedEnv.JURIS_BASE],
   ] as const) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
@@ -124,6 +140,7 @@ describe("Spoke E1 — FIX-01: Roteador estrito, court param, STJ-<id> e zero fa
     process.env.DOCGOV_JURIS_CACHE_DIR = cacheDir;
 
     let tcuHits = 0;
+    let stjCkanHits = 0;
     const tcuMock = Bun.serve({
       port: 0,
       fetch() {
@@ -131,69 +148,84 @@ describe("Spoke E1 — FIX-01: Roteador estrito, court param, STJ-<id> e zero fa
         return Response.json({ documentos: [] });
       },
     });
+    const stjMock = Bun.serve({
+      port: 0,
+      fetch() {
+        stjCkanHits++;
+        return Response.json({ success: false, result: { resources: [] } }, { status: 404 });
+      },
+    });
     servers.push(tcuMock);
     process.env.DOCGOV_TCU_BASE_URL = `http://127.0.0.1:${tcuMock.port}`;
+    process.env.DOCGOV_STJ_BASE_URL = `http://127.0.0.1:${stjMock.port}`;
+    process.env.DOCGOV_DISABLE_BG_SYNC = "1";
 
-    const caseDir = join(makeTempDir("docgov_e1_stj_case_"), "cases", "reg01");
-    await expect(fetchJuris({ acordaoIdOrUrl: "000584364", caseDir })).rejects.toThrow(
-      /\[JURIS_ID_COURT_UNRESOLVED\]/
-    );
-    expect(tcuHits).toBe(0);
+    try {
+      const caseDir = join(makeTempDir("docgov_e1_stj_case_"), "cases", "reg01");
+      await expect(fetchJuris({ acordaoIdOrUrl: "000584364", caseDir })).rejects.toThrow(
+        /\[JURIS_ID_COURT_UNRESOLVED\]/
+      );
+      expect(tcuHits).toBe(0);
 
-    // Popular SQLite STJ com espelho numérico puro "000584364"
-    const store = openStjStore();
-    store.upsertAcordaosBatch([
-      {
-        id: "000584364",
-        dataset: "primeira-turma",
-        numero_registro: "2024/0058436-4",
-        numero_processo: "1999123",
-        sigla_classe: "REsp",
-        orgao_julgador: "Primeira Turma",
-        relator: "Ministro Relator Alpha",
-        data_publicacao_iso: "2025-04-10",
-        data_publicacao_raw: "10/04/2025",
-        tipo_decisao: "ACÓRDÃO",
-        ementa: "ADMINISTRATIVO. LICITAÇÃO. ESPELHO NUMERICO STJ 000584364.",
-        decisao: "Vistos, relatados e discutidos, negou-se provimento.",
-        tese_juridica: "",
-        tema: "",
-        referencias_legislativas: "",
-        notas: "",
-        informacoes_complementares: "",
-      },
-    ]);
-    store.upsertCheckpoint({
-      resource_key: "phase:p1:precedentes-qualificados",
-      dataset: "precedentes-qualificados",
-      resource_id: "p1",
-      status: "DONE",
-      row_count: 1,
-    });
-    for (const slug of DEFAULT_STJ_PUBLIC_ORGANS) {
-      store.upsertCheckpoint({ resource_key: `phase:p2:${slug}`, dataset: slug, resource_id: slug, status: "DONE", row_count: 1 });
-      store.upsertCheckpoint({ resource_key: `phase:p3:${slug}`, dataset: slug, resource_id: slug, status: "DONE", row_count: 1 });
+      // Popular SQLite STJ com espelho numérico puro "000584364"
+      const store = openStjStore();
+      store.upsertAcordaosBatch([
+        {
+          id: "000584364",
+          dataset: "primeira-turma",
+          numero_registro: "2024/0058436-4",
+          numero_processo: "1999123",
+          sigla_classe: "REsp",
+          orgao_julgador: "Primeira Turma",
+          relator: "Ministro Relator Alpha",
+          data_publicacao_iso: "2025-04-10",
+          data_publicacao_raw: "10/04/2025",
+          tipo_decisao: "ACÓRDÃO",
+          ementa: "ADMINISTRATIVO. LICITAÇÃO. ESPELHO NUMERICO STJ 000584364.",
+          decisao: "Vistos, relatados e discutidos, negou-se provimento.",
+          tese_juridica: "",
+          tema: "",
+          referencias_legislativas: "",
+          notas: "",
+          informacoes_complementares: "",
+        },
+      ]);
+      store.upsertCheckpoint({
+        resource_key: "phase:p1:precedentes-qualificados",
+        dataset: "precedentes-qualificados",
+        resource_id: "p1",
+        status: "DONE",
+        row_count: 1,
+      });
+      for (const slug of DEFAULT_STJ_PUBLIC_ORGANS) {
+        store.upsertCheckpoint({ resource_key: `phase:p2:${slug}`, dataset: slug, resource_id: slug, status: "DONE", row_count: 1 });
+        store.upsertCheckpoint({ resource_key: `phase:p3:${slug}`, dataset: slug, resource_id: slug, status: "DONE", row_count: 1 });
+      }
+
+      // Emissão STJ-<id> idempotente no search_juris
+      expect(formatStjPublicId("000584364")).toBe("STJ-000584364");
+      expect(formatStjPublicId("STJ-000584364")).toBe("STJ-000584364");
+      const stjSearch = await searchJuris({
+        query: "ESPELHO NUMERICO STJ 000584364",
+        courts: ["STJ"],
+        caseDir,
+      });
+      expect(stjSearch.currentHits.some((h) => h.id === "STJ-000584364")).toBe(true);
+
+      // Fetch com court explícito resolve número puro no STJ
+      const fetched = await fetchJuris({
+        acordaoIdOrUrl: "000584364",
+        court: "stj",
+        caseDir,
+      });
+      expect(fetched.court).toBe("STJ");
+      expect(fetched.slicedResult.dossieMarkdown).toContain("ESPELHO NUMERICO STJ 000584364");
+      expect(tcuHits).toBe(0);
+      expect(stjCkanHits).toBe(0);
+    } finally {
+      stjMock.stop(true);
+      closeAllStjStores();
     }
-
-    // Emissão STJ-<id> idempotente no search_juris
-    expect(formatStjPublicId("000584364")).toBe("STJ-000584364");
-    expect(formatStjPublicId("STJ-000584364")).toBe("STJ-000584364");
-    const stjSearch = await searchJuris({
-      query: "ESPELHO NUMERICO STJ 000584364",
-      courts: ["STJ"],
-      caseDir,
-    });
-    expect(stjSearch.currentHits.some((h) => h.id === "STJ-000584364")).toBe(true);
-
-    // Fetch com court explícito resolve número puro no STJ
-    const fetched = await fetchJuris({
-      acordaoIdOrUrl: "000584364",
-      court: "stj",
-      caseDir,
-    });
-    expect(fetched.court).toBe("STJ");
-    expect(fetched.slicedResult.dossieMarkdown).toContain("ESPELHO NUMERICO STJ 000584364");
-    expect(tcuHits).toBe(0);
   });
 });
 

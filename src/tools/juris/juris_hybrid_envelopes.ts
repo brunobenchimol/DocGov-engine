@@ -4,6 +4,11 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
+import {
+  DEFAULT_MCP_POINTER_MAX_BYTES,
+  DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
+  getMcpInlineMaxBytes,
+} from "../../config/mcp_limits.ts";
 import { formatCompactMcpPath } from "../../utils/json.ts";
 import {
   buildHybridMcpEnvelope,
@@ -41,16 +46,37 @@ export async function buildSearchJurisHybridEnvelope(args: {
     (existsSync(args.mdPath) ? readFileSync(args.mdPath, "utf8") : "");
   const relMd = synthetic.results_md || formatCompactMcpPath(args.mdPath, baseDir);
 
-  return await buildHybridMcpEnvelope({
+  const envelope = await buildHybridMcpEnvelope({
     basePayload: synthetic,
     artifactPath: args.mdPath,
     displayArtifactPath: relMd,
     markdownContent: mdContent,
     writeMode: "sync",
+    pointerSafeMarginBytes: DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
     compactForPointer: (payload, targetBytes) => {
       compactSearchJurisSyntheticPayload(payload, relMd, targetBytes);
     },
   });
+
+  // Gate defensivo P1.7: JSON final INLINE nunca pode exceder MCP_INLINE_MAX_BYTES (8192 B)
+  if (
+    envelope.delivery_mode === "INLINE" &&
+    Buffer.byteLength(envelope.json, "utf8") > getMcpInlineMaxBytes()
+  ) {
+    return await buildHybridMcpEnvelope({
+      basePayload: synthetic,
+      artifactPath: args.mdPath,
+      displayArtifactPath: relMd,
+      markdownContent: mdContent,
+      writeMode: "sync",
+      forcePointer: true,
+      pointerSafeMarginBytes: DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
+      compactForPointer: (payload, targetBytes) => {
+        compactSearchJurisSyntheticPayload(payload, relMd, targetBytes);
+      },
+    });
+  }
+  return envelope;
 }
 
 export async function buildFetchJurisHybridEnvelope(args: {
@@ -68,7 +94,9 @@ export async function buildFetchJurisHybridEnvelope(args: {
   deferWrite?: boolean;
 }): Promise<BuiltMcpEnvelope<FetchJurisSyntheticResult>> {
   const baseDir = args.baseDir ?? process.cwd();
-  const synthetic = formatFetchJurisSyntheticResult(args.result, baseDir);
+  const synthetic = formatFetchJurisSyntheticResult(args.result, baseDir, {
+    compact: false,
+  });
   const dossieMd =
     args.result.dossieMarkdown ??
     (existsSync(args.result.dossiePath)
@@ -80,28 +108,59 @@ export async function buildFetchJurisHybridEnvelope(args: {
       ? readFileSync(args.result.fullPath, "utf8")
       : args.result.slicedResult.fullMarkdown);
 
-  return await buildHybridMcpEnvelope({
+  const compactFetchForPointer = (
+    payload: FetchJurisSyntheticResult,
+    targetBytes: number
+  ) => {
+    const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
+    if (byteSize() > targetBytes) {
+      payload.relator = payload.relator.slice(0, 24);
+      payload.colegiado = payload.colegiado.slice(0, 24);
+    }
+    if (byteSize() > targetBytes) {
+      payload.layers_extracted = ["1A-6A"];
+    }
+    if (byteSize() > targetBytes) {
+      payload.dossie_sliced_md = basename(args.result.dossiePath);
+      payload.inteiro_teor_full_md = basename(args.result.fullPath);
+    }
+    if (byteSize() > targetBytes) {
+      delete (payload as any).dossie_sliced_md;
+    }
+    if (byteSize() > targetBytes && typeof payload.outcome === "string" && payload.outcome.includes("/")) {
+      // Nunca truncar palavra no meio: se composto ("A / B"), preservar o 1º enum completo
+      payload.outcome = payload.outcome.split("/")[0].trim();
+    }
+  };
+
+  const envelope = await buildHybridMcpEnvelope({
     basePayload: synthetic,
     artifactPath: args.result.dossiePath,
     displayArtifactPath: synthetic.dossie_sliced_md,
     markdownContent: dossieMd,
     writeMode: "write_behind",
     deferWrite: args.deferWrite !== false,
+    pointerSafeMarginBytes: DEFAULT_MCP_POINTER_MAX_BYTES,
     companionWrites: [{ filePath: args.result.fullPath, content: fullMd }],
-    compactForPointer: (payload, targetBytes) => {
-      const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
-      if (byteSize() > targetBytes) {
-        payload.relator = payload.relator.slice(0, 24);
-        payload.colegiado = payload.colegiado.slice(0, 24);
-        payload.outcome = payload.outcome.slice(0, 24);
-      }
-      if (byteSize() > targetBytes) {
-        payload.layers_extracted = ["1A-6A"];
-      }
-      if (byteSize() > targetBytes) {
-        payload.dossie_sliced_md = basename(args.result.dossiePath);
-        payload.inteiro_teor_full_md = basename(args.result.fullPath);
-      }
-    },
+    compactForPointer: compactFetchForPointer,
   });
+
+  if (
+    envelope.delivery_mode === "INLINE" &&
+    Buffer.byteLength(envelope.json, "utf8") > getMcpInlineMaxBytes()
+  ) {
+    return await buildHybridMcpEnvelope({
+      basePayload: synthetic,
+      artifactPath: args.result.dossiePath,
+      displayArtifactPath: synthetic.dossie_sliced_md,
+      markdownContent: dossieMd,
+      writeMode: "write_behind",
+      deferWrite: false,
+      forcePointer: true,
+      pointerSafeMarginBytes: DEFAULT_MCP_POINTER_MAX_BYTES,
+      companionWrites: [{ filePath: args.result.fullPath, content: fullMd }],
+      compactForPointer: compactFetchForPointer,
+    });
+  }
+  return envelope;
 }

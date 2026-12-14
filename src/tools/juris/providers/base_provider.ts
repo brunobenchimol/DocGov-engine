@@ -52,6 +52,7 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
   protected readonly circuitTtlMs: number = 30_000;
 
   private circuitOpenedUntil = 0;
+  private consecutiveRoundFailures = 0;
 
   protected abstract getDefaultBaseUrl(): string;
   protected abstract executeLiveSearch(
@@ -67,6 +68,30 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
 
   public resetCircuit(): void {
     this.circuitOpenedUntil = 0;
+    this.consecutiveRoundFailures = 0;
+  }
+
+  public recordRoundSuccess(): void {
+    this.consecutiveRoundFailures = 0;
+    this.circuitOpenedUntil = 0;
+  }
+
+  public recordRoundFailure(subQueryCount: number = 1): void {
+    if (this.isMockMode()) return;
+    this.consecutiveRoundFailures += 1;
+    if (subQueryCount >= 2 || this.consecutiveRoundFailures >= 2) {
+      this.openCircuit();
+    }
+  }
+
+  protected readSearchTtlCacheWithFallback(query: string, limit: number) {
+    const exact = readJurisTtlCache<RawJurisSearchResult[]>(this.courtId, "search", `${query}|${limit}`);
+    if (exact) return exact;
+    const normalized = query.trim().replace(/\s+/g, " ");
+    if (normalized !== query) {
+      return readJurisTtlCache<RawJurisSearchResult[]>(this.courtId, "search", `${normalized}|${limit}`);
+    }
+    return null;
   }
 
   protected isCircuitOpen(): boolean {
@@ -150,7 +175,7 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
     }
 
     if (!forceLive && this.isCircuitOpen()) {
-      const cached = readJurisTtlCache<RawJurisSearchResult[]>(this.courtId, "search", cacheKey);
+      const cached = this.readSearchTtlCacheWithFallback(query, limit);
       if (cached) {
         const hits = cached.payload.slice(0, limit).map((h) => ({ ...h, origin: "LIVE" as const }));
         return {
@@ -177,7 +202,7 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
     try {
       const rawLive = await this.executeLiveSearch(query, limit, { timeoutMs, options });
       const liveHits = rawLive.slice(0, limit).map((item) => ({ ...item, origin: "LIVE" as const }));
-      if (forceLive) this.resetCircuit();
+      this.resetCircuit();
 
       await writeJurisTtlCache(this.courtId, "search", cacheKey, liveHits);
 
@@ -187,10 +212,12 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
       };
     } catch (err: any) {
       const liveError = err?.message || String(err);
-      this.openCircuit();
+      if (!options?.deferCircuitBreaker) {
+        this.openCircuit();
+      }
 
       if (!forceLive) {
-        const cached = readJurisTtlCache<RawJurisSearchResult[]>(this.courtId, "search", cacheKey);
+        const cached = this.readSearchTtlCacheWithFallback(query, limit);
         if (cached) {
           const hits = cached.payload.slice(0, limit).map((h) => ({ ...h, origin: "LIVE" as const }));
           return {

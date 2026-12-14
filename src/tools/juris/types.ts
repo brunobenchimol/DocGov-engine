@@ -84,6 +84,7 @@ export interface CourtDiagnostic {
   error: string | null;
   source_mode?: JurisSourceMode;
   live_error?: string | null;
+  coverage_warning?: string | null;
   cache_hit?: boolean;
   fetched_at?: string;
 }
@@ -138,6 +139,8 @@ export interface SearchJurisOptions {
   triage_mode?: TstTriageMode;
   client_sphere?: ClientSphere;
   client_regime?: ClientRegime;
+  /** Flag interna usada por searchJuris para consolidar circuit breaker por rodada. */
+  deferCircuitBreaker?: boolean;
 }
 
 export interface JurisQueryHistoryEntry {
@@ -370,4 +373,6 @@ export interface JurisdictionProvider {
   }>;
   fetch(idOrRef: string, options?: FetchProviderOptions): Promise<RawJurisFetchResult | null>;
   resetCircuit?(): void;
+  recordRoundSuccess?(): void;
+  recordRoundFailure?(subQueryCount?: number): void;
 }

@@ -10,7 +10,42 @@ import type { TriageBucketItem } from "./triage_types.ts";
 export type { TriageBucketItem };
 
 export function isStjCorpusDegradedEntry(entry: string): boolean {
-  return /^STJ\((?:backfilling|uninitialized):/i.test(String(entry || "").trim());
+  return /^STJ\((?:backfilling|uninitialized|colegiado_nao_sincronizado):/i.test(
+    String(entry || "").trim()
+  );
+}
+
+export function isRealFailureDegradedEntry(entry: string): boolean {
+  const s = String(entry || "").trim();
+  if (/ttl_cache/i.test(s)) return false;
+  return /\((?:live_failed|circuit_open)(?:[:)]|$)/i.test(s);
+}
+
+export function compactLiveDegradedEntries(entries: string[]): string[] {
+  const realFailures: string[] = [];
+  const stjNotices: string[] = [];
+  const cacheFallbacks: string[] = [];
+
+  for (const raw of entries) {
+    const s = String(raw || "").trim();
+    if (!s) continue;
+    if (isStjCorpusDegradedEntry(s)) {
+      stjNotices.push(s);
+      continue;
+    }
+    const courtMatch = s.match(/^([A-Z0-9_-]+)\(/i);
+    const c = courtMatch ? courtMatch[1].toUpperCase() : "JURIS";
+    if (isRealFailureDegradedEntry(s)) {
+      const kind = /circuit_open/i.test(s) ? "circuit_open" : "live_failed";
+      realFailures.push(`${c}(${kind})`);
+    } else if (/ttl_cache/i.test(s)) {
+      cacheFallbacks.push(`${c}(ttl_cache)`);
+    } else {
+      realFailures.push(s.length > 32 ? `${s.slice(0, 29)}...` : s);
+    }
+  }
+
+  return Array.from(new Set([...realFailures, ...stjNotices, ...cacheFallbacks]));
 }
 
 export const DEFAULT_STOPWORDS_PT_LEGAL = new Set([
@@ -312,9 +347,7 @@ export function compactPayloadOverheadStage(
       payload.statutory_bridge_applied = payload.statutory_bridge_applied.slice(0, 1);
     }
     if (payload.live_degraded?.length) {
-      const preserved = payload.live_degraded.filter(isStjCorpusDegradedEntry);
-      const hasOther = payload.live_degraded.some((e) => !isStjCorpusDegradedEntry(e));
-      payload.live_degraded = hasOther ? [...preserved, `${courtTag}(ttl_cache)`] : preserved;
+      payload.live_degraded = compactLiveDegradedEntries(payload.live_degraded);
     }
     if (payload.jurisdiction_routing.fallback_notice) {
       payload.jurisdiction_routing.fallback_notice = payload.jurisdiction_routing.unimplemented_uf_requested
@@ -356,11 +389,14 @@ export function trimOptionalFieldsBeforeDrop(payload: SearchJurisSyntheticResult
     payload.results_md = "md";
   }
   delete (payload as any).total_accumulated;
+  if (payload.statutory_bridge_applied.length > 0) {
+    payload.statutory_bridge_applied = [
+      compactBridgeLabel(payload.statutory_bridge_applied[0], 12),
+    ];
+  }
   if (payload.top_hits[0]) {
     const h = payload.top_hits[0] as any;
-    if (typeof h.outcome === "string" && h.outcome.length > 7) {
-      h.outcome = h.outcome.slice(0, 7);
-    }
+    delete h.tese_short;
     delete h.score;
   }
 }

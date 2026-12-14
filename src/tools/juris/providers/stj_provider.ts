@@ -161,7 +161,7 @@ export class StjProvider extends BaseJurisdictionProvider {
     try {
       const timeoutMs = forceLive ? this.forceLiveTimeoutMs : this.defaultLiveTimeoutMs;
       await this.ensureCorpusReady(store, { forceLive, timeoutMs });
-      if (forceLive) this.resetCircuit();
+      this.resetCircuit();
 
       const summary = store.getStatusSummary();
       const coverageSummary = buildStjCoverageSummary(summary);
@@ -207,7 +207,9 @@ export class StjProvider extends BaseJurisdictionProvider {
       };
     } catch (err: any) {
       const liveError = err?.message || String(err);
-      this.openCircuit();
+      if (!options?.deferCircuitBreaker) {
+        this.openCircuit();
+      }
       const summary = store.getStatusSummary();
       return {
         hits: [],

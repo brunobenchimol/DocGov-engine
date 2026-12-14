@@ -14,7 +14,6 @@ import type {
 } from "./types.ts";
 import {
   asCleanText,
-  buildShortTitle,
   extractReliableYear,
   filterHitsByPertinence,
   normalizeText,
@@ -318,7 +317,25 @@ function buildStjCounts(buckets: StjTriageBuckets, filteredOutCount: number): St
 
 function buildStjItemTitle(hit: RawJurisSearchResult, marker?: string): string {
   const maxLen = marker ? Math.max(24, 90 - marker.length - 1) : 90;
-  const short = buildShortTitle(hit, maxLen);
+  const processo = asCleanText(hit.processo);
+  const ementa = asCleanText(hit.tese);
+  const rawIndexacao = asCleanText(hit.indexacao);
+  const safeIndexacao = rawIndexacao && !/^LEG:FED\b/i.test(rawIndexacao) ? rawIndexacao : "";
+
+  let raw = "";
+  if (processo && ementa) {
+    raw = ementa.toLowerCase().startsWith(processo.toLowerCase())
+      ? ementa
+      : `${processo}: ${ementa}`;
+  } else if (ementa) {
+    raw = ementa;
+  } else if (processo && safeIndexacao) {
+    raw = `${processo}: ${safeIndexacao}`;
+  } else {
+    raw = safeIndexacao || processo || asCleanText(hit.id);
+  }
+
+  const short = raw.length > maxLen ? `${raw.slice(0, maxLen - 3)}...` : raw;
   return marker ? `${marker} ${short}` : short;
 }
 

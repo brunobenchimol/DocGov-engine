@@ -33,6 +33,7 @@ export interface BuildHybridMcpEnvelopeOptions<T extends Record<string, any>> {
   deferWrite?: boolean;
   companionWrites?: CompanionWriteItem[];
   pointerSafeMarginBytes?: number;
+  forcePointer?: boolean;
   compactForPointer?: (
     payload: T & McpDeliveryEnvelopeFields,
     targetBytes: number
@@ -122,7 +123,7 @@ export async function buildHybridMcpEnvelope<T extends Record<string, any>>(
   const inlineBytes = Buffer.byteLength(inlineJson, "utf8");
   const maxInlineBytes = getMcpInlineMaxBytes();
 
-  if (inlineBytes <= maxInlineBytes) {
+  if (!options.forcePointer && inlineBytes <= maxInlineBytes) {
     if (options.writeMode === "write_behind") {
       if (options.deferWrite !== false) {
         dispatchWriteBehind(options.artifactPath, normalized);

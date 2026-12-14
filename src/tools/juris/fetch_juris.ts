@@ -171,7 +171,8 @@ export function formatFetchJurisSyntheticResult(
     canonicalId: string;
     source?: JurisOrigin;
   },
-  baseDir: string = process.cwd()
+  baseDir: string = process.cwd(),
+  options?: { compact?: boolean }
 ): FetchJurisSyntheticResult {
   const relDossie = formatCompactMcpPath(result.dossiePath, baseDir);
   const relFull = formatCompactMcpPath(result.fullPath, baseDir);
@@ -196,7 +197,11 @@ export function formatFetchJurisSyntheticResult(
     next_step_hint: `Consulte ${relDossie} para citação e ${relFull} para leitura integral.`,
   };
 
-  // Garante teto de 900 bytes (Lei 2)
+  if (options?.compact === false) {
+    return payload;
+  }
+
+  // Garante teto de 900 bytes (Lei 2) sem truncar enums de outcome no meio da palavra
   if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
     payload.next_step_hint = `Consulte ${relDossie}`;
   }
@@ -204,7 +209,7 @@ export function formatFetchJurisSyntheticResult(
   if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
     payload.relator = payload.relator.slice(0, 28);
     payload.colegiado = payload.colegiado.slice(0, 28);
-    payload.outcome = payload.outcome.slice(0, 28);
+    payload.layers_extracted = ["1A-6A"];
   }
 
   return payload;

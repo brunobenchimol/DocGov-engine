@@ -29,7 +29,10 @@ import {
 } from "./juris_triage_dispatcher.ts";
 import {
   buildLiveDegradedNotices,
+  createProviderRoundAccumulator,
+  finalizeProviderRoundDiagnostic,
   persistAccumulatedJurisSearch,
+  recordSubQueryDiagnostic,
 } from "./juris_search_store.ts";
 import type {
   SearchJurisOptions,
@@ -98,92 +101,59 @@ export async function searchJuris(
 
   const providerTasks = selectedProviders.map(async (prov) => {
     const provStart = Date.now();
-    let provHitsCount = 0;
-    let provError: string | null = null;
-    let provLiveError: string | null = null;
-    let provSourceMode: JurisSourceMode | undefined;
-    let provCacheHit = false;
-    let provFetchedAt: string | undefined;
-    let provStatus: "ok" | "error" = "ok";
-    const providerSearchOpts = buildProviderSearchOptions(
-      prov.courtId,
-      {
-        limit,
-        colegiado: options.colegiado,
-        force_live: options.force_live,
-        triage_mode: options.triage_mode,
-      },
-      resolvedClientSphere,
-      resolvedClientRegime
-    );
+    const acc = createProviderRoundAccumulator();
+    const providerSearchOpts = {
+      ...buildProviderSearchOptions(
+        prov.courtId,
+        {
+          limit,
+          colegiado: options.colegiado,
+          force_live: options.force_live,
+          triage_mode: options.triage_mode,
+        },
+        resolvedClientSphere,
+        resolvedClientRegime
+      ),
+      deferCircuitBreaker: true,
+    };
 
     try {
       for (const q of rawQueries) {
         if (prov.searchWithDiagnostic) {
           const res = await prov.searchWithDiagnostic(q, providerSearchOpts);
-          for (const h of res.hits) {
-            rawHits.push({ raw: h, matchedQuery: q });
-          }
-          provHitsCount += res.hits.length;
+          for (const h of res.hits) rawHits.push({ raw: h, matchedQuery: q });
           collectProviderTriage(triageCollector, res);
-          if (res.diagnostic.status === "error") {
-            provStatus = "error";
-            if (!provError) provError = res.diagnostic.error;
-          }
-          if (res.diagnostic.live_error && !provLiveError) {
-            provLiveError = res.diagnostic.live_error;
-          }
-          if (res.diagnostic.cache_hit) {
-            provCacheHit = true;
-            if (!provFetchedAt && res.diagnostic.fetched_at) {
-              provFetchedAt = res.diagnostic.fetched_at;
-            }
-          }
-          if (res.diagnostic.source_mode) {
-            if (
-              !provSourceMode ||
-              res.diagnostic.source_mode === "CACHE_TTL_FALLBACK" ||
-              res.diagnostic.source_mode === "CIRCUIT_OPEN_FALLBACK" ||
-              res.diagnostic.source_mode === "LIVE_FAILED"
-            ) {
-              provSourceMode = res.diagnostic.source_mode;
-            }
-          }
+          recordSubQueryDiagnostic(acc, res.diagnostic, res.hits.length);
         } else {
           const hits = await prov.search(q, {
             limit,
             colegiado: options.colegiado,
             force_live: options.force_live,
           });
-          for (const h of hits) {
-            rawHits.push({ raw: h, matchedQuery: q });
-          }
-          provHitsCount += hits.length;
-          provSourceMode = provSourceMode || "LIVE";
+          for (const h of hits) rawHits.push({ raw: h, matchedQuery: q });
+          acc.hitsCount += hits.length;
+          acc.subLiveOk += 1;
         }
       }
     } catch (err: any) {
-      provStatus = "error";
-      provError = err?.message || String(err);
-      provLiveError = provError;
-      provSourceMode = "LIVE_FAILED";
+      const msg = err?.message || String(err);
+      acc.subFailed += 1;
+      if (!acc.firstError) acc.firstError = msg;
+      if (!acc.firstLiveError) acc.firstLiveError = msg;
     }
 
-    const latency = Date.now() - provStart;
-    if (provError && provHitsCount === 0) {
-      provStatus = "error";
+    const { diagnostic, roundOutcome } = finalizeProviderRoundDiagnostic(
+      prov.courtId,
+      acc,
+      Date.now() - provStart
+    );
+    if (roundOutcome === "success") {
+      prov.recordRoundSuccess?.();
+    } else if (roundOutcome === "live_failure") {
+      prov.recordRoundFailure?.(rawQueries.length);
     }
 
-    courtDiagnostics.push({
-      court: prov.courtId,
-      status: provStatus,
-      hits: provHitsCount,
-      latency_ms: latency,
-      error: provError,
-      source_mode: provSourceMode,
-      live_error: provLiveError,
-      ...(provCacheHit ? { cache_hit: true, ...(provFetchedAt ? { fetched_at: provFetchedAt } : {}) } : {}),
-    });
+    courtDiagnostics.push(diagnostic);
   });
 
   await Promise.all(providerTasks);
