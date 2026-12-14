@@ -246,7 +246,7 @@ export function resolveEphemeralTargetDir(params: {
 
   if (caseDir) {
     const resolved = resolveWorkspacePath(caseDir);
-    if (isValidDocGovCaseScope(resolved)) {
+    if (isValidDocGovCaseScope(caseDir) && isValidDocGovCaseScope(resolved)) {
       return {
         targetDir: appendStateIfCase ? join(resolved, "state") : resolved,
         isEphemeral: false,

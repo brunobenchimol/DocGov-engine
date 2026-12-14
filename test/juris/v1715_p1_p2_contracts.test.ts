@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { getEphemeralRootDir, resolveDeterministicEphemeralSlug } from "../../src/utils/ephemeral_scope.ts";
+import { getEphemeralRootDir, resolveDeterministicEphemeralSlug, resolveEphemeralTargetDir } from "../../src/utils/ephemeral_scope.ts";
 import { buildFetchJurisHybridEnvelope, buildSearchJurisHybridEnvelope } from "../../src/tools/juris/juris_hybrid_envelopes.ts";
 import { buildLiveDegradedNotices } from "../../src/tools/juris/juris_search_store.ts";
 import { SEARCH_JURIS_POINTER_HINT, compactLiveDegradedEntries } from "../../src/tools/juris/precedent_triage_core.ts";
@@ -305,6 +305,20 @@ describe("Spoke E2 — FIX-10: caseDir Efêmero Determinístico em Modo 0 Parale
     ephemeralCleanupDirs.push(dirname(anon.jsonPath));
     expect(dirname(anon.jsonPath)).not.toBe(expectedDir);
     expect(dirname(anon.jsonPath)).toMatch(/juris_search_\d+_[0-9a-f]{4}$/);
+
+    // Regressão CI (/work/): slug simples com cwd contendo /work/ deve ir para %TEMP%/docgov_ephemeral_inspect/<slug>
+    const workCwd = join(makeTempDir("docgov_e2_work_"), "work", "DocGov-engine");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(workCwd, { recursive: true });
+    const prevCwd = process.cwd();
+    try {
+      process.chdir(workCwd);
+      const fromWork = resolveEphemeralTargetDir({ caseDir: slug, prefix: "juris_search" });
+      expect(fromWork.isEphemeral).toBe(true);
+      expect(resolve(fromWork.targetDir)).toBe(expectedDir);
+    } finally {
+      process.chdir(prevCwd);
+    }
   });
 });
 
