@@ -14,6 +14,7 @@ import {
   type SelectedEspelhoResource,
   type StjAcordaoRecord,
 } from "./stj_ckan_parsers.ts";
+import { ALL_STJ_ORGAO_SLUGS } from "./stj_sqlite_schema.ts";
 import {
   DEFAULT_STJ_PUBLIC_ORGANS,
   openStjStore,
@@ -63,18 +64,7 @@ export interface StjSyncRunResult {
 
 const inFlightP1Promises = new Map<string, Promise<number>>();
 
-export const ALL_STJ_ORGAO_SLUGS = [
-  "espelhos-de-acordaos-corte-especial",
-  "espelhos-de-acordaos-primeira-secao",
-  "espelhos-de-acordaos-segunda-secao",
-  "espelhos-de-acordaos-terceira-secao",
-  "espelhos-de-acordaos-primeira-turma",
-  "espelhos-de-acordaos-segunda-turma",
-  "espelhos-de-acordaos-terceira-turma",
-  "espelhos-de-acordaos-quarta-turma",
-  "espelhos-de-acordaos-quinta-turma",
-  "espelhos-de-acordaos-sexta-turma",
-] as const;
+export { ALL_STJ_ORGAO_SLUGS };
 
 const ORGAO_ALIASES: Record<string, string> = {
   "1a-turma": "espelhos-de-acordaos-primeira-turma",

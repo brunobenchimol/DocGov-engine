@@ -49,6 +49,8 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
   protected readonly defaultFetchTimeoutMs: number = 6000;
   protected readonly forceLiveTimeoutMs: number = 9000;
   protected readonly maxAllowedTimeoutMs: number = 9500;
+  protected readonly searchTimeoutMs?: number;
+  protected readonly fetchTimeoutMs?: number;
   protected readonly circuitTtlMs: number = 30_000;
 
   private circuitOpenedUntil = 0;
@@ -122,12 +124,19 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
     return this.getDefaultBaseUrl().replace(/\/+$/, "");
   }
 
+  public getTimeoutConfig(): { searchTimeoutMs: number; fetchTimeoutMs: number; maxTimeoutMs: number } {
+    const searchTimeoutMs = this.searchTimeoutMs ?? this.defaultLiveTimeoutMs;
+    const fetchTimeoutMs = this.fetchTimeoutMs ?? this.defaultFetchTimeoutMs;
+    return { searchTimeoutMs, fetchTimeoutMs, maxTimeoutMs: Math.max(this.maxAllowedTimeoutMs, searchTimeoutMs, fetchTimeoutMs) };
+  }
+
   protected async executeHttp(
     url: string,
     options: JurisHttpOptions = {}
   ): Promise<JurisHttpResponse> {
-    const requestedTimeout = options.timeoutMs ?? this.defaultLiveTimeoutMs;
-    const boundedTimeout = Math.min(requestedTimeout, this.maxAllowedTimeoutMs);
+    const cfg = this.getTimeoutConfig();
+    const requestedTimeout = options.timeoutMs ?? cfg.searchTimeoutMs;
+    const boundedTimeout = Math.min(requestedTimeout, cfg.maxTimeoutMs);
     return executeJurisHttpRequest(url, {
       ...options,
       timeoutMs: boundedTimeout,
@@ -198,7 +207,8 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
       };
     }
 
-    const timeoutMs = forceLive ? this.forceLiveTimeoutMs : this.defaultLiveTimeoutMs;
+    const { searchTimeoutMs } = this.getTimeoutConfig();
+    const timeoutMs = forceLive ? Math.max(this.forceLiveTimeoutMs, searchTimeoutMs) : searchTimeoutMs;
     try {
       const rawLive = await this.executeLiveSearch(query, limit, { timeoutMs, options });
       const liveHits = rawLive.slice(0, limit).map((item) => ({ ...item, origin: "LIVE" as const }));
@@ -268,7 +278,8 @@ export abstract class BaseJurisdictionProvider implements JurisdictionProvider {
       );
     }
 
-    const timeoutMs = forceLive ? this.forceLiveTimeoutMs : this.defaultFetchTimeoutMs;
+    const { fetchTimeoutMs } = this.getTimeoutConfig();
+    const timeoutMs = forceLive ? Math.max(this.forceLiveTimeoutMs, fetchTimeoutMs) : fetchTimeoutMs;
     try {
       const liveRes = await this.executeLiveFetch(idOrRef, { timeoutMs, forceLive, options });
       if (forceLive) this.resetCircuit();

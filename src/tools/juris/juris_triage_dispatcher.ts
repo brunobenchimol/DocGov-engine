@@ -19,7 +19,10 @@ import type {
   TcTriageResult, TcuTriageResult, TriageRawDiff, TstTriageResult,
 } from "./types.ts";
 
-export const TRIAGE_ENABLED_COURTS = ["TST", "AGU", "TCU", "STF", "STJ", "TCE-CE", "TCDF"] as const;
+export const TRIAGE_ENABLED_COURTS = [
+  "TST", "AGU", "TCU", "STF", "STJ",
+  "TCE-CE", "TCDF", "TCE-PA", "TCM-PA", "TCE-SP", "TCE-MG", "TCE-PR",
+] as const;
 const TRIAGE_ENABLED_SET = new Set<string>(TRIAGE_ENABLED_COURTS);
 
 export const STF_BUCKET_ORDER: readonly StfPrecedentBucket[] = [

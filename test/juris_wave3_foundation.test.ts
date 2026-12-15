@@ -76,7 +76,7 @@ describe("Onda 3 Spoke A1 — Fundação JURIS, Split Dispatcher, DF Municipal &
     expect(rjMunicipal.routingInfo.fallback_notice).toContain("Graceful Fallback");
   });
 
-  it("2. Despacho triage_mode para as 7 cortes e merge multi-query de STF/STJ/TC com stj_corpus_status", async () => {
+  it("2. Despacho triage_mode para as 12 cortes e merge multi-query de STF/STJ/TC com stj_corpus_status", async () => {
     const root = makeTempDir("docgov-w3-dispatch-");
     const caseDir = join(root, "cases", "w3_dispatch");
     const reg = new JurisdictionProviderRegistry();
@@ -159,7 +159,7 @@ describe("Onda 3 Spoke A1 — Fundação JURIS, Split Dispatcher, DF Municipal &
                   },
                 }
               : {}),
-            ...(courtId === "TCE-CE" || courtId === "TCDF"
+            ...(["TCE-CE", "TCDF", "TCE-PA", "TCM-PA", "TCE-SP", "TCE-MG", "TCE-PR"].includes(courtId)
               ? {
                   tc_triage: {
                     mode: "compare" as const,
@@ -201,6 +201,11 @@ describe("Onda 3 Spoke A1 — Fundação JURIS, Split Dispatcher, DF Municipal &
       "STJ",
       "TCE-CE",
       "TCDF",
+      "TCE-PA",
+      "TCM-PA",
+      "TCE-SP",
+      "TCE-MG",
+      "TCE-PR",
     ]);
 
     const res = await searchJuris(
@@ -219,8 +224,16 @@ describe("Onda 3 Spoke A1 — Fundação JURIS, Split Dispatcher, DF Municipal &
     expect(res.fileResult.stf_triage?.counts.vinculante_erga_omnes).toBe(2);
     expect(res.fileResult.stj_triage?.counts.precedentes_qualificados).toBe(2);
     expect(res.fileResult.stj_corpus_status).toBe("BACKFILLING");
-    expect(res.fileResult.tc_triage?.counts.plenario).toBe(4);
-    expect(res.fileResult.tc_triage?.courts).toEqual(["TCE-CE", "TCDF"]);
+    expect(res.fileResult.tc_triage?.counts.plenario).toBe(14);
+    expect(res.fileResult.tc_triage?.courts).toEqual([
+      "TCE-CE",
+      "TCDF",
+      "TCE-PA",
+      "TCM-PA",
+      "TCE-SP",
+      "TCE-MG",
+      "TCE-PR",
+    ]);
     expect(res.mdContent).toContain("STJ(backfilling:2024-2026)");
   });
 

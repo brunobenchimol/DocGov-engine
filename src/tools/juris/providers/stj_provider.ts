@@ -24,6 +24,7 @@ import {
   mapStjCorpusHitToResult,
   mapStjMockHitToResult,
 } from "./stj_provider_mapper.ts";
+import { ALL_STJ_ORGAO_SLUGS } from "./stj_sqlite_schema.ts";
 import { openStjStore, type StjSqliteStore } from "./stj_sqlite_store.ts";
 import {
   DEFAULT_STJ_CKAN_BASE_URL,
@@ -38,6 +39,37 @@ export { buildStjCoverageSummary };
 
 const P1_CHECKPOINT_KEY = "phase:p1:precedentes-qualificados";
 const P1_REVALIDATION_TTL_MS = 86_400_000;
+const STJ_PRECEDENTE_REF_RE = /\b(?:Tema|IAC|PUIL)\s*[-:#]?\s*\d+/i;
+const STJ_PROCESS_CLASS_NUM_RE =
+  /\b(?:EREsp|AREsp|REsp|RMS|AgInt|AgRg|EDcl|RHC|HC|MS|CC)\b\s*[-_:\s#]*(?:n[oº°.]?\s*)?(\d{1,3}(?:\.\d{3})+|\d+)\b/gi;
+const STJ_NUMERIC_ID_RE = /^STJ[-_](\d+)$/i;
+const STJ_SENTINEL_DIGITS_RE = /^9{5,}$/;
+
+export function isEligibleForSecondaryPendingIncomplete(idOrRef: string): boolean {
+  const clean = String(idOrRef || "").trim();
+  if (!clean || STJ_PRECEDENTE_REF_RE.test(clean)) return false;
+
+  const classMatches = Array.from(clean.matchAll(STJ_PROCESS_CLASS_NUM_RE));
+  if (classMatches.length > 0) {
+    const digits = classMatches[classMatches.length - 1]![1]!.replace(/\./g, "");
+    return digits.length >= 1 && digits.length <= 8 && !STJ_SENTINEL_DIGITS_RE.test(digits);
+  }
+
+  const numMatch = clean.match(STJ_NUMERIC_ID_RE);
+  if (numMatch) {
+    const digits = numMatch[1]!;
+    return digits.length >= 5 && digits.length <= 8 && !STJ_SENTINEL_DIGITS_RE.test(digits);
+  }
+
+  return false;
+}
+
+function isStjOrgaoComplete(store: StjSqliteStore, slug: string): boolean {
+  return (
+    store.getCheckpoint(`phase:p2:${slug}`)?.status === "DONE" &&
+    store.getCheckpoint(`phase:p3:${slug}`)?.status === "DONE"
+  );
+}
 
 export class StjProvider extends BaseJurisdictionProvider {
   public readonly courtId = "STJ";
@@ -316,24 +348,33 @@ export class StjProvider extends BaseJurisdictionProvider {
     }
 
     const summary = store.getStatusSummary();
-    const isPrecedenteRef = /\b(?:Tema|IAC|PUIL)\s*[-:#]?\s*\d+/i.test(idOrRef);
+    const isPrecedenteRef = STJ_PRECEDENTE_REF_RE.test(idOrRef);
     const p1Done = store.getCheckpoint(P1_CHECKPOINT_KEY)?.status === "DONE";
 
     if (isPrecedenteRef && p1Done) return null;
 
     if (ctx.options?.colegiado) {
       const slug = resolveOrgaoPackageSlug(ctx.options.colegiado);
-      const orgaoComplete =
-        store.getCheckpoint(`phase:p2:${slug}`)?.status === "DONE" &&
-        store.getCheckpoint(`phase:p3:${slug}`)?.status === "DONE";
-      if (orgaoComplete || sniperVerified) return null;
+      if (isStjOrgaoComplete(store, slug) || sniperVerified) return null;
       throw new StjCorpusIncompleteError(
         `[STJ_CORPUS_INCOMPLETE] O colegiado '${ctx.options.colegiado}' (${slug}) não está integralmente sincronizado no corpus local (${summary.corpus_status}). Informe 'colegiado' e 'date_hint' (Modo Sniper) para consultar os espelhos mensais ou execute 'docgov-engine --sync-stj --orgao ${slug}'.`,
         { corpusStatus: summary.corpus_status }
       );
     }
 
-    if (summary.corpus_status === "COMPLETE") return null;
+    if (summary.corpus_status === "COMPLETE") {
+      const pendingOrgaos = ALL_STJ_ORGAO_SLUGS.filter((slug) => !isStjOrgaoComplete(store, slug));
+      if (pendingOrgaos.length > 0 && isEligibleForSecondaryPendingIncomplete(idOrRef)) {
+        const pendingLabels = pendingOrgaos
+          .map((s) => s.replace(/^espelhos-de-acordaos-/, ""))
+          .join(", ");
+        throw new StjCorpusIncompleteError(
+          `[STJ_CORPUS_INCOMPLETE] Julgado '${idOrRef}' não encontrado nos órgãos sincronizados do STJ; órgãos secundários pendentes (${pendingOrgaos.length}): ${pendingLabels}. Informe 'colegiado' e 'date_hint' (Modo Sniper) ou execute 'docgov-engine --sync-stj --orgao all'.`,
+          { corpusStatus: summary.corpus_status }
+        );
+      }
+      return null;
+    }
 
     const cov = buildStjCoverageSummary(summary);
     throw new StjCorpusIncompleteError(

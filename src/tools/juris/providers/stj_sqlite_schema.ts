@@ -14,6 +14,19 @@ export const DEFAULT_STJ_PUBLIC_ORGANS = [
   "espelhos-de-acordaos-corte-especial",
 ] as const;
 
+export const ALL_STJ_ORGAO_SLUGS = [
+  "espelhos-de-acordaos-corte-especial",
+  "espelhos-de-acordaos-primeira-secao",
+  "espelhos-de-acordaos-segunda-secao",
+  "espelhos-de-acordaos-terceira-secao",
+  "espelhos-de-acordaos-primeira-turma",
+  "espelhos-de-acordaos-segunda-turma",
+  "espelhos-de-acordaos-terceira-turma",
+  "espelhos-de-acordaos-quarta-turma",
+  "espelhos-de-acordaos-quinta-turma",
+  "espelhos-de-acordaos-sexta-turma",
+] as const;
+
 export interface StjStorePaths {
   rootDir: string;
   stjDir: string;
