@@ -49,6 +49,11 @@ export function normalizeTcmPaId(ref: string): string {
     return `TCM-PA-SUMULA-${String(Number(sumMatch[1]))}`;
   }
 
+  const atoMatch = clean.match(/^TCM[-_]?PA[-_]ATO[-_](\d+)(?:[-_](\d{4}))?$/i);
+  if (atoMatch) {
+    return `TCM-PA-ATO-${atoMatch[1]}`;
+  }
+
   const wpMatch = clean.match(/^TCM[-_]?PA[-_](?:WP|DECISAO)[-_](\d+)(?:[-_](\d{4}))?$/i);
   if (wpMatch) {
     return wpMatch[2] ? `TCM-PA-DECISAO-${wpMatch[1]}-${wpMatch[2]}` : `TCM-PA-WP-${wpMatch[1]}`;

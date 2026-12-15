@@ -236,4 +236,143 @@ describe("Spoke E1 — HTML Entities & TCE-PR Live-First (MC-2)", () => {
       fetchJuris({ caseDir, acordaoIdOrUrl: "TCE-PR-ACORDAO-999999-2025" })
     ).rejects.toThrow(/\[ANTI_HALLUCINATION_BLOCK\]/);
   });
+
+  it("3. TCM-PA Live-First (MC-3): legislacao-e-atos + posts, zero HTML escapado, anti-inflação, Câmara Municipal -> camaras=0 e fetch estrito", async () => {
+    const wpPaths: string[] = [];
+    const server = Bun.serve({
+      port: 0,
+      fetch(req) {
+        const url = new URL(req.url);
+        wpPaths.push(`${url.pathname}${url.search}`);
+        if (url.pathname === "/wp-json/wp/v2/legislacao-e-atos") {
+          const search = (url.searchParams.get("search") || "").toLowerCase();
+          if (search.includes("88888")) return Response.json([]);
+          return Response.json([
+            {
+              id: 7001,
+              date: "2023-11-20T14:15:00",
+              link: "https://www.tcmpa.tc.br/legislacao-e-atos/resolucao-16995-2023/",
+              title: { rendered: "Resolu&ccedil;&atilde;o n&#186; 16.995/2023 &#8211; Licita&ccedil;&atilde;o &amp; Preg&atilde;o" },
+              excerpt: { rendered: "<p>Disp&otilde;e sobre contrata&ccedil;&atilde;o e licita&ccedil;&atilde;o em MUNICIPIO_GENERICO &hellip;</p>" },
+              content: { rendered: "<p>Resolu&ccedil;&atilde;o normativa aprovada pelo Tribunal Pleno sobre licita&ccedil;&atilde;o.</p>" },
+            },
+            {
+              id: 7002,
+              date: "2025-02-10T09:00:00",
+              link: "https://www.tcmpa.tc.br/legislacao-e-atos/acordao-45821-2025/",
+              title: { rendered: "Ac&oacute;rd&atilde;o n&#186; 45.821/2025 &#8211; Contas de licita&ccedil;&atilde;o da C&acirc;mara Municipal de MUNICIPIO_GENERICO" },
+              excerpt: { rendered: "<p>Julgamento pelo Pleno acerca de licita&ccedil;&atilde;o da C&acirc;mara Municipal.</p>" },
+              content: { rendered: "<p>ACORDAM os Conselheiros do Tribunal Pleno em julgar regulares com ressalva as contas da C&acirc;mara Municipal.</p>" },
+            },
+          ]);
+        }
+        if (url.pathname === "/wp-json/wp/v2/posts") {
+          const search = (url.searchParams.get("search") || "").toLowerCase();
+          if (search.includes("88888")) {
+            return Response.json([
+              {
+                id: 9010,
+                date: "2024-06-01T10:00:00",
+                link: "https://www.tcmpa.tc.br/noticias/seminario-sobre-compras/",
+                title: { rendered: "Semin&aacute;rio institucional sobre compras p&uacute;blicas" },
+                excerpt: { rendered: "<p>Evento de capacita&ccedil;&atilde;o.</p>" },
+                content: { rendered: "<p>Durante a palestra foi mencionada a Resolu&ccedil;&atilde;o 88.888/2024 em debate.</p>" },
+              },
+            ]);
+          }
+          return Response.json([
+            {
+              // Mesmo id 7001 para validar deduplicação priorizando legislacao-e-atos
+              id: 7001,
+              date: "2023-11-20T14:15:00",
+              link: "https://www.tcmpa.tc.br/noticias/resolucao-16995/",
+              title: { rendered: "Not&iacute;cia sobre Resolu&ccedil;&atilde;o 16.995/2023" },
+              excerpt: { rendered: "<p>Cobertura jornal&iacute;stica de licita&ccedil;&atilde;o.</p>" },
+              content: { rendered: "<p>Texto de not&iacute;cia.</p>" },
+            },
+            {
+              id: 8002,
+              date: "2025-04-05T11:30:00",
+              link: "https://www.tcmpa.tc.br/noticias/oficina-licitacao/",
+              title: { rendered: "TCM-PA promove oficina sobre licita&ccedil;&atilde;o &#8217;25" },
+              excerpt: { rendered: "<p>Not&iacute;cia institucional sobre licita&ccedil;&atilde;o em ORGAO_A &hellip;</p>" },
+              content: { rendered: "<p>Pleno divulga agenda de capacita&ccedil;&atilde;o em licita&ccedil;&atilde;o.</p>" },
+            },
+          ]);
+        }
+        if (url.pathname === "/wp-json/wp/v2/legislacao-e-atos/7001") {
+          return Response.json({
+            id: 7001,
+            date: "2023-11-20T14:15:00",
+            link: "https://www.tcmpa.tc.br/legislacao-e-atos/resolucao-16995-2023/",
+            title: { rendered: "Resolu&ccedil;&atilde;o n&#186; 16.995/2023 &#8211; Licita&ccedil;&atilde;o" },
+            content: { rendered: "<p>Art. 1&#186; Disciplina procedimentos de licita&ccedil;&atilde;o municipal.</p>" },
+          });
+        }
+        if (url.pathname === "/wp-json/wp/v2/posts/8002") {
+          return Response.json({
+            id: 8002,
+            date: "2025-04-05T11:30:00",
+            link: "https://www.tcmpa.tc.br/noticias/oficina-licitacao/",
+            title: { rendered: "TCM-PA promove oficina sobre licita&ccedil;&atilde;o" },
+            content: { rendered: "<p>Conte&uacute;do completo da not&iacute;cia institucional.</p>" },
+          });
+        }
+        return new Response("Not Found", { status: 404 });
+      },
+    });
+    servers.push(server);
+    process.env.DOCGOV_TCM_PA_BASE_URL = `http://127.0.0.1:${server.port}`;
+
+    const caseDir = join(makeTempDir("docgov-e1-tcmpa-case-"), "cases", "tcmpa_live");
+    const sRes = await searchJuris({ caseDir, query: "licitação", courts: ["TCM-PA"], limit: 5 });
+
+    // Consulta paralela nos 2 endpoints WP e deduplicação por TCM-PA-7001 (priorizando ATO sobre WP)
+    expect(wpPaths.some((p) => p.startsWith("/wp-json/wp/v2/legislacao-e-atos?"))).toBe(true);
+    expect(wpPaths.some((p) => p.startsWith("/wp-json/wp/v2/posts?"))).toBe(true);
+    const ids = sRes.fileResult.results.map((h) => h.id);
+    expect(ids).toEqual(["TCM-PA-ATO-7001", "TCM-PA-ATO-7002", "TCM-PA-WP-8002"]);
+
+    // Zero HTML escapado e datas ISO YYYY-MM-DD
+    const ato1 = sRes.fileResult.results.find((h) => h.id === "TCM-PA-ATO-7001")!;
+    expect(ato1.dataSessao).toBe("2023-11-20");
+    expect(ato1.tese).toBe("Resolução nº 16.995/2023 – Licitação & Pregão");
+    expect(ato1.tese).not.toMatch(/&[a-z]+;|&#\d+;/i);
+
+    const wpNews = sRes.fileResult.results.find((h) => h.id === "TCM-PA-WP-8002")!;
+    expect(wpNews.dataSessao).toBe("2025-04-05");
+    expect(wpNews.tese).toContain("licitação ’25");
+    expect(wpNews.dispositivo).toContain("…");
+
+    // tc_triage: Resolução -> sumulas_prejulgados_consultas; Acórdão "Câmara Municipal" -> plenario; Notícia -> nao_classificado; camaras === 0
+    const tri = sRes.fileResult.tc_triage!;
+    expect(tri.counts.sumulas_prejulgados_consultas).toBe(1);
+    expect(tri.counts.plenario).toBe(1);
+    expect(tri.counts.camaras).toBe(0);
+    expect(tri.counts.nao_classificado).toBe(1);
+    expect(tri.buckets.plenario.map((b) => b.id)).toContain("TCM-PA-ATO-7002");
+    expect(tri.buckets.nao_classificado.map((b) => b.id)).toContain("TCM-PA-WP-8002");
+    expect(tri.scope_note).toContain("TCM-PA:");
+
+    // Fetch direto por TCM-PA-ATO-{id}, TCM-PA-WP-{id} e por ato nomeado TCM-PA-RESOLUCAO-16995-2023
+    expect(detectCourtFromRef("TCM-PA-ATO-7001")).toBe("TCM-PA");
+    const fAto = await fetchJuris({ caseDir, acordaoIdOrUrl: "TCM-PA-ATO-7001" });
+    expect(fAto.fullMarkdown).toContain("Art. 1º Disciplina procedimentos de licitação municipal.");
+
+    const fWp = await fetchJuris({ caseDir, acordaoIdOrUrl: "TCM-PA-WP-8002" });
+    expect(fWp.fullMarkdown).toContain("Conteúdo completo da notícia institucional.");
+
+    const fRes = await fetchJuris({ caseDir, acordaoIdOrUrl: "TCM-PA-RESOLUCAO-16995-2023" });
+    expect(fRes.fullMarkdown).toContain("Resolução normativa aprovada pelo Tribunal Pleno");
+
+    // Anti-falso-positivo: notícia que apenas cita Resolução 88.888/2024 no corpo (fora do title.rendered) -> [ANTI_HALLUCINATION_BLOCK]
+    await expect(
+      fetchJuris({ caseDir, acordaoIdOrUrl: "TCM-PA-RESOLUCAO-88888-2024" })
+    ).rejects.toThrow(/\[ANTI_HALLUCINATION_BLOCK\]/);
+
+    // 404 em ato inexistente -> [ANTI_HALLUCINATION_BLOCK]
+    await expect(
+      fetchJuris({ caseDir, acordaoIdOrUrl: "TCM-PA-ATO-999999" })
+    ).rejects.toThrow(/\[ANTI_HALLUCINATION_BLOCK\]/);
+  });
 });

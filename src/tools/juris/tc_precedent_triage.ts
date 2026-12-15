@@ -231,7 +231,7 @@ function classifyTcmPaHit(hit: RawJurisSearchResult): { bucket: TcPrecedentBucke
   const normScope = `${idText} ${idx} ${titleHead}`;
   const norm = classifyNormativeAct(normScope);
   if (norm) return norm;
-  if (wpType === "legislacao-e-atos" && /\bATO\b|\bPORTARIA\b|\bDECRETO\b/.test(normScope)) {
+  if (wpType === "legislacao-e-atos" && /ATO\s+NORMATIVO|\bPORTARIA\b|\bDECRETO\b/.test(titleHead)) {
     return { bucket: "sumulas_prejulgados_consultas", kind: "ATO_NORMATIVO" };
   }
   // TCM-PA atua em Tribunal Pleno (camaras = 0)
