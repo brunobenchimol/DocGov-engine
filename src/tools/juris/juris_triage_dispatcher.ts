@@ -5,7 +5,7 @@
 
 import {
   SEARCH_JURIS_POINTER_HINT, compactBridgeLabel, compactLiveDegradedEntries,
-  compactPayloadOverheadStage, isRealFailureDegradedEntry, isStjCorpusDegradedEntry,
+  compactPayloadOverheadStage, isRealFailureDegradedEntry, isSearchBlockedDegradedEntry, isStjCorpusDegradedEntry,
   jsonUtf8Bytes, limitBucketsByPriorityGeneric, pushUniqueIds, trimOptionalFieldsBeforeDrop,
   type TriageBucketItem,
 } from "./precedent_triage_core.ts";
@@ -427,13 +427,22 @@ export function compactSearchJurisSyntheticPayload(
   if (payload.live_degraded?.length) {
     const compacted = compactLiveDegradedEntries(payload.live_degraded);
     const highPriority = compacted.filter(
-      (e) => isStjCorpusDegradedEntry(e) || isRealFailureDegradedEntry(e)
+      (e) =>
+        isStjCorpusDegradedEntry(e) ||
+        isSearchBlockedDegradedEntry(e) ||
+        isRealFailureDegradedEntry(e)
     );
     if (highPriority.length > 0) {
       payload.live_degraded = highPriority;
       if (fits()) return;
-      const stjOnly = highPriority.filter(isStjCorpusDegradedEntry);
-      payload.live_degraded = stjOnly.length > 0 ? stjOnly : [highPriority[0]];
+      const nonFatalPreserved = highPriority.filter(
+        (e) => isStjCorpusDegradedEntry(e) || isSearchBlockedDegradedEntry(e)
+      );
+      payload.live_degraded = nonFatalPreserved.length > 0 ? nonFatalPreserved : [highPriority[0]];
+      if (fits()) return;
+      payload.live_degraded = payload.live_degraded.map((e) =>
+        isSearchBlockedDegradedEntry(e) ? `${e.split("(")[0]}(search_blocked_recaptcha)` : e
+      );
     } else {
       delete payload.live_degraded;
     }

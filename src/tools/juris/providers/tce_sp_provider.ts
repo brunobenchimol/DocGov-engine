@@ -273,6 +273,7 @@ export class TceSpProvider extends BaseJurisdictionProvider {
           indexacao: ["SÚMULA", "TCE-SP"],
           enunciado: outcome.text.slice(0, 800),
           tese: outcome.text.slice(0, 600),
+          voto: outcome.text,
           fonteOficialUrl: pdfUrl,
           pdfExtracted: true,
           inteiroTeorTexto: outcome.text,

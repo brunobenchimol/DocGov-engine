@@ -60,9 +60,9 @@ export function buildTceSpSumulaPdfUrl(baseUrl: string, num: string): string {
 
 export function normalizeBrDateToIso(raw?: string): string | undefined {
   if (!raw) return undefined;
-  const iso = raw.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+  const iso = raw.match(/(?:^|[^\d])(\d{4})-(\d{2})-(\d{2})(?=$|[^\d])/);
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const br = raw.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);
+  const br = raw.match(/(?:^|[^\d])(\d{2})\/(\d{2})\/(\d{4})(?=$|[^\d])/);
   if (br) return `${br[3]}-${br[2]}-${br[1]}`;
   return undefined;
 }

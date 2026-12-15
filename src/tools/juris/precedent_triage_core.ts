@@ -15,6 +15,10 @@ export function isStjCorpusDegradedEntry(entry: string): boolean {
   );
 }
 
+export function isSearchBlockedDegradedEntry(entry: string): boolean {
+  return /^[A-Z0-9_-]+\(search_blocked_recaptcha(?::|\))/i.test(String(entry || "").trim());
+}
+
 export function isRealFailureDegradedEntry(entry: string): boolean {
   const s = String(entry || "").trim();
   if (/ttl_cache/i.test(s)) return false;
@@ -29,7 +33,7 @@ export function compactLiveDegradedEntries(entries: string[]): string[] {
   for (const raw of entries) {
     const s = String(raw || "").trim();
     if (!s) continue;
-    if (isStjCorpusDegradedEntry(s)) {
+    if (isStjCorpusDegradedEntry(s) || isSearchBlockedDegradedEntry(s)) {
       stjNotices.push(s);
       continue;
     }

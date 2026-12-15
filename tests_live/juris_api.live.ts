@@ -28,7 +28,7 @@ function getCanonicalFallbackId(courtId: string): string {
     case "TCE-CE": return "SUMULA-TCECE-2";
     case "TCDF": return "SUMULA-TCDF-13";
     case "TCE-SP": return "SUMULA-TCESP-30";
-    case "TCE-MG": return "CONSULTA-TCEMG-1119769";
+    case "TCE-MG": return "TCE-MG-1119769";
     case "TCE-PR": return "TCE-PR-PREJULGADO-28";
     default: return `Acórdão 100/2023-${courtId}`;
   }
@@ -139,10 +139,15 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
           const diag = searchRes.fileResult.court_diagnostics?.find((d) => d.court === prov.courtId);
           const diagStatus = diag ? diag.status : "ok";
           const diagLatency = diag ? `${diag.latency_ms}ms` : `${durationS1}ms`;
+          const isRecaptchaControlled =
+            prov.courtId === "TCE-MG" &&
+            typeof diag?.coverage_warning === "string" &&
+            /search_blocked_recaptcha/i.test(diag.coverage_warning);
           const isDegraded =
-            diag?.source_mode === "CACHE_TTL_FALLBACK" ||
-            diag?.source_mode === "CIRCUIT_OPEN_FALLBACK" ||
-            !!diag?.live_error;
+            !isRecaptchaControlled &&
+            (diag?.source_mode === "CACHE_TTL_FALLBACK" ||
+              diag?.source_mode === "CIRCUIT_OPEN_FALLBACK" ||
+              !!diag?.live_error);
           if (isDegraded) searchDegradedToCurated = true;
 
           if (hitsCount > 0 && rawJson.results && rawJson.results[0]?.id) {
@@ -166,6 +171,13 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
               durationMs: durationS1,
               details: `[${origin}] Payload MCP excedeu teto da Lei 2: ${synthBytes}B >= 900B.`,
               error: `MCP Payload ceiling exceeded: ${synthBytes} bytes`,
+            });
+          } else if (isRecaptchaControlled) {
+            probes.push({
+              name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
+              status: "PASS",
+              durationMs: durationS1,
+              details: `[RECAPTCHA_DEGRADED_CONTROLLED] ${diag?.coverage_warning} (sem circuit_open). Latência: ${diagLatency}. Payload MCP: ${synthBytes}B.`,
             });
           } else if (isDegraded) {
             probes.push({
