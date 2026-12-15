@@ -126,7 +126,7 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
   protected override readonly defaultLiveTimeoutMs = 5500;
   protected override readonly defaultFetchTimeoutMs = 6500;
 
-  public readonly liveSmokeQuery = "lote unico software | licitacao";
+  public readonly liveSmokeQuery = "resolução | licitação";
 
   public readonly idPatterns = [
     /\b(?:TCM[-_]?PA|TCMPA)[-_](?:ACORDAO|AC|ATO|RESOLUCAO|IN|CONSULTA|SUMULA|DECISAO|PROC|WP)[-_][\w/.-]+\b/i,

@@ -1,4 +1,4 @@
-# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v1.7.15)
+# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v1.7.16)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -87,7 +87,7 @@ Depois de baixado pela primeira vez, o próprio binário consegue verificar nova
 
 ---
 
-## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.15` (Buffer de Estabilização & Hardening JURIS (Pós-HITL Onda 3))
+## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.16` (Trilha B · Onda 4 JURIS (TCE-PA, TCM-PA, TCE-SP, TCE-MG, TCE-PR))
 
 A série **`v1.7.0`–`v1.7.15`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS, a **Higienização Estrutural do domínio JURIS (`v1.7.3`)**, a **Blindagem `ENG-10` + Camada Universal de I/O (`v1.7.4`)**, a **Otimização MCP Híbrido `8 KB` + Lei 2 Bimodal (`v1.7.5`)**, o **Corte Limpo Global JURIS (`v1.7.6`)**, o **Hotfix OpenXML + Poda Calibrada MCP (`v1.7.7`)**, a **AGU Relacional Completa + TCU Padrão-Ouro (`v1.7.8`)**, o **Guard de Contexto + Raio-X Pareto (`v1.7.9`)**, o **Fatiamento Modular de Código (`v1.7.10`)**, a **Exportação Modular `--dump-spec-dir` (`v1.7.11`)**, o **Fix `next_step_hint` `POINTER` em `search_juris` (`v1.7.12`)**, a **Higiene de Handshake MCP + Guard Duplo + Saneamento Pré-Onda 3 (`v1.7.13`)**, a **Trilha B — Onda 3 (`v1.7.14`)** e o **Buffer de Estabilização & Hardening JURIS Pós-HITL Onda 3 (`v1.7.15`)**, mantendo exatamente as **16 ferramentas MCP** sob o orçamento de tokens do Eixo 5 (`<= 600` caracteres por `description`) com contrato bimodal único em CLI e MCP (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY <= 1024 B`):
 - **Buffer de Estabilização & Hardening JURIS Pós-HITL Onda 3 (`v1.7.15` — `Spokes E1 + E2`):** Roteamento estrito `court?` (`--court`) com falha rápida `[JURIS_ID_COURT_UNRESOLVED]` sem fallback para `TCU`, emissão/resolução `STJ-<id>` e `SUMULA-TCU-<N>`, separação estrita SV vs. Súmula no `STF`, promoção de espelhos `STJ` com tags de status jurídico e normalização `TCDF`, hardening das Camadas `3..6` do slicer + `regime_detected`, circuit breaker granular em multi-query `|` + paridade `live_degraded`, gate `INLINE <= 8192 B` sobre o JSON final sem truncamento de `outcome`, extração de `juris_search_renderer.ts` (coluna `Processo / Relator / Data`, `> **Escopo:**` STJ, títulos sem `LEG:FED`), `caseDir` efêmero determinístico por slug em Modo 0, precedência estrita `courts > uf`, filtro real `colegiado` no STJ + fallback FTS5 e piso lexical nas `sumulas` do STF.
@@ -216,7 +216,7 @@ A série **`v1.7.0`–`v1.7.15`** consolida os **Pilares Anti-Fraude 1 e 5** 100
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v1.7.15`):** Inclusão mandatória do campo `"engine_version": "1.7.15"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v1.7.16`):** Inclusão mandatória do campo `"engine_version": "1.7.16"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 1024 B` / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 1024 B` (`<= 880 B` em Gen5/Gen6). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**

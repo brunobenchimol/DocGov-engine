@@ -24,7 +24,7 @@ function getCanonicalFallbackId(courtId: string): string {
     case "TST": return "SUMULA-TST-331";
     case "AGU": return "PARECER-CNLCA-001-2021";
     case "TCE-PA": return "TCE-PA-RESOLUCAO-19669-2024";
-    case "TCM-PA": return "TCM-PA-ACORDAO-42110-2024";
+    case "TCM-PA": return "TCM-PA-RESOLUCAO-11-2025";
     case "TCE-CE": return "SUMULA-TCECE-2";
     case "TCDF": return "SUMULA-TCDF-13";
     case "TCE-SP": return "SUMULA-TCESP-30";

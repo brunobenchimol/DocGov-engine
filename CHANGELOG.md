@@ -6,6 +6,29 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.16] - 2026-12-15 — Trilha B · Onda 4 JURIS (TCE-PA, TCM-PA, TCE-SP, TCE-MG, TCE-PR)
+
+### Added
+- **Conectores Live-First Onda 4 & Parsers Dedicados (`tce_pr_parser.ts`, `tce_sp_parser.ts`, `tce_pa_parser.ts`, `tce_mg_parser.ts`, `src/tools/juris/html_entities.ts`):**
+  - **`TCE-PR`:** Reescrita Live-First com parser ViaJuris, `fetch` via `Visualizar`, cache TTL 24h (`index`), `tc_triage` nativo e overrides de timeout dedicados (`searchTimeoutMs = 22s`, `fetchTimeoutMs = 10s`);
+  - **`TCM-PA`:** Reescrita Live-First sobre WordPress REST (`legislacao-e-atos` + `posts` em paralelo), priorização de atos oficiais, anti-inflação de notícias no `tc_triage` (`camaras = 0`) e validação estrita de espécie + número/ano no `fetch`;
+  - **`TCE-SP`:** Parser HTML de `/jurisprudencia/pesquisar` capturando Súmulas `.pdf` (`SUMULA-TCESP-{N}`) mesmo com `exibir?proc=` vazio + acórdãos `TCE-SP-TC-{proc}`, e `fetch_juris` baixando PDFs oficiais de Súmulas via `unpdf` com budget de timeout (priorizando `pdfUrl` do cache TTL `index`, validação `200 OK` + `application/pdf` + `%PDF-`, `404` -> `[ANTI_HALLUCINATION_BLOCK]` e fallback limpo de leitura) além de `exibir?proc=`;
+  - **`TCE-PA`:** Migração para Joomla 4/5 `com_finder` (`GET /pesquisa?q=`), normalização de datas `YYYY-MM-DD`, IDs determinísticos em cache TTL 24h, rebaixamento de `/comunicacao/noticias/` para `nao_classificado`, `fetch` HTML/PDF (`unpdf`) com guarda estrita de host (`tcepa.tc.br` / `baseUrl`) e detecção honesta de bloqueio F5 Shape (`/TSPD/` sem conteúdo -> `[LIVE_UNAVAILABLE]`);
+  - **`TCE-MG`:** `fetch_juris("TCE-MG-<procId>")` operacional em `GET /Home/Detalhes/{procId}` (`fetchTimeoutMs = 15s`, validação estrita de `<input id="Processo">` compatível com `procId`, sub-budget controlado para `/Home/BaixarArquivoArq` HTML/PDF via `unpdf` com fallback limpo para a ficha `Detalhes`) e degradação não-fatal para reCAPTCHA v2 na busca `POST /Home/Busca` sem bypass e com circuito de `fetch` desacoplado do `search`.
+- **Suítes Determinísticas Onda 4 & Split Preventivo (`test/juris/v1716_stj_pending_and_triage.test.ts`, `test/juris/v1716_tce_pr_tcm_pa.test.ts`, `test/juris/v1716_tce_sp_pa_mg.test.ts`, `test/juris_wave3_pointer_sniper.test.ts`):** Cobertura integral com servidores HTTP locais (`Bun.serve`), PDFs reais gerados em memória via `pdf-lib` + extração `unpdf`, isolamento de cache TTL e fatiamento preventivo de `test/juris_wave3_foundation.test.ts` (`499L` -> 2 arquivos `<= 300L` cada).
+
+### Changed
+- **Triagem Nativa `12/12` Cortes & Overrides de Timeout por Provedor (`src/tools/juris/tc_precedent_triage.ts`, `src/tools/juris/providers/base_provider.ts`, `src/tools/juris/precedent_triage_core.ts`, `src/tools/juris/juris_triage_dispatcher.ts`):**
+  - Generalização de `tc_triage` para todas as 7 cortes de contas (`TCDF`, `TCE-CE`, `TCE-PR`, `TCM-PA`, `TCE-PA`, `TCE-SP`, `TCE-MG`), completando `12/12` cortes com triagem nativa;
+  - Preservação do aviso não-fatal `TCE-MG(search_blocked_recaptcha: ...)` em `live_degraded` e sob compactação extrema `POINTER <= 880 B` (espelhando `STJ(colegiado_nao_sincronizado:...)`), mantendo `tools/list` congelado em `24.315` chars e `DOCX_ENGINE_INSTRUCTIONS` em `3.367 / 4.096 B`;
+  - Alinhamento de `tests_live/juris_api.live.ts` (`test:live:juris`), `src/mcp/spec/juris.ts` (`specs/juris.md <= 400L | <= 38 KB`, `0` `"subnaciona"`) e documentação evolutiva.
+
+### Fixed
+- **STJ Órgãos Secundários `PENDING`, Descodificação HTML Segura & Higiene Windows/CI (`src/tools/juris/providers/stj_sqlite_schema.ts`, `stj_provider.ts`, `src/tools/juris/html_entities.ts`, `src/tools/juris/anatomical_slicer.ts`, `src/utils/ephemeral_scope.ts`):**
+  - Emissão tipada de `[STJ_CORPUS_INCOMPLETE]` quando órgãos secundários do STJ ainda estão `PENDING` sem mascarar como `[ANTI_HALLUCINATION_BLOCK]`;
+  - Remoção de tags HTML antes da decodificação de entidades nomeadas/numéricas em `cleanHtmlAndNormalize`, preservando `<`/`>` literais e evitando dupla decodificação;
+  - Preservação do bloco de triagem sobre metadados redundantes em caminhos longos `POINTER` no Windows e validação pré-resolução de `caseDir` em `ephemeral_scope.ts`.
+
 ## [1.7.15] - 2026-12-14 — Buffer de Estabilização & Hardening JURIS (Pós-HITL Onda 3)
 
 ### Added
