@@ -6,6 +6,23 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.17] - 2026-12-15 — Buffer de Estabilização Onda 4 JURIS & Faxina Documental
+
+### Added
+- **Suíte Determinística de Regressões Onda 4 (`test/juris/v1717_wave4_hardening.test.ts`) & Helpers Puros TCU (`src/tools/juris/providers/tcu_helpers.ts`):** Cobertura integral com servidores HTTP locais (`Bun.serve`), PDFs gerados em memória via `pdf-lib` e isolamento de cache TTL cobrindo `P0.1`–`P0.4`, `P1.5`–`P1.7` e `P2.8`, além da extração modular dos helpers puros do `TcuProvider` mantendo `tcu_provider.ts` em `307L` (`<= 470L`).
+- **Arquivo Histórico do Roadmap (`docs/ROADMAP_ARCHIVE.md`):** Consolidação dos marcos históricos concluídos (`v1.0.0`–`v1.7.16`), reduzindo `ROADMAP.md` para `85L` (`~13 KB`).
+
+### Changed
+- **`TCE-SP` Busca Paralela por `tipoDocumento` & Timeout (`src/tools/juris/providers/tce_sp_provider.ts`, `src/tools/juris/providers/tce_sp_parser.ts`):** Envio explícito e paralelo de `tipoDocumento=3&tipoDocumento=7` (Acórdãos/Sentenças) + `tipoDocumento=1000` (Súmulas) com `_tipoDocumento=1`, excluindo `Boletim de Jurisprudência` (`tipoDocumento=0`), elevando `searchTimeoutMs` e `fetchTimeoutMs` para `15_000ms` e preservando `TCE-SP-TC-...` + `SUMULA-TCESP-*` na página 1.
+- **`TCE-MG` Promoção de PDF sobre `TCJURIS - EMENTA SEM FORMATAÇÃO` (`src/tools/juris/providers/tce_mg_parser.ts`, `src/tools/juris/providers/tce_mg_provider.ts`):** Extração estruturada de `Procedência` (`unidadeJurisdicionada`), `dataSessao` (`YYYY-MM-DD`), Ementa, Dispositivo e Quórum diretamente do PDF (`unpdf`) quando a ficha HTML retorna o placeholder.
+- **Helper Compartilhado `buildCanonicalJurisId` & Súmulas sem Repetição (`src/tools/juris/anatomical_slicer.ts`, `src/tools/juris/anatomical_extractors.ts`, `src/tools/juris/fetch_juris.ts`, `src/tools/juris/providers/tcm_pa_provider.ts`):** Emissão canônica correta de `SUMULA-TCE-SP-{N}`, `RESOLUCAO-TCM-PA-{num}-{ano}-...` (extraindo número/ano reais do título e preservando `processo: "WP-<id>"`) e prevenção de duplicação `ACORDAO-TCE-PA-TCE-PA-DOC-...`, evitando repetição verbatim do enunciado curto nas Camadas 4 e 5 e substituindo o fallback `"Ministro Relator"` em Súmulas e Cortes de Contas Estaduais/Municipais.
+- **`TCU` Datas ISO & Mensagem `STJ` (`src/tools/juris/providers/tcu_helpers.ts`, `src/tools/juris/providers/stj_provider.ts`, `test/juris/tcu_sumula_triage.test.ts`):** Normalização de `DATASESSAO`/`DATASESSAOFORMATADA` para `YYYY-MM-DD` e esclarecimento da mensagem `[STJ_CORPUS_INCOMPLETE]` com `(corpus padrão COMPLETE; órgão secundário PENDING)`.
+- **Faxina Documental & Sync Spec (`ROADMAP.md`, `README.md`, `src/mcp/spec/juris.ts`, `docs/ARCHITECTURE_AND_MODULES.md`, `docs/especificacao_motor.md`):** Shift `+1` do Ciclo 3 no `ROADMAP.md` (`v1.7.18`–`v1.7.21`), remoção de referências obsoletas a `"Catálogo Normativo Curado"` / `"11 conectores / 23 sondas"`, atualização do `check:lines` para Guard Duplo (`<= 500L | <= 43 KB`) e manutenção de `tools/list` em `24.315` chars e `DOCX_ENGINE_INSTRUCTIONS` em `3.367 / 4.096 B`.
+
+### Fixed
+- **`TCE-PR` Parser, `Visualizar` & `tc_triage` (`src/tools/juris/providers/tce_pr_parser.ts`, `src/tools/juris/providers/tce_pr_provider.ts`, `src/tools/juris/tc_precedent_triage.ts`):** Aceitação de `Acórdão:` com `:` opcional priorizando `span.blue-info > a#detalhesAcordao_{idAto}` sobre citações na ementa, `Relator` livre de sufixos `, julgado em ... DETC)`, extração estruturada no `Visualizar` (`#divRelator`, `dsResumo`, `dsTema`, `a.btnUrlPDF[data-url]` via `unpdf` com `DOCGOV_TCE_PR_PDF_TIMEOUT_MS=6000ms` e fallback limpo sem `"Copiar Ementa"`), busca `IdCampoPesquisa=EMENTA` com fallback `-1` preservando hits full-text oficiais no `tc_triage` (sem classificar Acórdão que cita Prejulgado na ementa como Prejulgado) e matching estrito no fallback `POST Buscar`.
+- **Auditoria TTL Cache `.payload` & `Relator` `TCE-PA`/`TCE-SP` (`src/tools/juris/providers/tce_pa_provider.ts`, `src/tools/juris/providers/tce_sp_provider.ts`, `src/tools/juris/anatomical_slicer.ts`):** Correção da leitura direta sem `.payload` em `readJurisTtlCache` (e `await` em `writeJurisTtlCache`) no `TCE-PA` e `TCE-SP`, `relator: "NAO_INFORMADO"` no `TCE-PA` e exigência de `\b` + `:` no regex de `Relator` (eliminando falso match de `"ministra"` em `"administrativas"`).
+
 ## [1.7.16] - 2026-12-15 — Trilha B · Onda 4 JURIS (TCE-PA, TCM-PA, TCE-SP, TCE-MG, TCE-PR)
 
 ### Added
