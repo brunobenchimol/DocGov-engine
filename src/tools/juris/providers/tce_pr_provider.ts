@@ -1,19 +1,29 @@
 // ============================================================================
-// Conector Oficial do Tribunal de Contas do Estado do Paraná (TCE-PR)
-// docgov-engine v1.7.6 — providers/tce_pr_provider.ts (Corte Limpo, Cache TTL 24h)
+// Conector Oficial do Tribunal de Contas do Estado do Paraná (TCE-PR — Onda 4)
+// docgov-engine — providers/tce_pr_provider.ts (ViaJuris Live-First + Visualizar)
 // ============================================================================
 
 import type {
+  CourtDiagnostic,
   RawJurisFetchResult,
   RawJurisSearchResult,
+  SearchJurisOptions,
+  TcTriageResult,
 } from "../types.ts";
+import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
 import {
   BaseJurisdictionProvider,
   type LiveFetchContext,
   type LiveSearchContext,
 } from "./base_provider.ts";
 import { sanitizeQueryForCourt } from "./http_client.ts";
-import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
+import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
+import {
+  parseTcePrFetchRef,
+  parseTcePrSearchHtml,
+  parseTcePrVisualizarHtml,
+  type TcePrVisualizarCacheEntry,
+} from "./tce_pr_parser.ts";
 
 export class TcePrProvider extends BaseJurisdictionProvider {
   public readonly courtId = "TCE-PR";
@@ -24,28 +34,24 @@ export class TcePrProvider extends BaseJurisdictionProvider {
   protected override readonly mockEnvKeys = [
     "DOCGOV_JURIS_TCE_PR_URL",
     "DOCGOV_JURIS_TCEPR_URL",
-    "DOCGOV_TCE_PR_BASE_URL",
   ];
-  protected override readonly baseUrlEnvKeys = [
-    "DOCGOV_JURIS_TCE_PR_URL",
-    "DOCGOV_JURIS_TCEPR_URL",
-    "DOCGOV_TCE_PR_BASE_URL",
-  ];
+  protected override readonly baseUrlEnvKeys = ["DOCGOV_TCE_PR_BASE_URL"];
   protected override readonly mockFetchStyle = "query" as const;
   protected override readonly notFoundStyle = "exists_false" as const;
-  protected override readonly defaultLiveTimeoutMs = 3500;
-  protected override readonly defaultFetchTimeoutMs = 4500;
+  protected override readonly searchTimeoutMs = 22_000;
+  protected override readonly fetchTimeoutMs = 10_000;
 
   public readonly liveSmokeQuery =
     "licitação parcelamento do objeto | prejulgado 25 qualificação econômico-financeira";
 
   public readonly idPatterns = [
-    /\b(?:PREJULGADO[-_]?TCEPR|TCE[-_]?PR[-_]PREJULGADO|PREJULGADO[-_]TCE[-_]?PR)[-_]\d{1,3}\b/i,
-    /\bPREJULGADO[-_]?\s*(?:N[Oº°]\s*)?(\d{1,3})\s*(?:DO\s*)?(?:TCE[-_]?PR|TCEPR)\b/i,
-    /\b(?:SUMULA[-_]?TCEPR|TCE[-_]?PR[-_]SUMULA|SUMULA[-_]TCE[-_]?PR)[-_]\d{1,3}\b/i,
-    /\bS[UÚ]MULA[-_]?\s*(?:N[Oº°]\s*)?(\d{1,3})\s*(?:DO\s*)?(?:TCE[-_]?PR|TCEPR)\b/i,
-    /\bCONSULTA[-_]?(?:N[Oº°]\s*)?(\d{3,7})[-_/]?(\d{2,4})?\s*(?:DO\s*)?(?:TCE[-_]?PR|TCEPR)?\b/i,
-    /\b(?:TCE[-_]?PR|TCEPR)[-_](?:ACORDAO|PROC|PROCESSO|CONSULTA|PREJULGADO|SUMULA)[-_][\w/-]+\b/i,
+    /viajuris\.tce\.pr\.gov\.br\/Pesquisa\/Visualizar\//i,
+    /\b(?:PREJULGADO[-_]?TCEPR|TCE[-_]?PR[-_]PREJULGADO|PREJULGADO[-_]TCE[-_]?PR)[-_]\d{1,4}\b/i,
+    /\bPREJULGADO[-_]?\s*(?:N[Oº°.]?\s*)?(\d{1,4})\s*(?:DO\s*)?(?:TCE[-_]?PR|TCEPR)\b/i,
+    /\b(?:SUMULA[-_]?TCEPR|TCE[-_]?PR[-_]SUMULA|SUMULA[-_]TCE[-_]?PR)[-_]\d{1,4}\b/i,
+    /\bS[UÚ]MULA[-_]?\s*(?:N[Oº°.]?\s*)?(\d{1,4})\s*(?:DO\s*)?(?:TCE[-_]?PR|TCEPR)\b/i,
+    /\bCONSULTA[-_]?\s*(?:N[Oº°.]?\s*)?(\d{3,7})[-_/]?(\d{2,4})?\s*(?:DO\s*)?(?:TCE[-_]?PR|TCEPR)\b/i,
+    /\b(?:TCE[-_]?PR|TCEPR)[-_](?:ACORDAO|ATO|PROC|PROCESSO|CONSULTA|PREJULGADO|SUMULA)[-_][\w/-]+\b/i,
     /\bTCE[-_]?PR[-_]\d{1,7}\b/i,
     /\bTCE[-_]?PR\b/i,
     /\bTCEPR\b/i,
@@ -55,60 +61,31 @@ export class TcePrProvider extends BaseJurisdictionProvider {
     return "https://viajuris.tce.pr.gov.br";
   }
 
-  protected async executeLiveSearch(
+  public override async searchWithDiagnostic(
     query: string,
-    limit: number,
-    ctx: LiveSearchContext
-  ): Promise<RawJurisSearchResult[]> {
-    const baseUrl = this.getBaseUrl();
-    const { cleanQuery, shortQuery } = sanitizeQueryForCourt(query);
-    const queryTerm = shortQuery || cleanQuery || query;
-    const liveUrl = `${baseUrl}/Pesquisa/PesquisaAcordaos/Buscar`;
+    options?: Partial<SearchJurisOptions>
+  ): Promise<{
+    hits: RawJurisSearchResult[];
+    diagnostic: CourtDiagnostic;
+    tc_triage?: TcTriageResult;
+  }> {
+    const mode: TcTriageMode =
+      options?.triage_mode === "raw" || options?.triage_mode === "compare"
+        ? options.triage_mode
+        : "triaged";
+    const legacy = await super.searchWithDiagnostic(query, options);
+    if (mode === "raw") return legacy;
 
-    const bodyParams = new URLSearchParams();
-    bodyParams.set("TermoLivre", queryTerm);
-    bodyParams.set("LinhasPorPagina", String(limit));
-    bodyParams.set("PaginaAtual", "1");
-    bodyParams.set("Ordenacao", "DATA_PUBLICACAO_DESC");
-
-    const res = await this.executeHttp(liveUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        "X-Requested-With": "XMLHttpRequest",
-      },
-      body: bodyParams.toString(),
-      timeoutMs: ctx.timeoutMs,
-    });
-    this.assertHttpOk(res);
-
-    if (typeof res.text === "string" && res.text.includes("conteudo-acordao")) {
-      return this.parseHtmlSearchResults(res.text, limit);
-    }
-    return [];
+    const { keptHits, triage } = triageTcPrecedents(legacy.hits, query, mode, "TCE-PR");
+    return {
+      hits: keptHits,
+      diagnostic: { ...legacy.diagnostic, hits: keptHits.length },
+      tc_triage: triage,
+    };
   }
 
-  protected async executeLiveFetch(
-    idOrRef: string,
-    ctx: LiveFetchContext
-  ): Promise<RawJurisFetchResult | null> {
-    const acMatch = idOrRef.match(
-      /^(?:TCE[-_]?PR[-_]?)?(?:ACORDAO|ATO)[-_](\d{1,7})[-_/](\d{2,4})$/i
-    );
-    if (!acMatch) return null;
-
-    const numAto = acMatch[1];
-    const rawAno = acMatch[2];
-    const anoAto = rawAno.length === 2 ? `20${rawAno}` : rawAno;
-    const baseUrl = this.getBaseUrl();
-    const liveUrl = `${baseUrl}/Pesquisa/PesquisaAcordaos/Buscar`;
-
-    const params = new URLSearchParams();
-    params.set("NUMERO_ATO", numAto);
-    params.set("ANO_ATO", anoAto);
-    params.set("LinhasPorPagina", "1");
-    params.set("PaginaAtual", "1");
-
+  private async postBuscar(params: URLSearchParams, timeoutMs: number): Promise<string> {
+    const liveUrl = `${this.getBaseUrl()}/Pesquisa/PesquisaAcordaos/Buscar`;
     const res = await this.executeHttp(liveUrl, {
       method: "POST",
       headers: {
@@ -116,37 +93,198 @@ export class TcePrProvider extends BaseJurisdictionProvider {
         "X-Requested-With": "XMLHttpRequest",
       },
       body: params.toString(),
-      timeoutMs: ctx.timeoutMs,
+      timeoutMs,
     });
-    if (res.status === 404) return null;
-    this.assertHttpOk(res);
+    if (res.status === 404) return "";
+    this.assertHttpOk(res, "TCE-PR Buscar");
+    return typeof res.text === "string" ? res.text : "";
+  }
 
-    if (typeof res.text === "string" && res.text.includes("conteudo-acordao")) {
-      const parsed = this.parseHtmlSearchResults(res.text, 1)[0];
-      if (parsed) {
-        return {
-          id: `TCE-PR-ACORDAO-${numAto}-${anoAto}`,
-          court: "TCE-PR",
-          exists: true,
-          source: "LIVE",
-          rawTextOrJson: {
-            tribunal: "TCE-PR",
-            colegiado: parsed.colegiado || "Tribunal Pleno",
-            numero: numAto,
-            ano: Number(anoAto),
-            processo: parsed.processo,
-            relator: parsed.relator || "Tribunal Pleno",
-            dataSessao: parsed.dataSessao,
-            entidade: "NAO_INFORMADA",
-            indexacao: [parsed.indexacao || "JURISPRUDÊNCIA TCE-PR"],
-            tese: parsed.tese,
-            dispositivo: parsed.dispositivo,
-            inteiroTeorTexto: `${parsed.tese}\n\n${parsed.dispositivo}`,
-          },
-        };
+  private async cacheVisualizarEntries(hits: RawJurisSearchResult[]): Promise<void> {
+    for (const h of hits) {
+      const raw = (h.rawPayload || {}) as Record<string, unknown>;
+      const visualizarPath = typeof raw.visualizarPath === "string" ? raw.visualizarPath : "";
+      if (!visualizarPath) continue;
+      const entry: TcePrVisualizarCacheEntry = {
+        ...(typeof raw.idAto === "string" ? { idAto: raw.idAto } : {}),
+        visualizarPath,
+        ...(typeof raw.especie === "string" ? { especie: raw.especie } : {}),
+        ...(h.numero ? { numero: h.numero } : {}),
+        ...(h.ano !== undefined ? { ano: h.ano } : {}),
+        ...(h.colegiado ? { colegiado: h.colegiado } : {}),
+        ...(h.processo ? { processo: h.processo } : {}),
+        ...(h.dataSessao ? { dataSessao: h.dataSessao } : {}),
+        ...(h.relator ? { relator: h.relator } : {}),
+        ...(h.tese ? { ementa: h.tese } : {}),
+      };
+      await writeJurisTtlCache(this.courtId, "index", `vis:${h.id.toUpperCase()}`, entry);
+      if (entry.idAto) {
+        await writeJurisTtlCache(this.courtId, "index", `vis:TCE-PR-ATO-${entry.idAto}`, entry);
       }
     }
-    return null;
+  }
+
+  private async fetchVisualizar(
+    visualizarPath: string,
+    canonicalId: string,
+    fallback: Partial<TcePrVisualizarCacheEntry>,
+    timeoutMs: number
+  ): Promise<RawJurisFetchResult | null> {
+    const cleanPath = visualizarPath.startsWith("/") ? visualizarPath : `/${visualizarPath}`;
+    const url = `${this.getBaseUrl()}${cleanPath}`;
+    const res = await this.executeHttp(url, {
+      method: "GET",
+      headers: { Accept: "text/html,application/xhtml+xml" },
+      timeoutMs,
+    });
+    if (res.status === 404) return null;
+    this.assertHttpOk(res, "TCE-PR Visualizar");
+
+    const parsed = parseTcePrVisualizarHtml(typeof res.text === "string" ? res.text : "", fallback, url);
+    if (!parsed) return null;
+
+    return {
+      id: canonicalId,
+      court: "TCE-PR",
+      exists: true,
+      source: "LIVE",
+      rawTextOrJson: parsed,
+    };
+  }
+
+  protected async executeLiveSearch(
+    query: string,
+    limit: number,
+    ctx: LiveSearchContext
+  ): Promise<RawJurisSearchResult[]> {
+    const { cleanQuery, shortQuery } = sanitizeQueryForCourt(query);
+    const queryTerm = shortQuery || cleanQuery || query;
+
+    const params = new URLSearchParams();
+    params.set("TermoLivre", queryTerm);
+    params.set("LinhasPorPagina", String(limit));
+    params.set("PaginaAtual", "1");
+    params.set("Ordenacao", "DATA_PUBLICACAO_DESC");
+
+    const html = await this.postBuscar(params, ctx.timeoutMs);
+    if (!html.includes("conteudo-acordao")) return [];
+
+    const parsed = parseTcePrSearchHtml(html, this.getBaseUrl(), limit);
+    await this.cacheVisualizarEntries(parsed);
+    return parsed;
+  }
+
+  protected async executeLiveFetch(
+    idOrRef: string,
+    ctx: LiveFetchContext
+  ): Promise<RawJurisFetchResult | null> {
+    const target = parseTcePrFetchRef(idOrRef);
+    if (!target) return null;
+
+    if (target.kind === "VISUALIZAR_URL") {
+      const canonicalId = target.idAto ? `TCE-PR-ATO-${target.idAto}` : idOrRef.trim();
+      return this.fetchVisualizar(target.visualizarPath, canonicalId, { idAto: target.idAto }, ctx.timeoutMs);
+    }
+
+    if (target.kind === "ATO_ID") {
+      const canonicalId = `TCE-PR-ATO-${target.idAto}`;
+      const cached = readJurisTtlCache<TcePrVisualizarCacheEntry>(this.courtId, "index", `vis:${canonicalId}`);
+      const path = cached?.payload.visualizarPath || `/Pesquisa/Visualizar/acordao/${target.idAto}`;
+      return this.fetchVisualizar(path, canonicalId, cached?.payload || { idAto: target.idAto }, ctx.timeoutMs);
+    }
+
+    // Lookup em cache TTL 24h (index) antes de disparar POST Buscar
+    const cached = readJurisTtlCache<TcePrVisualizarCacheEntry>(
+      this.courtId,
+      "index",
+      `vis:${target.canonicalId.toUpperCase()}`
+    );
+    if (cached?.payload.visualizarPath) {
+      const fromCacheVis = await this.fetchVisualizar(
+        cached.payload.visualizarPath,
+        target.canonicalId,
+        cached.payload,
+        ctx.timeoutMs
+      );
+      if (fromCacheVis) return fromCacheVis;
+    }
+
+    // Cache miss -> POST Buscar com timeout dedicado >= 20s (searchTimeoutMs)
+    const searchTimeout = Math.max(ctx.timeoutMs, this.searchTimeoutMs);
+    const params = new URLSearchParams();
+    if (target.kind === "ACORDAO") {
+      params.set("NUMERO_ATO", target.numero);
+      params.set("ANO_ATO", target.ano);
+      params.set("LinhasPorPagina", "5");
+    } else if (target.kind === "PREJULGADO") {
+      params.set("TermoLivre", `Prejulgado ${target.numero}`);
+      params.set("LinhasPorPagina", "10");
+    } else {
+      params.set("TermoLivre", `Súmula ${target.numero}`);
+      params.set("LinhasPorPagina", "10");
+    }
+    params.set("PaginaAtual", "1");
+
+    const html = await this.postBuscar(params, searchTimeout);
+    if (!html.includes("conteudo-acordao")) return null;
+
+    const candidates = parseTcePrSearchHtml(html, this.getBaseUrl(), 10);
+    await this.cacheVisualizarEntries(candidates);
+
+    const matched = candidates.find((c) => {
+      if (target.kind === "ACORDAO") {
+        return c.id.toUpperCase() === target.canonicalId.toUpperCase() ||
+          (c.numero === target.numero && String(c.ano || "") === target.ano);
+      }
+      return c.id.toUpperCase() === target.canonicalId.toUpperCase();
+    });
+    if (!matched) return null;
+
+    const raw = (matched.rawPayload || {}) as Record<string, unknown>;
+    const visPath = typeof raw.visualizarPath === "string" ? raw.visualizarPath : undefined;
+    if (visPath) {
+      const fromVis = await this.fetchVisualizar(
+        visPath,
+        target.canonicalId,
+        {
+          idAto: typeof raw.idAto === "string" ? raw.idAto : undefined,
+          especie: typeof raw.especie === "string" ? raw.especie : undefined,
+          numero: matched.numero,
+          ano: matched.ano,
+          colegiado: matched.colegiado,
+          processo: matched.processo,
+          dataSessao: matched.dataSessao,
+          relator: matched.relator,
+          ementa: matched.tese,
+        },
+        ctx.timeoutMs
+      );
+      if (fromVis) return fromVis;
+    }
+
+    if (!matched.tese || matched.tese.trim().length < 20) return null;
+    return {
+      id: target.canonicalId,
+      court: "TCE-PR",
+      exists: true,
+      source: "LIVE",
+      rawTextOrJson: {
+        tribunal: "TCE-PR",
+        colegiado: matched.colegiado || "Tribunal Pleno",
+        ...(matched.numero ? { numero: matched.numero } : {}),
+        ...(matched.ano !== undefined ? { ano: matched.ano } : {}),
+        ...(matched.processo ? { processo: matched.processo } : {}),
+        relator: matched.relator || "NAO_INFORMADO",
+        ...(matched.dataSessao ? { dataSessao: matched.dataSessao } : {}),
+        entidade: "NAO_INFORMADA",
+        indexacao: [matched.indexacao || "JURISPRUDÊNCIA TCE-PR"],
+        enunciado: matched.tese,
+        tese: matched.tese,
+        dispositivo: matched.dispositivo || matched.tese.slice(0, 320),
+        ...(typeof raw.visualizarUrl === "string" ? { fonteOficialUrl: raw.visualizarUrl } : {}),
+        inteiroTeorTexto: matched.tese,
+      },
+    };
   }
 
   protected mapMockHitToResult(hit: any): RawJurisSearchResult {
@@ -167,56 +305,5 @@ export class TcePrProvider extends BaseJurisdictionProvider {
       dispositivo: hit.dispositivo,
       rawPayload: hit,
     };
-  }
-
-  private parseHtmlSearchResults(html: string, limit: number): RawJurisSearchResult[] {
-    const results: RawJurisSearchResult[] = [];
-    const blockRegex =
-      /<div[^>]*class="[^"]*conteudo-acordao[^"]*"[\s\S]*?(?=<div[^>]*class="[^"]*conteudo-acordao|$)/gi;
-    let match: RegExpExecArray | null;
-
-    while ((match = blockRegex.exec(html)) !== null && results.length < limit) {
-      const cleanBlock = cleanHtmlAndNormalize(match[0]);
-      const acMatch = cleanBlock.match(/Ac[oó]rd[aã]o:?\s*(?:n[º°]?\s*)?(\d{1,7})\/(\d{2,4})/i);
-      const numAto = acMatch ? acMatch[1] : undefined;
-      const rawAno = acMatch ? acMatch[2] : undefined;
-      const anoAto = rawAno
-        ? rawAno.length === 2
-          ? Number(`20${rawAno}`)
-          : Number(rawAno)
-        : undefined;
-
-      const procMatch = cleanBlock.match(/Processo:\s*(\d+[\/\-]\d+)/i);
-      const dataMatch = cleanBlock.match(/Data\s*(?:da\s*Sess[ãa]o)?:\s*(\d{2}\/\d{2}\/\d{4})/i);
-      const relatorMatch = cleanBlock.match(/Relator:\s*([^\n\r.]+)/i);
-      const ementaMatch = cleanBlock.match(/Ementa:\s*([\s\S]*?)(?:Tema:|$)/i);
-      const ementa = ementaMatch ? ementaMatch[1].trim() : cleanBlock.slice(0, 300);
-
-      const id =
-        numAto && anoAto !== undefined
-          ? `TCE-PR-ACORDAO-${numAto}-${anoAto}`
-          : `TCE-PR-ATO-${results.length + 1}`;
-
-      results.push({
-        id,
-        court: "TCE-PR",
-        colegiado: cleanBlock.includes("Primeira Câmara")
-          ? "1ª Câmara"
-          : cleanBlock.includes("Segunda Câmara")
-          ? "2ª Câmara"
-          : "Tribunal Pleno",
-        numero: numAto,
-        ...(anoAto !== undefined ? { ano: anoAto } : {}),
-        processo: procMatch ? procMatch[1] : undefined,
-        relator: relatorMatch ? relatorMatch[1].trim() : "Tribunal Pleno",
-        dataSessao: dataMatch ? dataMatch[1] : undefined,
-        entidade: "NAO_INFORMADA",
-        indexacao: "JURISPRUDÊNCIA TCE-PR; DELIBERAÇÃO PLENÁRIA",
-        tese: ementa,
-        dispositivo: ementa.slice(0, 300),
-      });
-    }
-
-    return results;
   }
 }

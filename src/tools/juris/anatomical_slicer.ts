@@ -33,6 +33,7 @@ import {
   stripAmicusCuriaeBlocks,
 } from "./anatomical_extractors.ts";
 
+import { decodeHtmlEntities } from "./html_entities.ts";
 export { truncateCleanBoundary };
 
 /**
@@ -40,16 +41,12 @@ export { truncateCleanBoundary };
  */
 export function cleanHtmlAndNormalize(raw: string): string {
   if (!raw) return "";
-  return raw
+  const stripped = raw
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/p>/gi, "\n\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
+    .replace(/<[^>]+>/g, " ");
+  return decodeHtmlEntities(stripped)
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
