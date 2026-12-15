@@ -16,6 +16,7 @@ import { formatCompactMcpPath } from "../../utils/json.ts";
 import { defaultJurisdictionRegistry } from "./provider_registry.ts";
 import {
   assertAuthenticAcordao,
+  buildCanonicalJurisId,
   sliceAcordaoAnatomically,
 } from "./anatomical_slicer.ts";
 import {
@@ -98,10 +99,17 @@ export async function fetchJuris(
   });
 
   const l1a = prelimSlice.layers.layer_1A_metadata;
-  const anoSuffix = l1a.ano !== undefined ? `-${l1a.ano}` : "";
-  const canonicalId = `ACORDAO-${court}-${l1a.numero}${anoSuffix}-${l1a.colegiado
-    .toUpperCase()
-    .replace(/\s+/g, "_")}`;
+  const rawObj =
+    typeof rawFetch!.rawTextOrJson === "object" && rawFetch!.rawTextOrJson !== null
+      ? (rawFetch!.rawTextOrJson as Record<string, unknown>)
+      : {};
+  const canonicalId = buildCanonicalJurisId({
+    court,
+    numero: l1a.numero,
+    ano: l1a.ano,
+    colegiado: l1a.colegiado,
+    especie: typeof rawObj.especie === "string" ? rawObj.especie : typeof rawObj.tipo === "string" ? rawObj.tipo : undefined,
+  });
 
   const cleanShortname = (
     options.shortname ||

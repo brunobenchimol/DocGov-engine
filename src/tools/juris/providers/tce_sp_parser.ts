@@ -198,6 +198,7 @@ export function parseTceSpSearchHtml(
 
       const cells = extractTdCells(mainRow).map((c) => cleanHtmlAndNormalize(c));
       const docType = cells[0] || "Acórdão";
+      if (/\bBoletim\b/i.test(docType)) continue;
       const dataSessao = normalizeBrDateToIso(cells[2]);
       const materia = cells[5] || "";
       const objeto = cells[6] || "";

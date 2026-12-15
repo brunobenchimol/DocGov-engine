@@ -59,9 +59,16 @@ function detectTcePrEspecie(text: string): "Prejulgado" | "Súmula" | "Consulta"
 }
 
 function extractRelator(text: string): string | undefined {
-  const m = text.match(/(?:Relator(?:a)?\s*:|Rel\.)\s*((?:(?:Cons|Des|Min|Aud)\.\s*)?[^.\n\r;(|]{3,90})/i);
+  const m = text.match(
+    /(?:Relator(?:a)?\s*:|Rel\.)\s*((?:(?:Cons|Des|Min|Aud)\.\s*)?[^.,;\n\r()|]{3,90})/i
+  );
   if (!m) return undefined;
-  return m[1]!.replace(/\s+/g, " ").trim();
+  const cleaned = m[1]!
+    .replace(/^(?:Relator(?:a)?\s*:|Rel\.)\s*/i, "")
+    .replace(/\s*[,;]?\s*julgad[oa]\s+em[\s\S]*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length >= 3 ? cleaned : undefined;
 }
 
 function extractAttrValue(tagHtml: string, attrName: string): string | undefined {
@@ -155,12 +162,21 @@ export function parseTcePrSearchHtml(
     const rawDataContent = modalTag ? extractAttrValue(modalTag, "data-content") : undefined;
     const modalText = rawDataContent ? cleanModalDataContent(rawDataContent) : "";
 
-    const headerScope = `${blueText}\n${cleanBlock}`;
-    const especie = detectTcePrEspecie(`${blueText} ${modalText.slice(0, 260)}`);
+    const preEmentaBlock = cleanBlock.split(/\bEmenta\s*:/i)[0] || "";
+    const headerPrimary = blueText || preEmentaBlock;
+    const headerScope = `${blueText}\n${preEmentaBlock}`;
+    const hasExplicitBlueKind = /\b(?:Prejulgado|S[úu]mula|Consulta|Ac[oó]rd[aã]o)\b/i.test(blueText);
+    const especie = detectTcePrEspecie(hasExplicitBlueKind ? blueText : `${headerPrimary} ${modalText.slice(0, 120)}`);
 
-    const acMatch = headerScope.match(/Ac[oó]rd[aã]o\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i);
-    const prejNumMatch = `${blueText} ${modalText}`.match(/Prejulgado\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
-    const sumNumMatch = `${blueText} ${modalText}`.match(/S[úu]mula\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
+    const acMatch =
+      blueText.match(/Ac[oó]rd[aã]o\s*:?\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i) ??
+      preEmentaBlock.match(/Ac[oó]rd[aã]o\s*:?\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i);
+    const prejNumMatch =
+      blueText.match(/Prejulgado\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i) ??
+      (!hasExplicitBlueKind ? preEmentaBlock.match(/Prejulgado\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i) : null);
+    const sumNumMatch =
+      blueText.match(/S[úu]mula\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i) ??
+      (!hasExplicitBlueKind ? preEmentaBlock.match(/S[úu]mula\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i) : null);
 
     const numAto = acMatch?.[1] ?? prejNumMatch?.[1] ?? sumNumMatch?.[1];
     const anoAto = acMatch ? Number(expandYear(acMatch[2]!)) : undefined;
@@ -239,22 +255,57 @@ export function parseTcePrVisualizarHtml(
   if (!html || !html.trim()) return null;
 
   const titleText = cleanHtmlAndNormalize(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
-  const cleanFull = cleanHtmlAndNormalize(html);
+  const htmlNoCopyBtn = html
+    .replace(/<(?:button|a)\b[^>]*>[\s\S]*?Copiar\s+Ementa[\s\S]*?<\/(?:button|a)>/gi, " ")
+    .replace(/\bCopiar\s+Ementa\b/gi, " ");
+  const cleanFull = cleanHtmlAndNormalize(htmlNoCopyBtn);
   if (!cleanFull || cleanFull.length < 40) return null;
   if (VIAJURIS_ERROR_SHELL_RE.test(titleText) || (cleanFull.length < 400 && VIAJURIS_ERROR_SHELL_RE.test(cleanFull))) {
     return null;
   }
 
-  const acMatch = cleanFull.match(/Ac[oó]rd[aã]o\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i);
-  const prejMatch = cleanFull.match(/Prejulgado\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
-  const sumMatch = cleanFull.match(/S[úu]mula\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
+  const dsResumoRaw = html.match(/<textarea\b[^>]*\bid=["']dsResumo["'][^>]*>([\s\S]*?)<\/textarea>/i)?.[1];
+  const dsTemaRaw = html.match(/<textarea\b[^>]*\bid=["']dsTema["'][^>]*>([\s\S]*?)<\/textarea>/i)?.[1];
+  const dsResumo = dsResumoRaw ? cleanHtmlAndNormalize(decodeHtmlEntities(dsResumoRaw)) : "";
+  const dsTema = dsTemaRaw ? cleanHtmlAndNormalize(decodeHtmlEntities(dsTemaRaw)) : "";
+
+  const modalTagVis = html.match(/<a\b[^>]*class="[^"]*\bmodalShow\b[^"]*"[^>]*>/i)?.[0];
+  const modalAttrVis = modalTagVis ? extractAttrValue(modalTagVis, "data-content") : undefined;
+  const modalVisText = modalAttrVis ? cleanModalDataContent(modalAttrVis) : "";
+
+  const pdfBtnTag = html.match(/<a\b[^>]*class="[^"]*\bbtnUrlPDF\b[^"]*"[^>]*>/i)?.[0];
+  const rawPdfUrl = pdfBtnTag ? extractAttrValue(pdfBtnTag, "data-url") : undefined;
+  let pdfUrl: string | undefined;
+  if (rawPdfUrl && rawPdfUrl.trim()) {
+    try {
+      pdfUrl = new URL(decodeHtmlEntities(rawPdfUrl.trim()), visualizarUrl).toString();
+    } catch {}
+  }
+
+  const divRelatorRaw = html.match(/<div\b[^>]*\bid=["']divRelator["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
+  const divRelator = divRelatorRaw
+    ? cleanHtmlAndNormalize(divRelatorRaw)
+        .replace(/^(?:Relator(?:a)?\s*:|Rel\.)\s*/i, "")
+        .replace(/\s*[,;]?\s*julgad[oa]\s+em[\s\S]*$/i, "")
+        .trim()
+    : undefined;
+
+  const headerScopeVis = cleanHtmlAndNormalize(
+    html.match(/<(?:h1|div\b[^>]*class="[^"]*ficha[^"]*"|span\b[^>]*class="[^"]*blue-info[^"]*")[^>]*>[\s\S]*?<\/(?:h1|div|span)>/i)?.[0] || ""
+  );
+  const headText = `${titleText}\n${headerScopeVis}\n${cleanFull.slice(0, 500)}`;
+
+  const acMatch = headText.match(/Ac[oó]rd[aã]o\s*:?\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i) ??
+    cleanFull.match(/Ac[oó]rd[aã]o\s*:?\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i);
+  const prejMatch = headText.match(/Prejulgado\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
+  const sumMatch = headText.match(/S[úu]mula\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
   const procMatch = cleanFull.match(/Processo(?:\s*n[º°.]?)?\s*:?\s*(\d{3,8}(?:[-/]\d{1,4})?)/i);
   const ementaMatch = cleanFull.match(/Ementa\s*:?\s*([\s\S]*?)(?=\b(?:Relat[óo]rio|Voto|Acordam|Decis[ãa]o|Vota[çc][ãa]o|Qu[óo]rum|Sess[ãa]o)\b|$)/i);
 
   const hasActHeading = Boolean(acMatch || prejMatch || sumMatch);
   const hasFichaSignals = Boolean(procMatch && /(?:Relator|Sess[ãa]o|C[âa]mara|Tribunal\s+Pleno)/i.test(cleanFull));
   const hasDecisionBody = /\b(?:EMENTA|ACORDAM|VISTOS|RELAT[ÓO]RIO|VOTO|PREJULGADO|S[ÚU]MULA)\b/i.test(cleanFull);
-  const extractedEmenta = ementaMatch?.[1]?.trim() || "";
+  const extractedEmenta = (dsResumo || modalVisText || ementaMatch?.[1]?.trim() || "").trim();
 
   // Anti-falso-positivo: exige ficha/número do ato ou ementa substancial com corpo decisório real
   if (!hasActHeading && !hasFichaSignals && !(extractedEmenta.length >= 25 && hasDecisionBody)) {
@@ -264,7 +315,7 @@ export function parseTcePrVisualizarHtml(
     return null;
   }
 
-  const especie = fallback.especie || detectTcePrEspecie(cleanFull.slice(0, 600));
+  const especie = fallback.especie || detectTcePrEspecie(headText);
   const numero = acMatch?.[1] ?? prejMatch?.[1] ?? sumMatch?.[1] ?? fallback.numero;
   const dataRaw =
     cleanFull.match(/Data\s*(?:da\s*Sess[ãa]o|de\s*Publica[çc][ãa]o)?\s*:?\s*(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})/i)?.[1] ??
@@ -275,7 +326,11 @@ export function parseTcePrVisualizarHtml(
     fallback.ano ??
     (dataSessao ? Number(dataSessao.slice(0, 4)) : undefined);
   const colegiado = normalizeTcePrColegiado(cleanFull.slice(0, 800)) || fallback.colegiado || "Tribunal Pleno";
-  const relator = extractRelator(cleanFull) ?? fallback.relator ?? "NAO_INFORMADO";
+  const relator =
+    (divRelator && divRelator.length >= 3 ? divRelator : undefined) ??
+    extractRelator(cleanFull) ??
+    fallback.relator ??
+    "NAO_INFORMADO";
   const quorumMatch = cleanFull.match(/(?:Qu[óo]rum|Vota[çc][ãa]o|Presentes)\s*:\s*([^\n\r]{5,240})/i);
   const ementa = extractedEmenta || fallback.ementa || cleanFull.slice(0, 420);
   const dispMatch = cleanFull.match(/(?:ACORDAM[\s\S]{10,600}|Dispositivo\s*:\s*[\s\S]{10,600})/i);
@@ -290,9 +345,11 @@ export function parseTcePrVisualizarHtml(
     relator,
     ...(dataSessao ? { dataSessao } : {}),
     entidade: "NAO_INFORMADA",
-    indexacao: [`JURISPRUDÊNCIA TCE-PR`, especie.toUpperCase(), colegiado.toUpperCase()],
+    indexacao: [`JURISPRUDÊNCIA TCE-PR`, especie.toUpperCase(), colegiado.toUpperCase(), ...(dsTema ? [dsTema] : [])],
     enunciado: ementa,
     tese: ementa,
+    ...(dsTema ? { tema: dsTema } : {}),
+    ...(pdfUrl ? { pdfUrl } : {}),
     ...(dispMatch ? { dispositivo: dispMatch[0].trim() } : { dispositivo: ementa.slice(0, 320) }),
     ...(quorumMatch ? { quorum: quorumMatch[1]!.trim() } : {}),
     fonteOficialUrl: visualizarUrl,

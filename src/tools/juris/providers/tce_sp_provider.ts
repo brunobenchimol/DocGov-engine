@@ -131,10 +131,10 @@ export class TceSpProvider extends BaseJurisdictionProvider {
   protected readonly baseUrlEnvKeys = ["DOCGOV_TCE_SP_BASE_URL"];
   protected readonly mockFetchStyle = "query" as const;
   protected readonly notFoundStyle = "exists_false" as const;
-  protected override readonly defaultLiveTimeoutMs = 5_000;
+  protected override readonly defaultLiveTimeoutMs = 6_000;
   protected override readonly defaultFetchTimeoutMs = 7_000;
-  protected override readonly searchTimeoutMs = 9_000;
-  protected override readonly fetchTimeoutMs = 14_000;
+  protected override readonly searchTimeoutMs = 15_000;
+  protected override readonly fetchTimeoutMs = 15_000;
   public readonly liveSmokeQuery = "súmula 30 licitação | qualificação técnica";
 
   public readonly idPatterns = [
@@ -172,6 +172,26 @@ export class TceSpProvider extends BaseJurisdictionProvider {
     };
   }
 
+  private async fetchSearchDocTypes(
+    baseUrl: string,
+    queryTerm: string,
+    tipoDocs: number[],
+    limit: number,
+    timeoutMs: number
+  ): Promise<{ hits: RawJurisSearchResult[]; indexEntries: TceSpIndexEntry[] }> {
+    const tipoParams = tipoDocs.map((d) => `tipoDocumento=${d}`).join("&");
+    const url = `${baseUrl}/jurisprudencia/pesquisar?acao=Executa&txtTdPalvs=${encodeURIComponent(queryTerm)}&${tipoParams}&_tipoDocumento=1`;
+    const res = await this.executeHttp(url, { timeoutMs });
+    if (!res.ok) {
+      throw new Error(`TCE-SP HTTP ${res.status}: ${res.error || "Falha na consulta"}`);
+    }
+    if (!res.text) return { hits: [], indexEntries: [] };
+    if (!res.text.includes("Foram encontrados") && !/borda-superior/i.test(res.text)) {
+      return { hits: [], indexEntries: [] };
+    }
+    return parseTceSpSearchHtml(res.text, baseUrl, limit);
+  }
+
   protected async executeLiveSearch(
     query: string,
     limit: number,
@@ -180,25 +200,40 @@ export class TceSpProvider extends BaseJurisdictionProvider {
     const { cleanQuery, shortQuery } = sanitizeQueryForCourt(query);
     const queryTerm = shortQuery || cleanQuery || query;
     const baseUrl = this.getBaseUrl().replace(/\/+$/, "");
-    const url = `${baseUrl}/jurisprudencia/pesquisar?acao=Executa&txtTdPalvs=${encodeURIComponent(queryTerm)}`;
 
-    const res = await this.executeHttp(url, { timeoutMs: ctx.timeoutMs });
-    if (!res.ok) {
-      throw new Error(`TCE-SP HTTP ${res.status}: ${res.error || "Falha na consulta"}`);
-    }
-    if (!res.text) return [];
-    if (
-      !res.text.includes("Foram encontrados") &&
-      !/borda-superior/i.test(res.text)
-    ) {
-      return [];
+    // Consulta paralela excluindo Boletim (tipoDocumento=0): Acórdãos/Sentenças (3,7) + Súmulas (1000)
+    const [acordaosRes, sumulasRes] = await Promise.allSettled([
+      this.fetchSearchDocTypes(baseUrl, queryTerm, [3, 7], limit, ctx.timeoutMs),
+      this.fetchSearchDocTypes(baseUrl, queryTerm, [1000], limit, ctx.timeoutMs),
+    ]);
+
+    if (acordaosRes.status === "rejected" && sumulasRes.status === "rejected") {
+      throw acordaosRes.reason;
     }
 
-    const { hits, indexEntries } = parseTceSpSearchHtml(res.text, baseUrl, limit);
-    for (const entry of indexEntries) {
-      writeJurisTtlCache(this.courtId, "index", entry.id, entry);
+    const acParsed = acordaosRes.status === "fulfilled" ? acordaosRes.value : { hits: [], indexEntries: [] };
+    const sumParsed = sumulasRes.status === "fulfilled" ? sumulasRes.value : { hits: [], indexEntries: [] };
+
+    const mergedHits: RawJurisSearchResult[] = [];
+    const seenHitIds = new Set<string>();
+    const pushUnique = (h: RawJurisSearchResult) => {
+      if (mergedHits.length >= limit || seenHitIds.has(h.id)) return;
+      seenHitIds.add(h.id);
+      mergedHits.push(h);
+    };
+
+    const sumulaReserve = acParsed.hits.length > 0 && sumParsed.hits.length > 0 ? Math.min(2, limit) : limit;
+    for (const s of sumParsed.hits.slice(0, sumulaReserve)) pushUnique(s);
+    for (const a of acParsed.hits) pushUnique(a);
+    for (const s of sumParsed.hits.slice(sumulaReserve)) pushUnique(s);
+
+    const seenIndexIds = new Set<string>();
+    for (const entry of [...sumParsed.indexEntries, ...acParsed.indexEntries]) {
+      if (seenIndexIds.has(entry.id)) continue;
+      seenIndexIds.add(entry.id);
+      await writeJurisTtlCache(this.courtId, "index", entry.id, entry);
     }
-    return hits;
+    return mergedHits;
   }
 
   protected async executeLiveFetch(
@@ -212,9 +247,10 @@ export class TceSpProvider extends BaseJurisdictionProvider {
     if (sumulaNum) {
       const canonicalId = `SUMULA-TCESP-${sumulaNum}`;
       const cached = readJurisTtlCache<TceSpIndexEntry>(this.courtId, "index", canonicalId);
+      const cachedPayload = cached?.payload;
       const pdfUrl =
-        cached?.pdfUrl && isAllowedTceSpUrl(cached.pdfUrl, baseUrl)
-          ? cached.pdfUrl
+        cachedPayload?.pdfUrl && isAllowedTceSpUrl(cachedPayload.pdfUrl, baseUrl)
+          ? cachedPayload.pdfUrl
           : buildTceSpSumulaPdfUrl(baseUrl, sumulaNum);
 
       const budgetMs = resolvePdfBudgetMs(ctx.timeoutMs);
@@ -225,11 +261,11 @@ export class TceSpProvider extends BaseJurisdictionProvider {
         throw new Error(`TCE-SP Súmula ${sumulaNum} PDF indisponível: ${outcome.reason}`);
       }
       if (outcome.kind === "extract_failed") {
-        if (cached?.trecho || cached?.title) {
+        if (cachedPayload?.trecho || cachedPayload?.title) {
           const fallbackBody = [
             `Súmula nº ${sumulaNum} do TCE-SP`,
             `[DEGRADED_PDF_EXTRACTION: ${outcome.reason}; exibindo metadados/trecho oficial em cache TTL 24h]`,
-            cached.trecho || cached.title || "",
+            cachedPayload.trecho || cachedPayload.title || "",
           ]
             .filter(Boolean)
             .join("\n\n");
@@ -242,10 +278,11 @@ export class TceSpProvider extends BaseJurisdictionProvider {
               colegiado: "Tribunal Pleno",
               especie: "Súmula",
               numero: sumulaNum,
+              relator: "Tribunal Pleno (Súmula)",
               entidade: "NAO_INFORMADA",
               indexacao: ["SÚMULA", "TCE-SP"],
-              enunciado: cached.trecho || cached.title || `Súmula nº ${sumulaNum} do TCE-SP`,
-              tese: cached.trecho || cached.title || `Súmula nº ${sumulaNum} do TCE-SP`,
+              enunciado: cachedPayload.trecho || cachedPayload.title || `Súmula nº ${sumulaNum} do TCE-SP`,
+              tese: cachedPayload.trecho || cachedPayload.title || `Súmula nº ${sumulaNum} do TCE-SP`,
               fonteOficialUrl: pdfUrl,
               pdfExtracted: false,
               pdfExtractionDegraded: true,

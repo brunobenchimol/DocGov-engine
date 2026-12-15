@@ -10,6 +10,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
+import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
 import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
 import {
   BaseJurisdictionProvider,
@@ -24,6 +25,80 @@ import {
   parseTcePrVisualizarHtml,
   type TcePrVisualizarCacheEntry,
 } from "./tce_pr_parser.ts";
+
+const DEFAULT_TCE_PR_PDF_BUDGET_MS = 6_000;
+
+function resolveTcePrPdfBudgetMs(ctxTimeoutMs: number): number {
+  const envRaw = Number(process.env.DOCGOV_TCE_PR_PDF_TIMEOUT_MS);
+  const configured = Number.isFinite(envRaw) && envRaw > 0 ? envRaw : DEFAULT_TCE_PR_PDF_BUDGET_MS;
+  return Math.max(500, Math.min(configured, Math.max(ctxTimeoutMs - 300, 500)));
+}
+
+function isAllowedTcePrPdfUrl(candidateUrl: string, baseUrl: string): boolean {
+  try {
+    const parsed = new URL(candidateUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    const baseHost = new URL(baseUrl).hostname.toLowerCase();
+    return host === baseHost || host === "tce.pr.gov.br" || host.endsWith(".tce.pr.gov.br");
+  } catch {
+    return false;
+  }
+}
+
+async function tryExtractTcePrPdf(
+  pdfUrl: string,
+  baseUrl: string,
+  budgetMs: number
+): Promise<string | null> {
+  if (!isAllowedTcePrPdfUrl(pdfUrl, baseUrl)) return null;
+  const startedAt = Date.now();
+  let resp: Response;
+  try {
+    resp = await fetch(pdfUrl, {
+      method: "GET",
+      signal: AbortSignal.timeout(budgetMs),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; DocGovEngine/1.7)",
+        Accept: "application/pdf,*/*",
+      },
+      // @ts-ignore — Bun TLS option
+      tls: { rejectUnauthorized: false },
+    });
+  } catch {
+    return null;
+  }
+  if (!resp.ok) return null;
+  const buf = Buffer.from(await resp.arrayBuffer());
+  if (!isPdfBuffer(buf)) return null;
+
+  const remainingMs = Math.max(250, budgetMs - (Date.now() - startedAt));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), remainingMs);
+  });
+  try {
+    const extracted = await Promise.race([
+      extractPdfPages(buf, {
+        skipPageInspection: true,
+        skipImageExtraction: true,
+        skipForensicMeta: true,
+      }),
+      deadline,
+    ]);
+    if (!extracted) return null;
+    const text = extracted.pages
+      .map((p) => p.lines.map((l) => l.text).join("\n"))
+      .filter((s) => s.length > 0)
+      .join("\n\n")
+      .trim();
+    return text.length >= 40 ? text : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export class TcePrProvider extends BaseJurisdictionProvider {
   public readonly courtId = "TCE-PR";
@@ -143,6 +218,25 @@ export class TcePrProvider extends BaseJurisdictionProvider {
     const parsed = parseTcePrVisualizarHtml(typeof res.text === "string" ? res.text : "", fallback, url);
     if (!parsed) return null;
 
+    const rawPdfUrl = typeof parsed.pdfUrl === "string" ? parsed.pdfUrl : undefined;
+    const tema = typeof parsed.tema === "string" ? parsed.tema : undefined;
+    if (rawPdfUrl) {
+      const pdfText = await tryExtractTcePrPdf(
+        rawPdfUrl,
+        this.getBaseUrl(),
+        resolveTcePrPdfBudgetMs(timeoutMs)
+      );
+      if (pdfText) {
+        parsed.pdfExtracted = true;
+        parsed.inteiroTeorTexto = pdfText;
+        parsed.rawText = pdfText;
+      } else if (tema && typeof parsed.enunciado === "string" && !parsed.enunciado.includes(tema)) {
+        parsed.enunciado = `${parsed.enunciado}\n\nTema: ${tema}`;
+      }
+    } else if (tema && typeof parsed.enunciado === "string" && !parsed.enunciado.includes(tema)) {
+      parsed.enunciado = `${parsed.enunciado}\n\nTema: ${tema}`;
+    }
+
     return {
       id: canonicalId,
       court: "TCE-PR",
@@ -160,13 +254,20 @@ export class TcePrProvider extends BaseJurisdictionProvider {
     const { cleanQuery, shortQuery } = sanitizeQueryForCourt(query);
     const queryTerm = shortQuery || cleanQuery || query;
 
-    const params = new URLSearchParams();
-    params.set("TermoLivre", queryTerm);
-    params.set("LinhasPorPagina", String(limit));
-    params.set("PaginaAtual", "1");
-    params.set("Ordenacao", "DATA_PUBLICACAO_DESC");
+    const buildParams = (campo: "EMENTA" | "-1") => {
+      const params = new URLSearchParams();
+      params.set("TermoLivre", queryTerm);
+      params.set("IdCampoPesquisa", campo);
+      params.set("LinhasPorPagina", String(limit));
+      params.set("PaginaAtual", "1");
+      params.set("Ordenacao", "DATA_PUBLICACAO_DESC");
+      return params;
+    };
 
-    const html = await this.postBuscar(params, ctx.timeoutMs);
+    let html = await this.postBuscar(buildParams("EMENTA"), ctx.timeoutMs);
+    if (!html.includes("conteudo-acordao")) {
+      html = await this.postBuscar(buildParams("-1"), ctx.timeoutMs);
+    }
     if (!html.includes("conteudo-acordao")) return [];
 
     const parsed = parseTcePrSearchHtml(html, this.getBaseUrl(), limit);
@@ -233,10 +334,13 @@ export class TcePrProvider extends BaseJurisdictionProvider {
 
     const matched = candidates.find((c) => {
       if (target.kind === "ACORDAO") {
-        return c.id.toUpperCase() === target.canonicalId.toUpperCase() ||
-          (c.numero === target.numero && String(c.ano || "") === target.ano);
+        return (
+          c.numero === target.numero &&
+          String(c.ano || "") === target.ano &&
+          c.id.toUpperCase() === target.canonicalId.toUpperCase()
+        );
       }
-      return c.id.toUpperCase() === target.canonicalId.toUpperCase();
+      return c.id.toUpperCase() === target.canonicalId.toUpperCase() && c.numero === target.numero;
     });
     if (!matched) return null;
 

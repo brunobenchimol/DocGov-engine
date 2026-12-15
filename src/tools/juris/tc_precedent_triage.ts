@@ -328,6 +328,10 @@ function buildTcHaystack(hit: RawJurisSearchResult): string {
     raw.snippet,
     raw.enunciado,
     raw.sumario,
+    raw.tema,
+    raw.dsTema,
+    raw.dsResumo,
+    raw.blueInfo,
   ]
     .map((v) => asCleanText(v))
     .filter((s) => s.length > 0)
@@ -362,12 +366,18 @@ export function triageTcPrecedents(
   courtId: string
 ): { keptHits: RawJurisSearchResult[]; triage: TcTriageResult } {
   const upperCourt = courtId.trim().toUpperCase();
-  const { kept, filteredOut } = filterHitsByPertinence(hits, query, {
+  const { kept: initialKept, filteredOut: initialFilteredOut } = filterHitsByPertinence(hits, query, {
     lexicalEquivalences: TC_LEXICAL_EQUIVALENCES,
     hasBypass: hasTcBypass,
     isExactMatch: isTcExactMatch,
     buildHaystack: buildTcHaystack,
   });
+
+  // ViaJuris TCE-PR pode retornar hits oficiais cujo full-text deu match no PDF, mas a ementa resumida não repete os tokens literais.
+  const preserveTcePrFullText =
+    upperCourt === "TCE-PR" && hits.length > 0 && initialKept.length === 0 && initialFilteredOut.length > 0;
+  const kept = preserveTcePrFullText ? hits : initialKept;
+  const filteredOut = preserveTcePrFullText ? [] : initialFilteredOut;
 
   const buckets = emptyTcBuckets();
   for (const hit of kept) {

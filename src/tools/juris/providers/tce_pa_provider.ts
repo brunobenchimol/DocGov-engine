@@ -176,7 +176,7 @@ export class TcePaProvider extends BaseJurisdictionProvider {
 
     const parsed = parseTcePaComFinderHtml(html, baseUrl, limit);
     for (const entry of parsed.indexEntries) {
-      writeJurisTtlCache(this.courtId, "index", entry.id, entry);
+      await writeJurisTtlCache(this.courtId, "index", entry.id, entry);
     }
     return parsed;
   }
@@ -210,10 +210,11 @@ export class TcePaProvider extends BaseJurisdictionProvider {
     } else {
       const normalizedKey = trimmed.toUpperCase();
       const cached = readJurisTtlCache<TcePaIndexEntry>(this.courtId, "index", normalizedKey);
-      if (cached?.url && isAllowedTcePaUrl(cached.url, baseUrl)) {
-        targetUrl = cached.url;
-        meta = cached;
-        resolvedId = cached.id;
+      const cachedPayload = cached?.payload;
+      if (cachedPayload?.url && isAllowedTcePaUrl(cachedPayload.url, baseUrl)) {
+        targetUrl = cachedPayload.url;
+        meta = cachedPayload;
+        resolvedId = cachedPayload.id;
       } else {
         const structured = parseTcePaStructuredId(trimmed);
         const searchTerm = structured
@@ -252,6 +253,7 @@ export class TcePaProvider extends BaseJurisdictionProvider {
           colegiado: "Tribunal Pleno",
           especie: meta?.especie || "Documento PDF",
           numero: meta?.numero || resolvedId,
+          relator: "NAO_INFORMADO",
           ...(meta?.ano ? { ano: meta.ano } : {}),
           ...(meta?.date ? { dataSessao: meta.date } : {}),
           entidade: "NAO_INFORMADA",
@@ -306,6 +308,7 @@ export class TcePaProvider extends BaseJurisdictionProvider {
         colegiado: meta?.isNews ? "NAO_INFORMADO" : "Tribunal Pleno",
         especie: meta?.especie || "Documento",
         numero: meta?.numero || resolvedId,
+        relator: "NAO_INFORMADO",
         ...(ano !== undefined ? { ano } : {}),
         ...(dataSessao ? { dataSessao } : {}),
         entidade: "NAO_INFORMADA",
