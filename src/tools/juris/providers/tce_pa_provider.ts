@@ -1,185 +1,341 @@
 // ============================================================================
-// Conector TCE-PA (Tribunal de Contas do Estado do Pará)
-// docgov-engine v1.7.6 — providers/tce_pa_provider.ts (Corte Limpo, Cache TTL 24h)
+// Provedor Jurisdicional — TCE-PA (Tribunal de Contas do Estado do Pará)
+// docgov-engine v1.7.16 — Live-First Joomla com_finder + PDF unpdf + tc_triage
 // ============================================================================
 
 import type {
+  CourtDiagnostic,
   RawJurisFetchResult,
   RawJurisSearchResult,
+  SearchJurisOptions,
+  TcTriageResult,
 } from "../types.ts";
 import {
-  BaseJurisdictionProvider,
-  type LiveFetchContext,
-  type LiveSearchContext,
-} from "./base_provider.ts";
-import {
   executeLegacyHttp1Request,
-  parseCanonicalAcordaoRef,
   sanitizeQueryForCourt,
+  type JurisHttpResponse,
 } from "./http_client.ts";
+import { BaseJurisdictionProvider, type LiveFetchContext } from "./base_provider.ts";
+import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
+import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
+import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
+import {
+  isAllowedTcePaUrl,
+  isTcePaF5ShapeBlocked,
+  isTcePaNewsUrl,
+  matchesStructuredTcePaTitle,
+  parseTcePaArticleHtml,
+  parseTcePaComFinderHtml,
+  parseTcePaStructuredId,
+  type TcePaIndexEntry,
+} from "./tce_pa_parser.ts";
+
+const DEFAULT_TCE_PA_PDF_BUDGET_MS = 8_000;
+
+function resolveTcePaPdfBudgetMs(ctxTimeoutMs: number): number {
+  const envRaw = Number(process.env.DOCGOV_TCE_PA_PDF_TIMEOUT_MS);
+  const configured = Number.isFinite(envRaw) && envRaw > 0 ? envRaw : DEFAULT_TCE_PA_PDF_BUDGET_MS;
+  return Math.max(500, Math.min(configured, Math.max(ctxTimeoutMs - 300, 500)));
+}
+
+type TcePaPdfResult =
+  | { kind: "ok"; text: string }
+  | { kind: "not_found" }
+  | { kind: "failed"; reason: string };
+
+async function extractTcePaPdfFromUrl(
+  pdfUrl: string,
+  budgetMs: number
+): Promise<TcePaPdfResult> {
+  const startedAt = Date.now();
+  let resp: Response;
+  try {
+    resp = await fetch(pdfUrl, {
+      method: "GET",
+      signal: AbortSignal.timeout(budgetMs),
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; DocGovEngine/1.7)",
+        Accept: "application/pdf,*/*",
+      },
+      // @ts-ignore — Bun TLS option
+      tls: { rejectUnauthorized: false },
+    });
+  } catch (err: any) {
+    return { kind: "failed", reason: err?.message || String(err) };
+  }
+
+  if (resp.status === 404 || resp.status === 410) return { kind: "not_found" };
+  if (resp.status >= 500) return { kind: "failed", reason: `HTTP ${resp.status}` };
+  if (!resp.ok) return { kind: "not_found" };
+
+  const buf = Buffer.from(await resp.arrayBuffer());
+  if (!isPdfBuffer(buf)) return { kind: "not_found" };
+
+  const remainingMs = Math.max(250, budgetMs - (Date.now() - startedAt));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), remainingMs);
+  });
+
+  try {
+    const extracted = await Promise.race([
+      extractPdfPages(buf, {
+        skipPageInspection: true,
+        skipImageExtraction: true,
+        skipForensicMeta: true,
+      }),
+      deadline,
+    ]);
+    if (!extracted) return { kind: "failed", reason: `timeout PDF (${remainingMs}ms)` };
+    const text = extracted.pages
+      .map((p) => p.lines.map((l) => l.text).join("\n"))
+      .filter((s) => s.length > 0)
+      .join("\n\n")
+      .trim();
+    return text ? { kind: "ok", text } : { kind: "failed", reason: "PDF sem texto extraível" };
+  } catch (err: any) {
+    return { kind: "failed", reason: err?.message || String(err) };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export class TcePaProvider extends BaseJurisdictionProvider {
   public readonly courtId = "TCE-PA";
   public readonly tier = "STATE" as const;
   public readonly uf = "PA";
+  public readonly defaultFederal = false;
   public readonly envOverrideKey = "DOCGOV_TCE_PA_BASE_URL";
-  protected override readonly mockEnvKeys = ["DOCGOV_JURIS_TCE_PA_URL"];
-  protected override readonly baseUrlEnvKeys = ["DOCGOV_TCE_PA_BASE_URL"];
-  protected override readonly mockFetchStyle = "path" as const;
-  protected override readonly notFoundStyle = "null" as const;
-  protected override readonly defaultLiveTimeoutMs = 6000;
-  protected override readonly defaultFetchTimeoutMs = 7000;
+  protected readonly mockEnvKeys = ["DOCGOV_JURIS_TCE_PA_URL"];
+  protected readonly baseUrlEnvKeys = ["DOCGOV_TCE_PA_BASE_URL"];
+  protected readonly mockFetchStyle = "path" as const;
+  protected readonly notFoundStyle = "null" as const;
+  protected override readonly defaultLiveTimeoutMs = 6_000;
+  protected override readonly defaultFetchTimeoutMs = 7_000;
+  protected override readonly searchTimeoutMs = 9_000;
+  protected override readonly fetchTimeoutMs = 12_000;
+  public readonly liveSmokeQuery = "resolução licitação | acórdão pregão";
 
-  public readonly liveSmokeQuery = "licitação";
-  public readonly idPatterns = [/\bTCE[-_\s]?PA\b/i, /\bTCEPA\b/i];
+  public readonly idPatterns = [
+    /\bTCE[-_\s]?PA[-_\s]+(?:DOC|ACORDAO|RESOLUCAO|SUMULA|PREJULGADO|CONSULTA|ATO)[-_.\s]+[\w.-]+\b/i,
+    /(?:https?:\/\/)?(?:www\.)?tcepa\.tc\.br\/\S*/i,
+    /\bTCE[-_\s]?PA\b/i,
+    /\bTCEPA\b/i,
+  ];
 
   protected getDefaultBaseUrl(): string {
     return "https://www.tcepa.tc.br";
   }
 
+  public override async searchWithDiagnostic(
+    query: string,
+    options?: Partial<SearchJurisOptions>
+  ): Promise<{
+    hits: RawJurisSearchResult[];
+    diagnostic: CourtDiagnostic;
+    tc_triage?: TcTriageResult;
+  }> {
+    const mode: TcTriageMode =
+      options?.triage_mode === "raw" || options?.triage_mode === "compare"
+        ? options.triage_mode
+        : "triaged";
+    const legacy = await super.searchWithDiagnostic(query, options);
+    if (mode === "raw") return legacy;
+    const { keptHits, triage } = triageTcPrecedents(legacy.hits, query, mode, this.courtId);
+    return {
+      hits: keptHits,
+      diagnostic: { ...legacy.diagnostic, hits: keptHits.length },
+      tc_triage: triage,
+    };
+  }
+
+  private async fetchWithLegacyFallback(url: string, timeoutMs: number): Promise<JurisHttpResponse> {
+    const res = await this.executeHttp(url, { timeoutMs });
+    if (res.status === 0 && url.startsWith("https://")) {
+      return executeLegacyHttp1Request(url, { timeoutMs });
+    }
+    return res;
+  }
+
+  private async queryComFinder(
+    queryTerm: string,
+    limit: number,
+    timeoutMs: number
+  ): Promise<{ hits: RawJurisSearchResult[]; indexEntries: TcePaIndexEntry[] }> {
+    const baseUrl = this.getBaseUrl().replace(/\/+$/, "");
+    const searchUrl = `${baseUrl}/pesquisa?q=${encodeURIComponent(queryTerm)}`;
+    const res = await this.fetchWithLegacyFallback(searchUrl, timeoutMs);
+
+    if (!res.ok) {
+      throw new Error(`TCE-PA HTTP ${res.status}: ${res.error || "Falha no com_finder"}`);
+    }
+    const html = res.text || res.body || "";
+    if (isTcePaF5ShapeBlocked(html, "search")) {
+      throw new Error("TCE-PA bloqueio F5 Shape (/TSPD/) sem conteúdo na busca");
+    }
+
+    const parsed = parseTcePaComFinderHtml(html, baseUrl, limit);
+    for (const entry of parsed.indexEntries) {
+      writeJurisTtlCache(this.courtId, "index", entry.id, entry);
+    }
+    return parsed;
+  }
+
   protected async executeLiveSearch(
     query: string,
     limit: number,
-    ctx: LiveSearchContext
+    ctx: LiveFetchContext
   ): Promise<RawJurisSearchResult[]> {
-    const baseUrl = this.getBaseUrl();
     const { cleanQuery, shortQuery } = sanitizeQueryForCourt(query);
-    const queryTerm = (shortQuery || cleanQuery || query).slice(0, 50);
-    const url = `${baseUrl}/index.php?option=com_search&searchword=${encodeURIComponent(
-      queryTerm
-    )}&searchphrase=any&ordering=newest&tmpl=component`;
-
-    const response = await executeLegacyHttp1Request(url, {
-      timeoutMs: ctx.timeoutMs,
-      isPlainHttp: url.startsWith("http://"),
-    });
-
-    if (response.status !== 200) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    return this.parseHtmlSearchResults(response.body, limit);
+    const queryTerm = (shortQuery || cleanQuery || query).slice(0, 80);
+    const parsed = await this.queryComFinder(queryTerm, limit, ctx.timeoutMs);
+    return parsed.hits;
   }
 
   protected async executeLiveFetch(
     idOrRef: string,
     ctx: LiveFetchContext
   ): Promise<RawJurisFetchResult | null> {
-    if (idOrRef.startsWith("http://") || idOrRef.startsWith("https://")) {
-      const response = await executeLegacyHttp1Request(idOrRef, {
-        timeoutMs: ctx.timeoutMs,
-        isPlainHttp: idOrRef.startsWith("http://"),
-      });
-      if (response.status === 404) return null;
-      if (response.status !== 200) {
-        throw new Error(`HTTP ${response.status}`);
+    const baseUrl = this.getBaseUrl().replace(/\/+$/, "");
+    const trimmed = String(idOrRef || "").trim();
+    if (!trimmed) return null;
+
+    let targetUrl = "";
+    let meta: TcePaIndexEntry | undefined;
+    let resolvedId = trimmed;
+
+    if (/^https?:\/\//i.test(trimmed)) {
+      if (!isAllowedTcePaUrl(trimmed, baseUrl)) return null;
+      targetUrl = trimmed;
+    } else {
+      const normalizedKey = trimmed.toUpperCase();
+      const cached = readJurisTtlCache<TcePaIndexEntry>(this.courtId, "index", normalizedKey);
+      if (cached?.url && isAllowedTcePaUrl(cached.url, baseUrl)) {
+        targetUrl = cached.url;
+        meta = cached;
+        resolvedId = cached.id;
+      } else {
+        const structured = parseTcePaStructuredId(trimmed);
+        const searchTerm = structured
+          ? `${structured.especie === "ATO" ? "Ato Normativo" : structured.especie} ${structured.numero}${structured.ano ? `/${structured.ano}` : ""}`
+          : trimmed.replace(/^TCE-PA-DOC-/i, "").replace(/[-_]+/g, " ");
+        const { indexEntries } = await this.queryComFinder(searchTerm, 12, ctx.timeoutMs);
+
+        let matched: TcePaIndexEntry | undefined;
+        if (structured) {
+          matched = indexEntries.find(
+            (e) => !e.isNews && !isTcePaNewsUrl(e.url) && matchesStructuredTcePaTitle(e.title, structured)
+          );
+        } else {
+          matched = indexEntries.find((e) => e.id.toUpperCase() === normalizedKey);
+        }
+        if (!matched || !isAllowedTcePaUrl(matched.url, baseUrl)) return null;
+        targetUrl = matched.url;
+        meta = matched;
+        resolvedId = matched.id;
       }
-      const cleanText = this.stripHtml(response.body);
+    }
+
+    const pdfBudgetMs = resolveTcePaPdfBudgetMs(ctx.timeoutMs);
+    if (/\.pdf(?:$|\?)/i.test(targetUrl)) {
+      const pdfRes = await extractTcePaPdfFromUrl(targetUrl, pdfBudgetMs);
+      if (pdfRes.kind === "not_found") return null;
+      if (pdfRes.kind === "failed") {
+        throw new Error(`TCE-PA PDF indisponível (${pdfRes.reason})`);
+      }
       return {
-        id: idOrRef,
+        id: resolvedId,
         court: "TCE-PA",
         exists: true,
+        rawTextOrJson: {
+          tribunal: "TCE-PA",
+          colegiado: "Tribunal Pleno",
+          especie: meta?.especie || "Documento PDF",
+          numero: meta?.numero || resolvedId,
+          ...(meta?.ano ? { ano: meta.ano } : {}),
+          ...(meta?.date ? { dataSessao: meta.date } : {}),
+          entidade: "NAO_INFORMADA",
+          indexacao: [meta?.especie || "DOCUMENTO", "TCE-PA"],
+          enunciado: meta?.title || pdfRes.text.slice(0, 400),
+          tese: pdfRes.text.slice(0, 600),
+          fonteOficialUrl: targetUrl,
+          pdfExtracted: true,
+          inteiroTeorTexto: pdfRes.text,
+          rawText: pdfRes.text,
+        },
         source: "LIVE",
-        rawTextOrJson: { url: idOrRef, text: cleanText, html: response.body },
       };
     }
 
-    const parsedRef = parseCanonicalAcordaoRef(idOrRef);
-    const searchQuery = parsedRef ? `Acórdão ${parsedRef.numero}` : idOrRef;
-    const searchRes = await this.executeLiveSearch(searchQuery, 3, {
-      timeoutMs: ctx.timeoutMs,
-    });
-
-    if (
-      searchRes.length > 0 &&
-      searchRes[0].processo &&
-      searchRes[0].processo.startsWith("http")
-    ) {
-      return await this.executeLiveFetch(searchRes[0].processo, ctx);
+    const res = await this.fetchWithLegacyFallback(targetUrl, ctx.timeoutMs);
+    if (res.status === 404 || res.status === 410) return null;
+    if (!res.ok) {
+      throw new Error(`TCE-PA HTTP ${res.status}: ${res.error || "Falha no fetch"}`);
     }
 
-    if (searchRes.length > 0) {
-      return {
-        id: idOrRef,
-        court: "TCE-PA",
-        exists: true,
-        source: "LIVE",
-        rawTextOrJson: searchRes[0].rawPayload || searchRes[0],
-      };
+    const html = res.text || res.body || "";
+    if (isTcePaF5ShapeBlocked(html, "fetch")) {
+      throw new Error("TCE-PA bloqueio F5 Shape (/TSPD/) sem conteúdo no documento");
     }
 
-    return null;
-  }
+    const article = parseTcePaArticleHtml(html, targetUrl, baseUrl);
+    let finalText = article.bodyText;
+    let pdfExtracted = false;
 
-  protected mapMockHitToResult(hit: any): RawJurisSearchResult {
-    const rawAno = hit.ano !== undefined && hit.ano !== null ? Number(hit.ano) : undefined;
-    const ano = rawAno !== undefined && Number.isFinite(rawAno) ? rawAno : undefined;
+    if (article.embeddedPdfUrl && finalText.length < 500) {
+      const embeddedPdf = await extractTcePaPdfFromUrl(article.embeddedPdfUrl, pdfBudgetMs);
+      if (embeddedPdf.kind === "ok") {
+        finalText = [article.bodyText, embeddedPdf.text].filter(Boolean).join("\n\n");
+        pdfExtracted = true;
+      }
+    }
+
+    if (!pdfExtracted && finalText.length < 80) return null;
+
+    const title = article.title || meta?.title || resolvedId;
+    const dataSessao = article.date || meta?.date;
+    const ano = meta?.ano ?? (dataSessao ? parseInt(dataSessao.slice(0, 4), 10) : undefined);
+
     return {
-      id: hit.id || `TCE-PA-${hit.numero || "SN"}${ano !== undefined ? `-${ano}` : ""}`,
+      id: resolvedId,
       court: "TCE-PA",
-      colegiado: hit.colegiado || "Plenário",
-      numero: String(hit.numero || "S/N"),
-      ...(ano !== undefined ? { ano } : {}),
-      processo: hit.processo,
-      relator: hit.relator || "Conselheiro Relator",
-      dataSessao: hit.dataSessao || hit.data,
-      entidade: hit.entidade || hit.orgao || "NAO_INFORMADA",
-      indexacao: hit.indexacao,
-      tese: hit.tese || hit.ementa,
-      dispositivo: hit.dispositivo,
-      rawPayload: hit,
+      exists: true,
+      rawTextOrJson: {
+        tribunal: "TCE-PA",
+        colegiado: meta?.isNews ? "NAO_INFORMADO" : "Tribunal Pleno",
+        especie: meta?.especie || "Documento",
+        numero: meta?.numero || resolvedId,
+        ...(ano !== undefined ? { ano } : {}),
+        ...(dataSessao ? { dataSessao } : {}),
+        entidade: "NAO_INFORMADA",
+        indexacao: [meta?.especie || "PORTAL", "TCE-PA"],
+        enunciado: title,
+        tese: finalText.slice(0, 600),
+        fonteOficialUrl: targetUrl,
+        ...(article.embeddedPdfUrl ? { pdfUrl: article.embeddedPdfUrl } : {}),
+        pdfExtracted,
+        inteiroTeorTexto: finalText,
+        rawText: finalText,
+      },
+      source: "LIVE",
     };
   }
 
-  private parseHtmlSearchResults(html: string, limit: number): RawJurisSearchResult[] {
-    const results: RawJurisSearchResult[] = [];
-    const dtRegex =
-      /<dt class="result-title">\s*(?:\d+\.\s*)?<a\s+href="([^"]+)">([\s\S]*?)<\/a>\s*<\/dt>(?:[\s\S]*?<dd class="result-text">([\s\S]*?)<\/dd>)?/gi;
-
-    let match;
-    let idx = 0;
-    while ((match = dtRegex.exec(html)) !== null && results.length < limit) {
-      idx++;
-      const href = match[1].trim();
-      const rawTitle = this.stripHtml(match[2]).trim();
-      const rawSnippet = match[3] ? this.stripHtml(match[3]).trim() : "";
-
-      const fullUrl = href.startsWith("http")
-        ? href
-        : `https://www.tcepa.tc.br${href.startsWith("/") ? "" : "/"}${href}`;
-
-      const numMatch = rawTitle.match(/acórdão\s*(?:n[º°]?\s*)?(\d+)(?:\/(\d{4}))?/i);
-      const numero = numMatch ? numMatch[1] : String(idx);
-      const ano = numMatch && numMatch[2] ? Number(numMatch[2]) : undefined;
-      const id = `TCE-PA-${numero}${ano !== undefined ? `-${ano}` : ""}`;
-
-      results.push({
-        id,
-        court: "TCE-PA",
-        colegiado: "Plenário",
-        numero,
-        ...(ano !== undefined ? { ano } : {}),
-        processo: fullUrl,
-        relator: "Conselheiro Relator",
-        entidade: "NAO_INFORMADA",
-        indexacao: rawTitle,
-        tese: rawSnippet || rawTitle,
-        dispositivo: rawTitle,
-        rawPayload: { url: fullUrl, title: rawTitle, snippet: rawSnippet },
-      });
-    }
-
-    return results;
-  }
-
-  private stripHtml(str: string): string {
-    return str
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/\s+/g, " ")
-      .trim();
+  protected mapMockHitToResult(hit: any): RawJurisSearchResult {
+    return {
+      id: hit.id || hit.identificador || `TCE-PA-${hit.numero || "0"}`,
+      court: "TCE-PA",
+      colegiado: hit.colegiado || "Tribunal Pleno",
+      numero: hit.numero || hit.processo || hit.id,
+      ano: hit.ano,
+      processo: hit.processo || hit.url || hit.numero,
+      relator: hit.relator || "TCE-PA",
+      dataSessao: hit.dataSessao || hit.data_sessao,
+      entidade: hit.entidade || "NAO_INFORMADA",
+      indexacao: hit.indexacao || "TCE-PA",
+      tese: hit.tese || hit.enunciado || hit.ementa || "",
+      dispositivo: hit.dispositivo || hit.outcome_summary || "",
+      rawPayload: hit,
+    };
   }
 }
