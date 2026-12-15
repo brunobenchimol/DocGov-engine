@@ -52,6 +52,57 @@ function detectAtoIndexTag(title: string): string {
   return "ATO_OFICIAL";
 }
 
+function resolveEspecieLabel(tagOrSpecies: string): string {
+  const u = tagOrSpecies.toUpperCase();
+  if (u === "RESOLUCAO") return "Resolução";
+  if (u === "ACORDAO") return "Acórdão";
+  if (u === "IN" || u === "INSTRUCAO_NORMATIVA") return "Instrução Normativa";
+  if (u === "CONSULTA") return "Consulta";
+  if (u === "SUMULA") return "Súmula";
+  if (u === "PREJULGADO") return "Prejulgado";
+  return "Ato Oficial";
+}
+
+function extractActIdentity(
+  title: string,
+  wpId: string | number,
+  fallbackAno?: number,
+  actLookup?: TcmPaActLookup
+): { especie: string; numero: string; ano?: number } {
+  const tag = actLookup?.species || detectAtoIndexTag(title);
+  const especie = resolveEspecieLabel(tag);
+  if (actLookup) {
+    const parsedAno = actLookup.ano ? parseInt(actLookup.ano, 10) : fallbackAno;
+    return {
+      especie,
+      numero: normalizeNumDigits(actLookup.numero),
+      ...(parsedAno !== undefined && Number.isFinite(parsedAno) ? { ano: parsedAno } : {}),
+    };
+  }
+  const pairMatch = title.match(
+    /(?:Resolu[çc][ãa]o|Ac[óo]rd[aã]o|Instru[çc][ãa]o\s+Normativa|IN|Consulta|S[úu]mula|Prejulgado)\s*(?:n[º°.]?\s*)?(\d{1,3}(?:\.\d{3})+|\d{1,8})\s*[/-]\s*(\d{2,4})/i
+  );
+  if (pairMatch) {
+    const rawAno = pairMatch[2]!.length === 2 ? `20${pairMatch[2]}` : pairMatch[2]!;
+    const parsedAno = parseInt(rawAno, 10);
+    return {
+      especie,
+      numero: normalizeNumDigits(pairMatch[1]!),
+      ...(Number.isFinite(parsedAno) ? { ano: parsedAno } : {}),
+    };
+  }
+  const singleMatch = title.match(
+    /(?:Resolu[çc][ãa]o|Ac[óo]rd[aã]o|Instru[çc][ãa]o\s+Normativa|IN|Consulta|S[úu]mula|Prejulgado)\s*(?:n[º°.]?\s*)?(\d{1,3}(?:\.\d{3})+|\d{1,8})/i
+  );
+  const yearMatch = title.match(/\bde\s+(\d{4})\b/i);
+  const derivedAno = yearMatch ? parseInt(yearMatch[1]!, 10) : fallbackAno;
+  return {
+    especie,
+    numero: singleMatch ? normalizeNumDigits(singleMatch[1]!) : String(wpId),
+    ...(derivedAno !== undefined && Number.isFinite(derivedAno) ? { ano: derivedAno } : {}),
+  };
+}
+
 function parseNamedActLookup(normalizedId: string): TcmPaActLookup | null {
   const ac = normalizedId.match(/^TCM-PA-ACORDAO-(\d+)(?:-(\d{4}))?$/i);
   if (ac) return { species: "ACORDAO", numero: ac[1]!, ano: ac[2], canonicalId: normalizedId };
@@ -207,13 +258,14 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
     const isAto = wpType === "legislacao-e-atos";
     const id = isAto ? `TCM-PA-ATO-${item.id}` : `TCM-PA-WP-${item.id}`;
     const atoTag = isAto ? detectAtoIndexTag(title) : "NOTICIA_PORTAL";
+    const identity = isAto ? extractActIdentity(title, item.id, ano) : { especie: "Notícia", numero: String(item.id), ano };
 
     return {
       id,
       court: "TCM-PA",
       colegiado: isAto ? "Tribunal Pleno" : "NAO_INFORMADO",
-      numero: String(item.id),
-      ...(ano !== undefined ? { ano } : {}),
+      numero: identity.numero,
+      ...(identity.ano !== undefined ? { ano: identity.ano } : {}),
       processo: `WP-${item.id}`,
       relator: isAto ? "Tribunal Pleno" : "NAO_INFORMADO",
       ...(dataSessao ? { dataSessao } : {}),
@@ -232,7 +284,8 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
   private buildFetchResult(
     item: any,
     wpType: TcmPaWpEndpoint,
-    canonicalId: string
+    canonicalId: string,
+    actLookup?: TcmPaActLookup
   ): RawJurisFetchResult {
     const title = cleanHtmlAndNormalize(item.title?.rendered || canonicalId);
     const content = cleanHtmlAndNormalize(item.content?.rendered || item.excerpt?.rendered || title);
@@ -240,6 +293,10 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
     const rawAno = dataSessao ? Number(dataSessao.slice(0, 4)) : undefined;
     const ano = rawAno !== undefined && Number.isFinite(rawAno) ? rawAno : undefined;
     const isAto = wpType === "legislacao-e-atos";
+    const identity =
+      isAto || actLookup
+        ? extractActIdentity(title, item.id, ano, actLookup)
+        : { especie: "Notícia", numero: String(item.id), ano };
 
     return {
       id: canonicalId,
@@ -249,8 +306,9 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
       rawTextOrJson: {
         tribunal: "TCM-PA",
         colegiado: isAto ? "Tribunal Pleno" : "NAO_INFORMADO",
-        numero: String(item.id),
-        ...(ano !== undefined ? { ano } : {}),
+        especie: identity.especie,
+        numero: identity.numero,
+        ...(identity.ano !== undefined ? { ano: identity.ano } : {}),
         processo: `WP-${item.id}`,
         relator: isAto ? "Tribunal Pleno" : "NAO_INFORMADO",
         ...(dataSessao ? { dataSessao } : {}),
@@ -337,14 +395,14 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
       const hitAto = atosRes.value.find((item) =>
         matchesActStrictlyInTitle(cleanHtmlAndNormalize(item?.title?.rendered || ""), actLookup)
       );
-      if (hitAto) return this.buildFetchResult(hitAto, "legislacao-e-atos", actLookup.canonicalId);
+      if (hitAto) return this.buildFetchResult(hitAto, "legislacao-e-atos", actLookup.canonicalId, actLookup);
     }
 
     if (postsRes.status === "fulfilled") {
       const hitPost = postsRes.value.find((item) =>
         matchesActStrictlyInTitle(cleanHtmlAndNormalize(item?.title?.rendered || ""), actLookup)
       );
-      if (hitPost) return this.buildFetchResult(hitPost, "posts", actLookup.canonicalId);
+      if (hitPost) return this.buildFetchResult(hitPost, "posts", actLookup.canonicalId, actLookup);
     }
 
     return null;

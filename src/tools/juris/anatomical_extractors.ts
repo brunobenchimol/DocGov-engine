@@ -229,8 +229,9 @@ export function extractOperativeCommands(params: {
   rawText: string;
   enunciadoTese: string;
   normalize: (s: string) => string;
+  isSumula?: boolean;
 }): string[] {
-  const { court, acordaoRaw, rawDispositivo, rawText, enunciadoTese, normalize } = params;
+  const { court, acordaoRaw, rawDispositivo, rawText, enunciadoTese, normalize, isSumula } = params;
   const courtUpper = court.toUpperCase();
 
   if (courtUpper === "TCU") {
@@ -260,6 +261,9 @@ export function extractOperativeCommands(params: {
   }
   if (acordaoRaw.length > 0) {
     return [acordaoRaw.slice(0, 800)];
+  }
+  if (isSumula) {
+    return ["Enunciado normativo consolidado na Camada 2B."];
   }
   return [enunciadoTese.slice(0, 800)];
 }

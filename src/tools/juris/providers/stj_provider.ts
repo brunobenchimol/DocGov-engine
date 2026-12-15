@@ -356,8 +356,12 @@ export class StjProvider extends BaseJurisdictionProvider {
     if (ctx.options?.colegiado) {
       const slug = resolveOrgaoPackageSlug(ctx.options.colegiado);
       if (isStjOrgaoComplete(store, slug) || sniperVerified) return null;
+      const statusLabel =
+        summary.corpus_status === "COMPLETE"
+          ? "corpus padrão COMPLETE; órgão secundário PENDING"
+          : summary.corpus_status;
       throw new StjCorpusIncompleteError(
-        `[STJ_CORPUS_INCOMPLETE] O colegiado '${ctx.options.colegiado}' (${slug}) não está integralmente sincronizado no corpus local (${summary.corpus_status}). Informe 'colegiado' e 'date_hint' (Modo Sniper) para consultar os espelhos mensais ou execute 'docgov-engine --sync-stj --orgao ${slug}'.`,
+        `[STJ_CORPUS_INCOMPLETE] O colegiado '${ctx.options.colegiado}' (${slug}) não está integralmente sincronizado no corpus local (${statusLabel}). Informe 'colegiado' e 'date_hint' (Modo Sniper) para consultar os espelhos mensais ou execute 'docgov-engine --sync-stj --orgao ${slug}'.`,
         { corpusStatus: summary.corpus_status }
       );
     }

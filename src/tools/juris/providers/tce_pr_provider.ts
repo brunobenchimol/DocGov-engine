@@ -230,6 +230,10 @@ export class TcePrProvider extends BaseJurisdictionProvider {
         parsed.pdfExtracted = true;
         parsed.inteiroTeorTexto = pdfText;
         parsed.rawText = pdfText;
+        if (!parsed.voto) parsed.voto = pdfText;
+        if (parsed.dispositivo === String(parsed.tese || "").slice(0, 320)) {
+          delete parsed.dispositivo;
+        }
       } else if (tema && typeof parsed.enunciado === "string" && !parsed.enunciado.includes(tema)) {
         parsed.enunciado = `${parsed.enunciado}\n\nTema: ${tema}`;
       }

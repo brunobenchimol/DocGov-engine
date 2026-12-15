@@ -18,10 +18,13 @@ import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts
 import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
 import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
 import {
+  extractTceMgPdfStructuredFields,
   extractTceMgProcId,
+  isTceMgPlaceholderEmenta,
   isTceMgRecaptchaOrBlocked,
   parseTceMgDetalhesHtml,
   parseTceMgSearchHtml,
+  type TceMgPdfStructuredFields,
 } from "./tce_mg_parser.ts";
 
 export const TCE_MG_RECAPTCHA_WARNING =
@@ -386,6 +389,7 @@ export class TceMgProvider extends BaseJurisdictionProvider {
     let fullText = details.bodyText;
     let arquivoExtracted = false;
     let arquivoIsPdf = false;
+    let pdfFields: TceMgPdfStructuredFields = {};
     const elapsed = Date.now() - startedAt;
     const remainingBudget = ctx.timeoutMs - elapsed - 400;
 
@@ -396,8 +400,18 @@ export class TceMgProvider extends BaseJurisdictionProvider {
         fullText = `${details.bodyText}\n\nINTEIRO TEOR (${arq.isPdf ? "PDF" : "HTML"}):\n${arq.text}`;
         arquivoExtracted = true;
         arquivoIsPdf = arq.isPdf;
+        if (isTceMgPlaceholderEmenta(details.ementa)) {
+          pdfFields = extractTceMgPdfStructuredFields(arq.text);
+        }
       }
     }
+
+    const ementaFinal = pdfFields.ementa || details.ementa;
+    const decisaoFinal = pdfFields.dispositivo || details.decisao;
+    const dataFinal = pdfFields.dataSessao || details.dataSessao;
+    const anoFinal = pdfFields.ano ?? details.ano;
+    const colegiadoFinal = pdfFields.colegiado || details.colegiado;
+    const entidadeFinal = pdfFields.unidadeJurisdicionada || "NAO_INFORMADA";
 
     return {
       id: `TCE-MG-${details.procNum}`,
@@ -405,19 +419,21 @@ export class TceMgProvider extends BaseJurisdictionProvider {
       exists: true,
       rawTextOrJson: {
         tribunal: "TCE-MG",
-        colegiado: details.colegiado,
+        colegiado: colegiadoFinal,
         especie: details.natureza || "Processo",
         numero: details.procNum,
-        ...(details.ano !== undefined ? { ano: details.ano } : {}),
+        ...(anoFinal !== undefined ? { ano: anoFinal } : {}),
         processo: details.procNum,
         ...(details.relator ? { relator: details.relator } : {}),
-        ...(details.dataSessao ? { dataSessao: details.dataSessao } : {}),
-        entidade: "NAO_INFORMADA",
+        ...(dataFinal ? { dataSessao: dataFinal } : {}),
+        unidadeJurisdicionada: entidadeFinal,
+        entidade: entidadeFinal,
         indexacao: [details.natureza || "PROCESSO", "TCE-MG"],
-        enunciado: details.ementa,
-        tese: details.ementa,
+        enunciado: ementaFinal,
+        tese: ementaFinal,
         voto: fullText,
-        dispositivo: details.decisao,
+        dispositivo: decisaoFinal,
+        ...(pdfFields.quorum ? { quorum: pdfFields.quorum } : {}),
         fonteOficialUrl: detalhesUrl,
         arquivoExtracted,
         pdfExtracted: arquivoIsPdf,

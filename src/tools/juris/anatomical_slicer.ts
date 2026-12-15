@@ -232,12 +232,13 @@ export function sliceAcordaoAnatomically(
     audTiMatch ? audTiMatch[0].trim() : (obj.UNIDADETECNICA ? `Unidade Técnica: ${cleanHtmlAndNormalize(obj.UNIDADETECNICA)}` : "");
 
   // 4A. Fundamentação / Ratio Decidendi
-  const votoRaw = cleanHtmlAndNormalize(
+  const extractedVoto =
     obj.voto ||
-      obj.VOTO ||
-      extractVotoFromText(rawText) ||
-      ""
-  );
+    obj.VOTO ||
+    extractVotoFromText(rawText) ||
+    "";
+  const votoClean = cleanHtmlAndNormalize(extractedVoto);
+  const votoRaw = isSumulaDoc && votoClean === enunciadoTese ? "" : votoClean;
   const ratioDecidendi = votoRaw;
 
   // 5A. Dispositivo / Moduladores
@@ -261,6 +262,7 @@ export function sliceAcordaoAnatomically(
     rawText,
     enunciadoTese,
     normalize: cleanHtmlAndNormalize,
+    isSumula: isSumulaDoc,
   });
   const outcomeSummary = classifyDecisionOutcome(acordaoRaw, enunciadoTese, court);
 

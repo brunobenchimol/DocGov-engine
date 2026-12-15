@@ -128,7 +128,7 @@ describe("v1.7.8 MC-4 — TcuProvider Súmulas Live (/sumula/documento), Acórd�
       const sum289 = res.hits.find((h) => h.id === "SUMULA-TCU-289");
       expect(sum289).toBeDefined();
       expect(sum289?.colegiado).toBe("Plenário");
-      expect(sum289?.dataSessao).toBe("24/02/2016");
+      expect(sum289?.dataSessao).toBe("2016-02-24");
       expect(sum289?.relator).toBe("JOSÉ MUCIO MONTEIRO");
       expect(sum289?.tese).toContain("índices contábeis");
       expect(sum289?.indexacao).toContain("VIGENTE");

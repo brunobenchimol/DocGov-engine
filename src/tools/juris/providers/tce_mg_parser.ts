@@ -50,11 +50,76 @@ export function isTceMgRecaptchaOrBlocked(status: number, html: string): boolean
 
 function normalizeBrDate(raw?: string): string | undefined {
   if (!raw) return undefined;
-  const iso = raw.match(/(?:^|[^\d])(\d{4})-(\d{2})-(\d{2})(?=$|[^\d])/);
-  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
-  const br = raw.match(/(?:^|[^\d])(\d{2})\/(\d{2})\/(\d{4})(?=$|[^\d])/);
-  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  const iso = raw.match(/(?:^|[^\d])(\d{4})-(\d{1,2})-(\d{1,2})(?=$|[^\d])/);
+  if (iso) return `${iso[1]}-${iso[2]!.padStart(2, "0")}-${iso[3]!.padStart(2, "0")}`;
+  const br = raw.match(/(?:^|[^\d])(\d{1,2})\/(\d{1,2})\/(\d{4})(?=$|[^\d])/);
+  if (br) return `${br[3]}-${br[2]!.padStart(2, "0")}-${br[1]!.padStart(2, "0")}`;
   return undefined;
+}
+
+export interface TceMgPdfStructuredFields {
+  unidadeJurisdicionada?: string;
+  colegiado?: string;
+  dataSessao?: string;
+  ano?: number;
+  ementa?: string;
+  dispositivo?: string;
+  quorum?: string;
+}
+
+export function isTceMgPlaceholderEmenta(ementa?: string): boolean {
+  return /\bTCJURIS\s*-\s*EMENTA\s+SEM\s+FORMATA[ÇC][ÃA]O\b/i.test(ementa || "");
+}
+
+export function extractTceMgPdfStructuredFields(pdfText: string): TceMgPdfStructuredFields {
+  const text = String(pdfText || "").replace(/\r\n/g, "\n").trim();
+  if (!text) return {};
+
+  const procMatch = text.match(/Proced[êe]ncia\s*:\s*([^\n\r]+)/i);
+  const unidadeJurisdicionada = procMatch
+    ? cleanHtmlAndNormalize(procMatch[1]!.replace(/\s*(?:Relator|Data|Sess[ãa]o)\s*:[\s\S]*$/i, "")) || undefined
+    : undefined;
+
+  const sessaoMatch = text.match(
+    /(TRIBUNAL\s+PLENO|(?:\d+[ªa]|PRIMEIRA|SEGUNDA)\s+C[ÂA]MARA)\s*[–—-]\s*(\d{1,2}\/\d{1,2}\/\d{4})/i
+  );
+  const colegiado = sessaoMatch ? detectTceMgColegiado(sessaoMatch[1], "", "") : undefined;
+  const dataSessao = sessaoMatch ? normalizeBrDate(sessaoMatch[2]) : undefined;
+  const ano = dataSessao ? parseInt(dataSessao.slice(0, 4), 10) : undefined;
+
+  let ementa: string | undefined;
+  const afterSessao = sessaoMatch
+    ? text.slice((sessaoMatch.index ?? 0) + sessaoMatch[0].length)
+    : text;
+  const ementaBodyMatch = afterSessao.match(
+    /(?:^\s*(?:EMENTA\s*:?\s*)?)([\s\S]{20,}?)(?=\n\s*(?:PARECER|AC[ÓO]RD[ÃA]O|Vistos,\s*relatados)\b)/i
+  );
+  if (ementaBodyMatch) {
+    const cleaned = cleanHtmlAndNormalize(ementaBodyMatch[1]!);
+    if (cleaned.length >= 20 && !isTceMgPlaceholderEmenta(cleaned)) {
+      ementa = cleaned;
+    }
+  }
+
+  const dispMatch = text.match(
+    /\b((?:PARECER|AC[ÓO]RD[ÃA]O|Vistos,\s*relatados)\b[\s\S]{15,}?)(?=\bVotaram\b|$)/i
+  );
+  const dispositivo = dispMatch ? cleanHtmlAndNormalize(dispMatch[1]!) : undefined;
+
+  const quorumMatch = text.match(
+    /\b((?:Votaram,\s*nos\s+termos\s+acima|APROVADO\s+O\s+VOTO\s+DO\s+RELATOR|(?:[ÀA]\s+)?unanimidade|por\s+maioria)[^\n\r]*)/i
+  );
+  const quorum = quorumMatch ? cleanHtmlAndNormalize(quorumMatch[1]!) : undefined;
+
+  return {
+    ...(unidadeJurisdicionada ? { unidadeJurisdicionada } : {}),
+    ...(colegiado ? { colegiado } : {}),
+    ...(dataSessao ? { dataSessao } : {}),
+    ...(ano !== undefined && Number.isFinite(ano) ? { ano } : {}),
+    ...(ementa ? { ementa } : {}),
+    ...(dispositivo ? { dispositivo } : {}),
+    ...(quorum ? { quorum } : {}),
+  };
 }
 
 function extractInputValueById(html: string, idName: string): string | undefined {

@@ -203,9 +203,11 @@ function classifyTcePrHit(hit: RawJurisSearchResult): { bucket: TcPrecedentBucke
   const idx = asCleanText(hit.indexacao).toUpperCase();
   const idText = asCleanText(hit.id).toUpperCase();
   const teseHead = asCleanText(hit.tese).slice(0, 320).toUpperCase();
-  const norm = classifyNormativeAct(`${especie} ${idText} ${idx} ${teseHead}`);
+  const isExplicitAcordao = /\bAC[ÓO]RD[ÃA]O\b/.test(especie) || /^TCE-PR-ACORDAO-/i.test(idText);
+  const normScope = isExplicitAcordao ? `${especie} ${idText} ${idx}` : `${especie} ${idText} ${idx} ${teseHead}`;
+  const norm = classifyNormativeAct(normScope);
   if (norm) return norm;
-  return classifyCamaraOrPleno(col, `${especie} ${idText} ${idx} ${teseHead}`, true);
+  return classifyCamaraOrPleno(col, normScope, true);
 }
 
 function classifyTcmPaHit(hit: RawJurisSearchResult): { bucket: TcPrecedentBucket; kind: string } {
