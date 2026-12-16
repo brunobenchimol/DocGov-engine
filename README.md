@@ -1,4 +1,4 @@
-# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v1.7.17)
+# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v1.7.18)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -87,7 +87,7 @@ Depois de baixado pela primeira vez, o próprio binário consegue verificar nova
 
 ---
 
-## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.17` (Buffer de Estabilização Onda 4 JURIS & Faxina Documental)
+## 2. Destaques da Série `v1.7.x` — Versão Atual `v1.7.18` (Hotfix Onda 4 JURIS & Sinais Factuais)
 
 A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (perícia `PKCS#7/CMS/PAdES` & `/ByteRange`, validador NF-e 44 dígitos, clones `w:rsid` em `.docx` e `forensic_meta` `.xlsx`), a **Camada Universal de I/O (`fs_safe_io.ts`) + Blindagem `ENG-10` + Escopos Efêmeros**, a **Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY <= 1024 B`)** com paridade CLI/MCP, o **Guard Duplo de Contexto** (`<= 500L | <= 43 KB`), a **Exportação Modular `--dump-spec-dir`** (7 arquivos *Read-on-Trigger*), a **Higiene de Handshake MCP** (`DOCX_ENGINE_INSTRUCTIONS <= 4 KB`, `tools/list` enxuto com **16 ferramentas MCP**), o **Corte Limpo Global JURIS** (Cache TTL 24h universal, neutralidade estrita, AGU Relacional, TCU Súmulas `/sumula/documento`, triagem nativa em **6 blocos** para **12/12 cortes**) e as **Ondas 3 & 4 Live-First** (`STF`, `STJ` SQLite/FTS5, `TCE-CE`, `TCDF`, `TCE-PR`, `TCM-PA`, `TCE-SP`, `TCE-PA`, `TCE-MG`).
 
@@ -200,7 +200,7 @@ A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (p
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v1.7.17`):** Inclusão mandatória do campo `"engine_version": "1.7.17"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v1.7.18`):** Inclusão mandatória do campo `"engine_version": "1.7.18"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 1024 B` / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 1024 B` (`<= 880 B` em Gen5/Gen6). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**

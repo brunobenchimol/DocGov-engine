@@ -1,8 +1,8 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v1.7.17)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v1.7.18)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor (`16` tools MCP mantidas até o fechamento da Gen 7), operável de forma autônoma via CLI ou MCP.
-> **Política de Versionamento (Lockstep `DocGov` ↔ `docgov-engine`) & *Buffered Releases*:** A partir da `v1.7.x`, adotamos janelas de amortecimento para absorver *smoke tests* e estabilização pós-entrega (`v1.7.15` pós-Onda 3, `v1.7.17` pós-Onda 4, `v1.7.19` pós-Pregoeiro), mantendo o ciclo corrente pequeno e regressões zeradas.
+> **Política de Versionamento (Lockstep `DocGov` ↔ `docgov-engine`) & *Buffered Releases*:** A partir da `v1.7.x`, adotamos janelas de amortecimento para absorver *smoke tests* e estabilização pós-entrega (`v1.7.15` pós-Onda 3, `v1.7.17`/`v1.7.18` pós-Onda 4, `v1.7.20` pós-Pregoeiro), mantendo o ciclo corrente pequeno e regressões zeradas.
 
 ---
 
@@ -12,9 +12,10 @@
 | :--- | :--- | :--- | :--- |
 | **Gerações 1–7.16** | `v1.0.x`–`v1.7.16` | Núcleo OpenXML/PDF/XLSX, Gen5 (Contratos/ARP/PAS), Gen6/6.5 (TIC, Direta, DEMO, Obras), Gen7.0 (Forense), Lei 2 Bimodal, Guard Duplo, `--dump-spec-dir` e Ondas 3–4 JURIS (`12/12` cortes Live-First) — ver [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) | `[CONCLUÍDO]` |
 | **Geração 7.17** | `v1.7.17` | Buffer de Estabilização Onda 4 JURIS (`TCE-PR`, `TCE-SP`, `TCE-PA`, `TCE-MG`, `TCM-PA`, `TCU`, `STJ` + `canonical_id`/`Relator`) & Faxina Documental (`ROADMAP`/`README`) | `[CONCLUÍDO]` |
-| **Geração 7.18** | `v1.7.18` *(buffer `v1.7.19` \| `Assert 38`)* | Fechamento Gen 7 (`16` tools MCP) — Travas Legais Binárias do Pregoeiro (Sessão & Habilitação) na Rota E: Art. 14/38, ME/EPP `R$ 4,8M` (Art. 4º §§ 1º–2º / LC 123), Balanço Art. 69 (`BigInt` + ECD/Junta), Subcontratação Art. 122 & `audit_coverage` em `state/` | `[PLANEJADO]` |
-| **Geração 7.20** | `v1.7.20` *(`Assert 39`)* | Fechamento Gen 7 (`16` tools MCP) — Governança & Auditoria de Prova de Conceito (`PoC`) Dual-Mode: Edital (Órgão + Inteligência Competitiva/Defesa) & Fase Externa (`Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`, travas TCU `POC_ALL_BIDDERS_BURDEN_BLOCK` e `POC_SUBJECTIVE_CRITERIA_BLOCK`) | `[PLANEJADO]` |
-| **Geração 7.21 — Fecho `1.7.x`** | `v1.7.21` | Otimização de `cases/*/state/*.md` e visões Markdown dos conectores (`search_juris`, `fetch_juris`, `search_pncp`, `fetch_pncp` e auditoria) para redução de consumo de tokens via `read_file` | `[PLANEJADO]` |
+| **Geração 7.18** | `v1.7.18` | Hotfix Final Onda 4 JURIS (`P0.1`–`P2.6`: `TCE-PR`, `TCE-SP` acórdão PDF, `TCM-PA`, `STF`, `TCE-MG`) & Sinais Factuais Puros (`truncated_layers`, `decision_year`, `age_years`, `adverse_hits_count`) | `[CONCLUÍDO]` |
+| **Geração 7.19** | `v1.7.19` *(buffer `v1.7.20` \| `Assert 38`)* | Fechamento Gen 7 (`16` tools MCP) — Travas Legais Binárias do Pregoeiro (Sessão & Habilitação) na Rota E: Art. 14/38, ME/EPP `R$ 4,8M` (Art. 4º §§ 1º–2º / LC 123), Balanço Art. 69 (`BigInt` + ECD/Junta), Subcontratação Art. 122 & `audit_coverage` em `state/` | `[PLANEJADO]` |
+| **Geração 7.21** | `v1.7.21` *(`Assert 39`)* | Fechamento Gen 7 (`16` tools MCP) — Governança & Auditoria de Prova de Conceito (`PoC`) Dual-Mode: Edital (Órgão + Inteligência Competitiva/Defesa) & Fase Externa (`Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`, travas TCU `POC_ALL_BIDDERS_BURDEN_BLOCK` e `POC_SUBJECTIVE_CRITERIA_BLOCK`) | `[PLANEJADO]` |
+| **Geração 7.22 — Fecho `1.7.x`** | `v1.7.22` | Otimização de `cases/*/state/*.md` e visões Markdown dos conectores (`search_juris`, `fetch_juris`, `search_pncp`, `fetch_pncp` e auditoria) para redução de consumo de tokens via `read_file` | `[PLANEJADO]` |
 | **Geração 8.0** | `v1.8.0` *(hotfix `1.8.1`–`1.8.2` \| `Assert 40`)* | Ciclo Contratual & **17ª Tool MCP** (`docgov_audit_contract_lifecycle`): Emissor Oficial de ACT (Art. 88, §§ 3º–4º), Livro-Razão PCA Cross-Caso (Art. 12, VII), Regime `SICX` (Art. 75, § 7º) & Encerramento/TRD | `[PLANEJADO]` |
 | **Geração 8.3** | `v1.8.3` *(hotfix `1.8.4`–`1.8.5` \| `Assert 41`)* | Expansão da **17ª Tool MCP** — Mutabilidade Contratual Documental: Repactuação DEMO (Art. 135), Fato do Príncipe Tributário Objetivo (Art. 134) & Revisão/Reequilíbrio Híbrido (Art. 124, II, "d" / Art. 81, VI Lei 13.303) | `[PLANEJADO]` |
 | **Geração 8.6** | `v1.8.6` *(hotfix `1.8.7`–`1.8.9` \| `Assert 42`)* | Reajuste em Sentido Estrito + Abertura Open-Data & **18ª Tool MCP** (`fetch_official_economic_indices`): Kernel Open-Data + `BACEN SGS/Olinda` & `IBGE SIDRA` (`IPCA`, `INPC`, `ICTI`, `IST`, `INCC`) plugados no motor `BigInt` | `[PLANEJADO]` |
@@ -44,17 +45,17 @@
 
 ## 🛠️ MARCOS PLANEJADOS (DETALHAMENTO)
 
-### MARCO 10.2 — `v1.7.18` (Geração 7.18 — Travas Legais Binárias do Pregoeiro em Sessão & Habilitação — 16 Tools MCP Mantidas) *(Buffer pós-Pregoeiro: `v1.7.19` | `Assert 38`)*
+### MARCO 10.2 — `v1.7.19` (Geração 7.19 — Travas Legais Binárias do Pregoeiro em Sessão & Habilitação — 16 Tools MCP Mantidas) *(Buffer pós-Pregoeiro: `v1.7.20` | `Assert 38`)*
 - [ ] **10.2.1. Integração Determinística à Rota E (`docgov_evaluate_bidding_proposals` e `docgov_audit_direct_contracting`):**
   - **Impedimentos Objetivos (Art. 14 Lei 14.133/2021 & Art. 38 Lei 13.303/2016):** Sanção vigente no CNPJ ou sócio majoritário, autoria de projeto (básico/executivo/TR) e vínculo funcional impeditivo.
   - **Travas Aritméticas ME/EPP (Art. 4º, §§ 1º–2º Lei 14.133/2021 & LC 123/2006):** Bloqueio quando valor estimado do lote ou soma de contratos declarados no ano-calendário exceder `R$ 4.800.000,00`.
   - **Consistência do Balanço Patrimonial (Art. 69 Lei 14.133/2021):** Equação fundamental em `BigInt` (`Ativo == Passivo + Patrimônio Líquido`) e autenticação documental (`ECD` ou Junta Comercial sem falso positivo tributário).
   - **Subcontratação Ilícita (Art. 122) & `audit_coverage` em `state/`:** Bloqueio sobre parcela principal habilitatória, impedimento do subcontratado (Art. 122, § 3º) e relatório em disco preservando MCP `< 900B`.
 
-### MARCO 10.3 — `v1.7.20` (Geração 7.20 — Governança & Auditoria de Prova de Conceito `PoC` Dual-Mode — 16 Tools MCP Mantidas) *(`Assert 39`)*
+### MARCO 10.3 — `v1.7.21` (Geração 7.21 — Governança & Auditoria de Prova de Conceito `PoC` Dual-Mode — 16 Tools MCP Mantidas) *(`Assert 39`)*
 - [ ] **10.3.1. `PoC` Dual-Mode (Análise de Edital + Fase Externa):** Visão do Órgão e Inteligência Competitiva/Defesa no edital; seleção exclusiva do 1º colocado provisório na fase externa com `Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`; travas TCU `[POC_ALL_BIDDERS_BURDEN_BLOCK]` e `[POC_SUBJECTIVE_CRITERIA_BLOCK]`.
 
-### MARCO 10.4 — `v1.7.21` (Geração 7.21 — Fecho `1.7.x`: Otimização de `cases/*/state/*.md` & Visões Markdown *(reavaliável pós-uso real)*)
+### MARCO 10.4 — `v1.7.22` (Geração 7.22 — Fecho `1.7.x`: Otimização de `cases/*/state/*.md` & Visões Markdown *(reavaliável pós-uso real)*)
 - [ ] **10.4.1.** Enxugamento estrutural dos artefatos em `cases/*/state/*.md` (visões de `search_juris`, `fetch_juris`, `search_pncp`, `fetch_pncp` e auditoria) para reduzir tokens em leituras `read_file` sem perda de rastreabilidade.
 
 ### SÉRIE `v1.8.x` (GERAÇÃO 8 — Ciclo Contratual Completo & Ponte Open-Data, desacoplada de fraude)

@@ -6,6 +6,22 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [1.7.18] - 2026-12-16 — Hotfix Onda 4 JURIS & Sinais Factuais
+
+### Added
+- **Sinais Factuais Puros em `fetch_juris` e `search_juris` (`src/tools/juris/anatomical_metadata_helpers.ts`, `fetch_juris.ts`, `search_juris.ts`, `juris_search_store.ts`, `juris_hybrid_envelopes.ts`, `precedent_triage_core.ts`, `juris_triage_dispatcher.ts`):** Exposição de `truncated_layers` (`boolean`), `decision_year` (`number | null`) e `age_years` (`number | null`, aritmética pura `anoAtual - decision_year` sem corte normativo hardcoded) no envelope de `fetch_juris` (`POINTER <= 1.024 B`), além de `adverse_hits_count` (`number` contando `ADVERSE_DISTINGUISHING_REQUIRED`, preservado em `POINTER <= 880 B` quando `> 0` e omitido apenas em corte extremo quando `=== 0`) no retorno de `search_juris`, mantendo `tools/list = 24.315` chars.
+- **Suíte Determinística `v1.7.18` (`test/juris/v1718_hotfix_wave4_and_facts.test.ts`):** Cobertura hermética com `Bun.serve` + `pdf-lib` + cache TTL isolado para todos os itens `P0.1`–`P2.6`, sinais factuais puros sob `POINTER` e as blindagens de host, regex, sub-timeout e neutralidade de `NOTICIA_PORTAL`.
+
+### Changed
+- **Rótulo Lexical Explícito de `statutory_bridge_applied` & `buildCanonicalJurisId` Modular (`src/tools/juris/juris_search_renderer.ts`, `anatomical_slicer.ts`, `anatomical_metadata_helpers.ts`):** Bloco `statutory_bridge_applied` em `juris_search_results.md` rotulado explicitamente como *"Expansão Lexical de Busca (Statutory Bridge — não constitui precedente verificado nem tese aplicável)"* mantendo a chave JSON intacta; extração de helpers em `anatomical_metadata_helpers.ts` mantendo todos os `.ts` editados `<= 470L`.
+- **Shift `+1` do Ciclo 3 & Sync Spec (`ROADMAP.md`, `src/mcp/spec/juris.ts`, `docs/especificacao_motor.md`, `docs/CAPABILITIES_EVOLUTION_HISTORY.md`):** Reordenação do Ciclo 3 (`v1.7.18` Hotfix Final Onda 4 `[CONCLUÍDO]`, `v1.7.19`/`v1.7.20` Pregoeiro, `v1.7.21` `PoC`, `v1.7.22` Otimização Markdown) e atualização de especificação mantendo `specs/juris.md <= 400L | <= 38 KB`.
+
+### Fixed
+- **`P0.1` (`TCE-PR` — `tce_pr_parser.ts`, `tce_pr_provider.ts`):** Regex não-gananciosa na remoção do botão `Copiar Ementa` (preservando a Ficha Técnica), leitura correta de `#divRelator` + irmão sem retornar literal `"Relator"`, extração de `numero`/`ano`/`processo` exclusivamente dos metadados oficiais (sem contaminação por citações em `dsResumo` como `3282/2026` <-> `1722/2026`), descarte automático de cache TTL `index` contaminado com fallback para `POST Buscar` e truncamento limpo na Camada 5.
+- **`P0.2` (`TCE-SP` — `tce_sp_parser.ts`, `tce_sp_provider.ts`):** Remoção de formulários/tabela `Download` da Camada 5 e de `inteiroTeorTexto`, extração via `unpdf` do PDF oficial `arqs_juri/pdf/...` (validando host `baseUrl` ou `*.tce.sp.gov.br` sob `DOCGOV_TCE_SP_PDF_TIMEOUT_MS`) promovendo `colegiado`, `dataSessao` ISO (`YYYY-MM-DD`), ementa completa e dispositivo com fallback limpo para a ficha HTML.
+- **`P0.3` (`TCM-PA` — `tcm_pa_provider.ts`, `tc_precedent_triage.ts`, `precedent_triage_core.ts`):** Sub-timeout dedicado (`8500ms` em `searchTimeoutMs = 10s`), suporte a `|` em chamadas diretas ao conector, emissão de `coverage_warning` se `legislacao-e-atos` degradar com `posts` ativo, classificação de `TCM-PA-ATO-*` (exceto `ACORDAO`) em `sumulas_prejulgados_consultas` com `camaras = 0`, e exibição do título real em `TCM-PA-WP-*` na lista triada.
+- **`P1.4` & `P2.6` (`STF SV 10`, `TCE-MG`, `NOTICIA_PORTAL` e Corte Limpo — `stf_fetch_plan.ts`, `anatomical_markdown.ts`, `tce_mg_parser.ts`, `tce_mg_provider.ts`, `relevance_scorer.ts`, `anatomical_extractors.ts`):** Relator `"Tribunal Pleno (Súmula [Vinculante])"` no `STF` e eliminação de `NAO_INFORMADO (NAO_INFORMADO | Vigência: VIGENTE)` na Camada 6; limpeza de pipe/`Quórum`/placeholder residual na Camada 4 do `TCE-MG`; `outcome: "NOTICIA_PORTAL"` + `stance_alignment: "NEUTRAL"` sem inflar `adverse_hits_count`; e truncamento limpo em fronteira de palavra em `tese_short` e Camada 5.
+
 ## [1.7.17] - 2026-12-15 — Buffer de Estabilização Onda 4 JURIS & Faxina Documental
 
 ### Added
