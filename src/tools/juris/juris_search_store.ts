@@ -146,6 +146,10 @@ export async function persistAccumulatedJurisSearch(params: {
 
       const queriesHistory = [...prevHistory, historyEntry];
 
+      const adverseHitsCount = consolidatedResults.filter(
+        (r) => r.stance_alignment === "ADVERSE_DISTINGUISHING_REQUIRED"
+      ).length;
+
       const fileResult: SearchJurisFileResult = {
         engine_version: currentRound.engine_version,
         timestamp: currentRound.timestamp,
@@ -158,6 +162,7 @@ export async function persistAccumulatedJurisSearch(params: {
         ...(currentRound.client_regime ? { client_regime: currentRound.client_regime } : {}),
         total_hits: currentHits.length,
         total_accumulated: consolidatedResults.length,
+        adverse_hits_count: adverseHitsCount,
         statutory_bridge_applied: currentRound.statutory_bridge_applied,
         normative_bridge: currentRound.normative_bridge,
         jurisdiction_routing: currentRound.jurisdiction_routing,

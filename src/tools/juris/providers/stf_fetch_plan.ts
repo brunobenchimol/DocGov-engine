@@ -145,6 +145,17 @@ export function mapStfHitToResult(hit: any): RawJurisSearchResult {
   const tese = typeof rawTese === "string" ? cleanHtmlAndNormalize(rawTese) : String(rawTese || "");
   const rawDisp = hit.decisao_texto || hit.acordao_ata || hit.dispositivo;
 
+  const isSumulaHit =
+    (hit.base || "") === "sumulas" ||
+    Boolean(hit.sumula_texto) ||
+    /^s[úu]mula/i.test(String(hit.titulo || ""));
+  const isVinculanteHit = /vinculante/i.test(String(hit.titulo || hit.processo || id || ""));
+  const defaultRelator = isSumulaHit
+    ? isVinculanteHit
+      ? "Tribunal Pleno (Súmula Vinculante)"
+      : "Tribunal Pleno (Súmula)"
+    : "Ministro Relator";
+
   return {
     id,
     court: "STF",
@@ -156,7 +167,7 @@ export function mapStfHitToResult(hit: any): RawJurisSearchResult {
       hit.relator_acordao_nome ||
       hit.relator_processo_nome ||
       hit.relator ||
-      "Ministro Relator",
+      defaultRelator,
     dataSessao: dataStr,
     entidade: hit.partes_lista_texto || hit.entidade || hit.partes || "NAO_INFORMADA",
     indexacao:
@@ -234,10 +245,13 @@ export function buildStfNormalizedFetchPayload(
     ? cleanHtmlAndNormalize(String(item.documental_tese_texto))
     : undefined;
 
+  const isVinculante = /vinculante/i.test(String(item.titulo || mapped.processo || idOrRef));
+
   return {
     ...item,
     id: mapped.id || idOrRef,
     tribunal: "STF",
+    ...(isSumula ? { especie: isVinculante ? "Súmula Vinculante" : "Súmula" } : {}),
     numero: mapped.numero,
     ...(mapped.ano !== undefined ? { ano: mapped.ano } : {}),
     colegiado: mapped.colegiado,

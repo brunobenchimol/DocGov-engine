@@ -447,4 +447,7 @@ export function compactSearchJurisSyntheticPayload(
       delete payload.live_degraded;
     }
   }
+  if (!fits() && payload.adverse_hits_count === 0) {
+    delete (payload as any).adverse_hits_count;
+  }
 }

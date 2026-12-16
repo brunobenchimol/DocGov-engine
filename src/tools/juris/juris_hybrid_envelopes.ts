@@ -131,6 +131,9 @@ export async function buildFetchJurisHybridEnvelope(args: {
       // Nunca truncar palavra no meio: se composto ("A / B"), preservar o 1º enum completo
       payload.outcome = payload.outcome.split("/")[0].trim();
     }
+    if (byteSize() > targetBytes) {
+      delete (payload as any).inteiro_teor_full_md;
+    }
   };
 
   const envelope = await buildHybridMcpEnvelope({

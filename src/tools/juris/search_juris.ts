@@ -15,6 +15,7 @@ import {
 } from "./provider_registry.ts";
 import { expandQueryWithStatutoryBridge } from "./statutory_bridge.ts";
 import { dedupeAndScoreJurisHits } from "./relevance_scorer.ts";
+import { truncateCleanWithEllipsis } from "./anatomical_metadata_helpers.ts";
 import {
   normalizeClientRegime,
   normalizeClientSphere,
@@ -232,7 +233,7 @@ export function formatSearchJurisSyntheticResult(
     relevance_score: h.relevance_score,
     stance_alignment: h.stance_alignment || "NEUTRAL",
     outcome: h.outcome || "DECISAO",
-    tese_short: (h.tese_short || h.tese || "").slice(0, 110),
+    tese_short: truncateCleanWithEllipsis(h.tese_short || h.tese || "", 110),
   }));
 
   const liveDegraded = buildLiveDegradedNotices(
@@ -245,6 +246,13 @@ export function formatSearchJurisSyntheticResult(
   const resolvedClientRegime =
     fileResult.client_regime ?? fileResult.agu_triage?.client_regime;
 
+  const adverseHitsCount =
+    typeof fileResult.adverse_hits_count === "number"
+      ? fileResult.adverse_hits_count
+      : (fileResult.results || roundSource).filter(
+          (r) => r.stance_alignment === "ADVERSE_DISTINGUISHING_REQUIRED"
+        ).length;
+
   const payload: SearchJurisSyntheticResult = {
     status: "success",
     engine_version: VERSION,
@@ -255,6 +263,7 @@ export function formatSearchJurisSyntheticResult(
     ...(resolvedClientRegime ? { client_regime: resolvedClientRegime } : {}),
     total_hits: fileResult.total_hits,
     total_accumulated: fileResult.total_accumulated ?? fileResult.results.length,
+    adverse_hits_count: adverseHitsCount,
     statutory_bridge_applied: compact
       ? fileResult.statutory_bridge_applied.slice(0, 2)
       : [...fileResult.statutory_bridge_applied],

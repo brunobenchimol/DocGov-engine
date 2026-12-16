@@ -4,6 +4,7 @@
 // ============================================================================
 
 import type { TopicSectionSlice } from "./types.ts";
+import { truncateCleanBoundary } from "./anatomical_markdown.ts";
 
 /**
  * Remove rodapés repetitivos de assinatura digital, form-feeds e cabeçalhos
@@ -254,18 +255,18 @@ export function extractOperativeCommands(params: {
     const acordamMatch = acordaoRaw.match(
       /ACORDAM[\s\S]*?(?=(?:Bras[íi]lia|Firmado|\n\s*Ministr[oa]|$))/i
     );
-    return [acordamMatch ? acordamMatch[0].trim() : acordaoRaw.slice(0, 800)];
+    return [truncateCleanBoundary(acordamMatch ? acordamMatch[0].trim() : acordaoRaw, 800).text];
   }
   if (rawDispositivo) {
     return [normalize(rawDispositivo)];
   }
   if (acordaoRaw.length > 0) {
-    return [acordaoRaw.slice(0, 800)];
+    return [truncateCleanBoundary(acordaoRaw, 800).text];
   }
   if (isSumula) {
     return ["Enunciado normativo consolidado na Camada 2B."];
   }
-  return [enunciadoTese.slice(0, 800)];
+  return [truncateCleanBoundary(enunciadoTese, 800).text];
 }
 
 /**

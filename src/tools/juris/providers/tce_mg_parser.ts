@@ -71,13 +71,25 @@ export function isTceMgPlaceholderEmenta(ementa?: string): boolean {
   return /\bTCJURIS\s*-\s*EMENTA\s+SEM\s+FORMATA[ÇC][ÃA]O\b/i.test(ementa || "");
 }
 
+export function stripTceMgPlaceholderFromBody(bodyText: string): string {
+  return String(bodyText || "")
+    .replace(/(?:^|\n)\s*EMENTA\s*:\s*\n*\s*TCJURIS\s*-\s*EMENTA\s+SEM\s+FORMATA[ÇC][ÃA]O\b[^\n]*/gi, "")
+    .replace(/\bTCJURIS\s*-\s*EMENTA\s+SEM\s+FORMATA[ÇC][ÃA]O\b/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function extractTceMgPdfStructuredFields(pdfText: string): TceMgPdfStructuredFields {
   const text = String(pdfText || "").replace(/\r\n/g, "\n").trim();
   if (!text) return {};
 
   const procMatch = text.match(/Proced[êe]ncia\s*:\s*([^\n\r]+)/i);
   const unidadeJurisdicionada = procMatch
-    ? cleanHtmlAndNormalize(procMatch[1]!.replace(/\s*(?:Relator|Data|Sess[ãa]o)\s*:[\s\S]*$/i, "")) || undefined
+    ? cleanHtmlAndNormalize(
+        procMatch[1]!
+          .replace(/\s*(?:\|\s*)?(?:Relator|Data|Sess[ãa]o|Natureza|Processo)\s*:[\s\S]*$/i, "")
+          .replace(/^[\s|:]+|[\s|]+$/g, "")
+      ) || undefined
     : undefined;
 
   const sessaoMatch = text.match(
@@ -109,7 +121,9 @@ export function extractTceMgPdfStructuredFields(pdfText: string): TceMgPdfStruct
   const quorumMatch = text.match(
     /\b((?:Votaram,\s*nos\s+termos\s+acima|APROVADO\s+O\s+VOTO\s+DO\s+RELATOR|(?:[ÀA]\s+)?unanimidade|por\s+maioria)[^\n\r]*)/i
   );
-  const quorum = quorumMatch ? cleanHtmlAndNormalize(quorumMatch[1]!) : undefined;
+  const quorum = quorumMatch
+    ? cleanHtmlAndNormalize(quorumMatch[1]!).replace(/[,;:\s]+$/, "")
+    : undefined;
 
   return {
     ...(unidadeJurisdicionada ? { unidadeJurisdicionada } : {}),

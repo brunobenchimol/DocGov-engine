@@ -9,6 +9,7 @@ import type {
   StanceAlignment,
 } from "./types.ts";
 import { findStatutoryBridgesForText, hasProcurementContext, isStateItEntity } from "./statutory_bridge.ts";
+import { isPortalNewsRecord, truncateCleanWithEllipsis } from "./anatomical_metadata_helpers.ts";
 
 const STOPWORDS = new Set([
   "de", "a", "o", "da", "do", "em", "para", "com", "por", "sobre", "uma", "um",
@@ -55,8 +56,10 @@ export function tokenizeQuery(text: string): string[] {
 export function classifyDecisionOutcome(
   dispositivo?: string,
   tese?: string,
-  court?: string
+  court?: string,
+  isPortalNews?: boolean
 ): string {
+  if (isPortalNews) return "NOTICIA_PORTAL";
   const dispClean = (dispositivo || "").toLowerCase();
   const teseClean = (tese || "").toLowerCase();
   const combined = `${dispClean} ${teseClean}`.trim();
@@ -154,7 +157,8 @@ export function scoreJurisItem(
 
   const searchableText = `${item.indexacao || ""} ${item.tese || ""} ${item.dispositivo || ""}`.toLowerCase();
   const queryTokens = tokenizeQuery(query);
-  const outcome = classifyDecisionOutcome(item.dispositivo, item.tese, item.court);
+  const isPortalNews = isPortalNewsRecord(item);
+  const outcome = classifyDecisionOutcome(item.dispositivo, item.tese, item.court, isPortalNews);
 
   const isPureNeutralQuery =
     stance === "NEUTRAL" &&
@@ -274,7 +278,11 @@ export function scoreJurisItem(
   let tacticalPenalty = 0;
   let stanceAlignment: StanceAlignment = "NEUTRAL";
 
-  if (stance === "DEFENSE") {
+  if (outcome === "NOTICIA_PORTAL") {
+    stanceScore = 8;
+    tacticalPenalty = 0;
+    stanceAlignment = "NEUTRAL";
+  } else if (stance === "DEFENSE") {
     if (isPrimaryAdverseToDefense) {
       stanceScore = 0;
       tacticalPenalty = -15;
@@ -408,7 +416,7 @@ export function dedupeAndScoreJurisHits(
     if (!existing) {
       const scoring = scoreJurisItem(raw, matchedQuery || fallbackQuery, options);
       const teseClean = (raw.tese || "").replace(/\s+/g, " ").trim();
-      const teseShort = teseClean.length > 180 ? `${teseClean.slice(0, 177)}...` : teseClean;
+      const teseShort = truncateCleanWithEllipsis(teseClean, 180);
 
       hitMap.set(dedupeKey, {
         id: raw.id,

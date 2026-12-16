@@ -13,6 +13,7 @@ import type {
   TstTriageResult,
 } from "./types.ts";
 import { buildLiveDegradedNotices } from "./juris_search_store.ts";
+import { truncateCleanWithEllipsis } from "./anatomical_metadata_helpers.ts";
 
 function sanitizeCell(value: string): string {
   return value.replace(/\s+/g, " ").replace(/\|/g, "/").trim();
@@ -65,7 +66,7 @@ export function generateJurisSearchMarkdown(
   }
 
   if (res.statutory_bridge_applied.length > 0) {
-    md += `## 🌉 Pontes Normativas Aplicadas (Statutory Bridge)\n`;
+    md += `## 🌉 Expansão Lexical de Busca (Statutory Bridge — não constitui precedente verificado nem tese aplicável)\n`;
     for (const b of res.statutory_bridge_applied) {
       md += `- ${b}\n`;
     }
@@ -112,7 +113,7 @@ export function generateJurisSearchMarkdown(
 
   for (const item of res.results) {
     const metaCol = formatConsolidatedMetaCell(item);
-    const teseMini = (item.tese_short || item.tese || "").slice(0, 140).replace(/\|/g, "/");
+    const teseMini = truncateCleanWithEllipsis(item.tese_short || item.tese || "", 140).replace(/\|/g, "/");
     const adverseNotice =
       item.stance_alignment === "ADVERSE_DISTINGUISHING_REQUIRED"
         ? " ⚠️ `[ADVERSO — EXIGE DISTINGUISHING]`"

@@ -146,7 +146,14 @@ export function generateSlicedDossierMarkdown(
   md += `\n`;
 
   md += `## 6. Quórum & Fecho\n`;
-  md += `- **Quórum:** ${layers.layer_6A_closing_quorum.quorum} (${layers.layer_6A_closing_quorum.votos})\n`;
+  const q6 = layers.layer_6A_closing_quorum.quorum;
+  const v6 = layers.layer_6A_closing_quorum.votos || "";
+  if (q6 === "NAO_INFORMADO" && v6.startsWith("NAO_INFORMADO")) {
+    const extra6 = v6.replace(/^NAO_INFORMADO\s*(?:\|\s*)?/, "").trim();
+    md += extra6 ? `- **Quórum:** NAO_INFORMADO (${extra6})\n` : `- **Quórum:** NAO_INFORMADO\n`;
+  } else {
+    md += `- **Quórum:** ${q6} (${v6})\n`;
+  }
   if (layers.layer_6A_closing_quorum.eficacia_relacional) {
     md += `- **Eficácia Relacional (AGU):** \`${layers.layer_6A_closing_quorum.eficacia_relacional}\` (Esfera: \`${layers.layer_6A_closing_quorum.client_sphere || "NAO_INFORMADA"}\` | Regime: \`${layers.layer_6A_closing_quorum.client_regime || "NAO_INFORMADO"}\`)\n`;
     if (layers.layer_6A_closing_quorum.justificativa_relacional) {

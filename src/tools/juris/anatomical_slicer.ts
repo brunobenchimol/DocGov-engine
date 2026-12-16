@@ -32,9 +32,15 @@ import {
   splitIntoTopicSlicesSafe,
   stripAmicusCuriaeBlocks,
 } from "./anatomical_extractors.ts";
+import {
+  buildCanonicalJurisId,
+  DOSSIER_TRUNCATION_MARKER,
+  isPortalNewsRecord,
+  resolveRelatorAndSumulaFlag,
+} from "./anatomical_metadata_helpers.ts";
 
 import { decodeHtmlEntities } from "./html_entities.ts";
-export { truncateCleanBoundary };
+export { buildCanonicalJurisId, truncateCleanBoundary };
 
 /**
  * Remove tags HTML, entidades HTML e quebras redundantes.
@@ -137,15 +143,11 @@ export function sliceAcordaoAnatomically(
     procClean ||
     rawText.match(/Processo\s*[:\s]*([0-9./-]+)/i)?.[1] ||
     "N/A";
-  const isStateOrMuniTc = /^(?:TCE|TCM|TCDF)\b/i.test(String(court));
-  const isSumulaDoc = /s[úu]mula/i.test(String(obj.especie || obj.tipo || ""));
-  const relator =
-    obj.relator ||
-    obj.RELATOR ||
-    obj.AUTORTESE ||
-    rawText.match(/\bRelator(?:a)?\s*:\s*([^\n\r]+)/i)?.[1] ||
-    rawText.match(/\b(?:Ministr[oa]|Relator(?:a)?)\s*:\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][^\n\r]{3,60})/i)?.[1] ||
-    (isSumulaDoc ? "Tribunal Pleno (Súmula)" : isStateOrMuniTc ? "NAO_INFORMADO" : "Ministro Relator");
+  const { relator, isSumulaDoc } = resolveRelatorAndSumulaFlag({
+    court: String(court),
+    obj,
+    rawText,
+  });
   const dataSessao =
     obj.dataSessao ||
     obj.data ||
@@ -264,7 +266,8 @@ export function sliceAcordaoAnatomically(
     normalize: cleanHtmlAndNormalize,
     isSumula: isSumulaDoc,
   });
-  const outcomeSummary = classifyDecisionOutcome(acordaoRaw, enunciadoTese, court);
+  const isPortalNews = isPortalNewsRecord(obj);
+  const outcomeSummary = classifyDecisionOutcome(acordaoRaw, enunciadoTese, court, isPortalNews);
 
   // 6A. Quórum de Fecho & Eficácia Relacional (AGU) + Vigência
   const isAgu = court === "AGU" || /AGU/i.test(court);
@@ -404,6 +407,7 @@ export function sliceAcordaoAnatomically(
     options.topicFilter,
     options.fullRelLink
   );
+  const truncatedLayers = dossieMarkdown.includes(DOSSIER_TRUNCATION_MARKER);
 
   // Gera Markdown de Estágio 3 (Inteiro Teor Estruturado)
   const fullMarkdown = generateFullAnatomicalMarkdown(canonicalId, layers, relatorioRaw, votoRaw, acordaoRaw);
@@ -412,56 +416,8 @@ export function sliceAcordaoAnatomically(
     layers,
     topicsMatched: matchedSections.length,
     matchedSections,
+    truncatedLayers,
     dossieMarkdown,
     fullMarkdown,
   };
-}
-
-export function buildCanonicalJurisId(params: {
-  court: string;
-  numero: string | number;
-  ano?: number;
-  colegiado: string;
-  especie?: string;
-}): string {
-  const court = String(params.court || "TCU").trim();
-  const courtUpper = court.toUpperCase();
-  const numStr = String(params.numero || "S/N").trim();
-  const colPart = String(params.colegiado || "Plenário")
-    .toUpperCase()
-    .replace(/\s+/g, "_");
-  const anoPart = params.ano !== undefined ? `-${params.ano}` : "";
-  const effectiveAno = params.ano !== undefined && numStr.endsWith(`-${params.ano}`) ? "" : anoPart;
-  const especieUpper = String(params.especie || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase();
-
-  if (courtUpper === "TCE-SP" && /SUMULA/.test(especieUpper)) {
-    const cleanNum = numStr.replace(/^(?:SUMULA[-_]?TCE[-_]?SP[-_]?|SUMULA[-_]?TCESP[-_]?)/i, "");
-    return `SUMULA-TCE-SP-${cleanNum}`;
-  }
-
-  if (courtUpper === "TCM-PA" && /RESOLUCAO/.test(especieUpper)) {
-    const cleanNum = numStr.replace(/^(?:RESOLUCAO[-_]?TCM[-_]?PA[-_]?)/i, "");
-    return `RESOLUCAO-TCM-PA-${cleanNum}${effectiveAno}-${colPart}`;
-  }
-
-  if (courtUpper === "TCE-PA") {
-    const numUpper = numStr.toUpperCase();
-    if (/^(?:ACORDAO|RESOLUCAO|SUMULA|DOC)[-_]TCE[-_]?PA[-_]/i.test(numUpper)) {
-      return `${numStr}${effectiveAno}-${colPart}`;
-    }
-    if (/^TCE[-_]?PA[-_](?:DOC|ACORDAO|RESOLUCAO|SUMULA|PREJULGADO|CONSULTA|ATO)[-_]/i.test(numUpper)) {
-      return `${numStr}${effectiveAno}-${colPart}`;
-    }
-    if (/RESOLUCAO/.test(especieUpper)) {
-      return `RESOLUCAO-TCE-PA-${numStr}${effectiveAno}-${colPart}`;
-    }
-    if (/SUMULA/.test(especieUpper)) {
-      return `SUMULA-TCE-PA-${numStr}`;
-    }
-  }
-
-  return `ACORDAO-${court}-${numStr}${anoPart}-${colPart}`;
 }

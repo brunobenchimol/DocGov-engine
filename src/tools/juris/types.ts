@@ -171,6 +171,7 @@ export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
   client_regime?: ClientRegime;
   total_hits: number;
   total_accumulated?: number;
+  adverse_hits_count?: number;
   statutory_bridge_applied: string[];
   jurisdiction_routing: JurisdictionRoutingInfo;
   live_degraded?: string[];
@@ -206,6 +207,7 @@ export interface SearchJurisFileResult {
   client_regime?: ClientRegime;
   total_hits: number;
   total_accumulated?: number;
+  adverse_hits_count?: number;
   statutory_bridge_applied: string[];
   normative_bridge: string[]; // alias obrigatório para statutory_bridge_applied (.NET Gen4)
   jurisdiction_routing: JurisdictionRoutingInfo;
@@ -273,6 +275,7 @@ export interface SlicedDossierResult {
   layers: AnatomicalLayers;
   topicsMatched: number;
   matchedSections: TopicSectionSlice[];
+  truncatedLayers?: boolean;
   dossieMarkdown: string;
   fullMarkdown: string;
 }
@@ -306,6 +309,9 @@ export interface FetchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
   outcome: string;
   layers_extracted: string[];
   topics_matched: number;
+  truncated_layers?: boolean;
+  decision_year?: number | null;
+  age_years?: number | null;
   dossie_sliced_md: string;
   inteiro_teor_full_md: string;
   next_step_hint: string;

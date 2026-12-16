@@ -20,6 +20,10 @@ import {
   sliceAcordaoAnatomically,
 } from "./anatomical_slicer.ts";
 import {
+  computeDecisionYearAndAge,
+  DOSSIER_TRUNCATION_MARKER,
+} from "./anatomical_metadata_helpers.ts";
+import {
   formatStjCorpusIncompleteError,
   isStjCorpusIncompleteError,
 } from "./triage_types.ts";
@@ -186,6 +190,13 @@ export function formatFetchJurisSyntheticResult(
   const relFull = formatCompactMcpPath(result.fullPath, baseDir);
   const l = result.slicedResult.layers;
   const source: JurisOrigin = result.source || "LIVE";
+  const truncatedLayers =
+    result.slicedResult.truncatedLayers ??
+    result.slicedResult.dossieMarkdown.includes(DOSSIER_TRUNCATION_MARKER);
+  const { decision_year, age_years } = computeDecisionYearAndAge(
+    l.layer_1A_metadata.ano,
+    l.layer_1A_metadata.dataSessao
+  );
 
   const payload: FetchJurisSyntheticResult = {
     status: "success",
@@ -195,11 +206,14 @@ export function formatFetchJurisSyntheticResult(
     canonical_id: result.canonicalId,
     court: result.court,
     colegiado: l.layer_1A_metadata.colegiado,
-    relator: l.layer_1A_metadata.relator || "Relator",
+    relator: l.layer_1A_metadata.relator || "NAO_INFORMADO",
     regime_detected: l.layer_1B_entity_regime.regimeLegal,
     outcome: l.outcome_summary,
     layers_extracted: ["1A", "1B", "2A", "2B", "3A", "3B", "3C", "4A", "5A", "6A"],
     topics_matched: result.slicedResult.topicsMatched,
+    truncated_layers: truncatedLayers,
+    decision_year,
+    age_years,
     dossie_sliced_md: relDossie,
     inteiro_teor_full_md: relFull,
     next_step_hint: `Consulte ${relDossie} para citação e ${relFull} para leitura integral.`,

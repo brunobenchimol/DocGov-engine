@@ -24,6 +24,7 @@ import {
   isTceMgRecaptchaOrBlocked,
   parseTceMgDetalhesHtml,
   parseTceMgSearchHtml,
+  stripTceMgPlaceholderFromBody,
   type TceMgPdfStructuredFields,
 } from "./tce_mg_parser.ts";
 
@@ -397,12 +398,13 @@ export class TceMgProvider extends BaseJurisdictionProvider {
       const subBudgetMs = resolveArqSubBudgetMs(remainingBudget);
       const arq = await tryDownloadArquivoInteiroTeor(baseUrl, details.arquivoRef, subBudgetMs);
       if (arq) {
-        fullText = `${details.bodyText}\n\nINTEIRO TEOR (${arq.isPdf ? "PDF" : "HTML"}):\n${arq.text}`;
         arquivoExtracted = true;
         arquivoIsPdf = arq.isPdf;
         if (isTceMgPlaceholderEmenta(details.ementa)) {
           pdfFields = extractTceMgPdfStructuredFields(arq.text);
         }
+        const baseBody = pdfFields.ementa ? stripTceMgPlaceholderFromBody(details.bodyText) : details.bodyText;
+        fullText = `${baseBody}\n\nINTEIRO TEOR (${arq.isPdf ? "PDF" : "HTML"}):\n${arq.text}`;
       }
     }
 

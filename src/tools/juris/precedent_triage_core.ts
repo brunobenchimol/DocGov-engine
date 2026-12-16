@@ -6,6 +6,7 @@
 import { basename } from "node:path";
 import type { RawJurisSearchResult, SearchJurisSyntheticResult } from "./types.ts";
 import type { TriageBucketItem } from "./triage_types.ts";
+import { truncateCleanWithEllipsis } from "./anatomical_metadata_helpers.ts";
 
 export type { TriageBucketItem };
 
@@ -250,6 +251,7 @@ export function pushUniqueIds(
 
 export function trimTitle(title: string, maxLen: number): string {
   if (title.length <= maxLen) return title;
+  if (maxLen >= 20) return truncateCleanWithEllipsis(title, maxLen);
   return maxLen <= 3 ? title.slice(0, maxLen) : `${title.slice(0, maxLen - 3)}...`;
 }
 
@@ -419,4 +421,7 @@ export function trimOptionalFieldsBeforeDrop(
   if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).queries_executed;
   if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).stance;
   if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).regime;
+  if (jsonUtf8Bytes(payload) > maxBytes && payload.adverse_hits_count === 0) {
+    delete (payload as any).adverse_hits_count;
+  }
 }
