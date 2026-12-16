@@ -5,6 +5,7 @@
 
 import type { RawJurisSearchResult } from "../types.ts";
 import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
+import { truncateCleanBoundary } from "../anatomical_markdown.ts";
 import { decodeHtmlEntities } from "../html_entities.ts";
 
 export interface TcePrVisualizarCacheEntry {
@@ -230,7 +231,7 @@ export function parseTcePrSearchHtml(
       entidade: "NAO_INFORMADA",
       indexacao: `JURISPRUDÊNCIA TCE-PR; ${indexTag}`,
       tese: ementa,
-      dispositivo: ementa.slice(0, 320),
+      dispositivo: truncateCleanBoundary(ementa, 320).text,
       rawPayload: {
         ...(idAto ? { idAto } : {}),
         ...(visualizarPath ? { visualizarPath } : {}),
@@ -256,12 +257,31 @@ export function parseTcePrVisualizarHtml(
 
   const titleText = cleanHtmlAndNormalize(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "");
   const htmlNoCopyBtn = html
-    .replace(/<(?:button|a)\b[^>]*>[\s\S]*?Copiar\s+Ementa[\s\S]*?<\/(?:button|a)>/gi, " ")
+    .replace(
+      /<(?:button|a)\b[^>]*>(?:(?!(?:<\/?(?:button|a)\b))[\s\S])*?Copiar\s+Ementa(?:(?!(?:<\/?(?:button|a)\b))[\s\S])*?<\/(?:button|a)>/gi,
+      " "
+    )
     .replace(/\bCopiar\s+Ementa\b/gi, " ");
   const cleanFull = cleanHtmlAndNormalize(htmlNoCopyBtn);
   if (!cleanFull || cleanFull.length < 40) return null;
   if (VIAJURIS_ERROR_SHELL_RE.test(titleText) || (cleanFull.length < 400 && VIAJURIS_ERROR_SHELL_RE.test(cleanFull))) {
     return null;
+  }
+
+  const fichaPairs = new Map<string, string>();
+  const fichaPairRe = /<div\b[^>]*class="[^"]*\btitle_ft\b[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<div\b[^>]*>([\s\S]*?)<\/div>/gi;
+  let fichaMatch: RegExpExecArray | null;
+  while ((fichaMatch = fichaPairRe.exec(htmlNoCopyBtn)) !== null) {
+    const label = cleanHtmlAndNormalize(fichaMatch[1] || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[:\s]+/g, " ")
+      .trim();
+    const val = cleanHtmlAndNormalize(fichaMatch[2] || "");
+    if (label && val && !fichaPairs.has(label)) {
+      fichaPairs.set(label, val);
+    }
   }
 
   const dsResumoRaw = html.match(/<textarea\b[^>]*\bid=["']dsResumo["'][^>]*>([\s\S]*?)<\/textarea>/i)?.[1];
@@ -282,24 +302,70 @@ export function parseTcePrVisualizarHtml(
     } catch {}
   }
 
-  const divRelatorRaw = html.match(/<div\b[^>]*\bid=["']divRelator["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
-  const divRelator = divRelatorRaw
-    ? cleanHtmlAndNormalize(divRelatorRaw)
+  const isBareRelatorLabel = (val?: string) => !val || /^relator(?:a)?\s*:?$/i.test(val.trim());
+  const divRelatorMatch = htmlNoCopyBtn.match(
+    /<div\b[^>]*\bid=["']divRelator["'][^>]*>([\s\S]*?)<\/div>(?:\s*<div\b[^>]*>([\s\S]*?)<\/div>)?/i
+  );
+  const divRelatorInner = divRelatorMatch?.[1]
+    ? cleanHtmlAndNormalize(divRelatorMatch[1])
         .replace(/^(?:Relator(?:a)?\s*:|Rel\.)\s*/i, "")
         .replace(/\s*[,;]?\s*julgad[oa]\s+em[\s\S]*$/i, "")
         .trim()
+    : "";
+  const divRelatorSibling = divRelatorMatch?.[2]
+    ? cleanHtmlAndNormalize(divRelatorMatch[2])
+        .replace(/^(?:Relator(?:a)?\s*:|Rel\.)\s*/i, "")
+        .replace(/\s*[,;]?\s*julgad[oa]\s+em[\s\S]*$/i, "")
+        .trim()
+    : "";
+  const fichaRelator = fichaPairs.get("relator");
+  const divRelator = !isBareRelatorLabel(divRelatorInner)
+    ? divRelatorInner
+    : !isBareRelatorLabel(divRelatorSibling)
+    ? divRelatorSibling
+    : !isBareRelatorLabel(fichaRelator)
+    ? fichaRelator?.trim()
     : undefined;
 
-  const headerScopeVis = cleanHtmlAndNormalize(
-    html.match(/<(?:h1|div\b[^>]*class="[^"]*ficha[^"]*"|span\b[^>]*class="[^"]*blue-info[^"]*")[^>]*>[\s\S]*?<\/(?:h1|div|span)>/i)?.[0] || ""
-  );
-  const headText = `${titleText}\n${headerScopeVis}\n${cleanFull.slice(0, 500)}`;
+  const htmlWithoutDsResumo = htmlNoCopyBtn
+    .replace(/<textarea\b[^>]*\bid=["']dsResumo["'][^>]*>[\s\S]*?<\/textarea>/gi, " ")
+    .replace(/<a\b[^>]*class="[^"]*\bmodalShow\b[^"]*"[^>]*>/gi, " ");
+  const cleanMetaScope = cleanHtmlAndNormalize(htmlWithoutDsResumo);
 
-  const acMatch = headText.match(/Ac[oó]rd[aã]o\s*:?\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i) ??
-    cleanFull.match(/Ac[oó]rd[aã]o\s*:?\s*(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i);
-  const prejMatch = headText.match(/Prejulgado\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
-  const sumMatch = headText.match(/S[úu]mula\s*:?\s*(?:n[º°.]?\s*)?(\d{1,4})/i);
-  const procMatch = cleanFull.match(/Processo(?:\s*n[º°.]?)?\s*:?\s*(\d{3,8}(?:[-/]\d{1,4})?)/i);
+  const pageHeaderVis = cleanHtmlAndNormalize(
+    htmlNoCopyBtn.match(/<div\b[^>]*class="[^"]*\bpage-header\b[^"]*"[^>]*>[\s\S]*?<\/div>/i)?.[0] ||
+      htmlNoCopyBtn.match(/<h[12][^>]*>[\s\S]*?<\/h[12]>/i)?.[0] ||
+      ""
+  );
+  const headerScopeVis = cleanHtmlAndNormalize(
+    htmlNoCopyBtn.match(/<(?:h1|div\b[^>]*class="[^"]*ficha[^"]*"|span\b[^>]*class="[^"]*blue-info[^"]*")[^>]*>[\s\S]*?<\/(?:h1|div|span)>/i)?.[0] || ""
+  );
+  const fichaAcordao = fichaPairs.get("acordao");
+  const fichaPrejulgado = fichaPairs.get("prejulgado");
+  const fichaSumula = fichaPairs.get("sumula");
+  const fichaProcesso = fichaPairs.get("processo");
+  const fichaDataSessao = fichaPairs.get("data da sessao") || fichaPairs.get("data de publicacao");
+  const fichaColegiado = fichaPairs.get("colegiado");
+
+  const headText = [
+    fichaAcordao ? `Acórdão: ${fichaAcordao}` : "",
+    fichaPrejulgado ? `Prejulgado: ${fichaPrejulgado}` : "",
+    fichaSumula ? `Súmula: ${fichaSumula}` : "",
+    pageHeaderVis,
+    titleText,
+    headerScopeVis,
+    cleanMetaScope.slice(0, 700),
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const acMatch = headText.match(/Ac[oó]rd[aã]o\s*(?:[:\-–—]\s*)?(?:n[º°.]?\s*)?(\d{1,7})\/(\d{2,4})/i);
+  const prejMatch = headText.match(/Prejulgado\s*(?:[:\-–—]\s*)?(?:n[º°.]?\s*)?(\d{1,4})/i);
+  const sumMatch = headText.match(/S[úu]mula\s*(?:[:\-–—]\s*)?(?:n[º°.]?\s*)?(\d{1,4})/i);
+  const procRaw =
+    fichaProcesso?.match(/(\d{3,8}(?:[-/]\d{1,4})?)/)?.[1] ??
+    cleanMetaScope.match(/Processo(?:\s*n[º°.]?)?\s*:?\s*(\d{3,8}(?:[-/]\d{1,4})?)/i)?.[1];
+  const procMatch = procRaw ? [procRaw, procRaw] : null;
   const ementaMatch = cleanFull.match(/Ementa\s*:?\s*([\s\S]*?)(?=\b(?:Relat[óo]rio|Voto|Acordam|Decis[ãa]o|Vota[çc][ãa]o|Qu[óo]rum|Sess[ãa]o)\b|$)/i);
 
   const hasActHeading = Boolean(acMatch || prejMatch || sumMatch);
@@ -318,22 +384,31 @@ export function parseTcePrVisualizarHtml(
   const especie = fallback.especie || detectTcePrEspecie(headText);
   const numero = acMatch?.[1] ?? prejMatch?.[1] ?? sumMatch?.[1] ?? fallback.numero;
   const dataRaw =
-    cleanFull.match(/Data\s*(?:da\s*Sess[ãa]o|de\s*Publica[çc][ãa]o)?\s*:?\s*(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})/i)?.[1] ??
-    cleanFull.match(/\b(\d{2}\/\d{2}\/\d{4})\b/)?.[1];
+    fichaDataSessao?.match(/(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})/)?.[1] ??
+    cleanMetaScope.match(/Data\s*(?:da\s*Sess[ãa]o|de\s*Publica[çc][ãa]o)?\s*:?\s*(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})/i)?.[1] ??
+    cleanMetaScope.match(/\b(\d{2}\/\d{2}\/\d{4})\b/)?.[1];
   const dataSessao = normalizeBrDateToIso(dataRaw) ?? fallback.dataSessao;
   const ano =
     (acMatch ? Number(expandYear(acMatch[2]!)) : undefined) ??
     fallback.ano ??
     (dataSessao ? Number(dataSessao.slice(0, 4)) : undefined);
-  const colegiado = normalizeTcePrColegiado(cleanFull.slice(0, 800)) || fallback.colegiado || "Tribunal Pleno";
+  const colegiado =
+    (fichaColegiado ? normalizeTcePrColegiado(fichaColegiado) : undefined) ||
+    normalizeTcePrColegiado(`${pageHeaderVis} ${cleanMetaScope.slice(0, 900)}`) ||
+    fallback.colegiado ||
+    "Tribunal Pleno";
+  const relatorFallback = !isBareRelatorLabel(fallback.relator) ? fallback.relator : undefined;
   const relator =
-    (divRelator && divRelator.length >= 3 ? divRelator : undefined) ??
+    (divRelator && divRelator.length >= 3 && !isBareRelatorLabel(divRelator) ? divRelator : undefined) ??
+    extractRelator(modalVisText) ??
+    extractRelator(cleanMetaScope) ??
     extractRelator(cleanFull) ??
-    fallback.relator ??
+    relatorFallback ??
     "NAO_INFORMADO";
   const quorumMatch = cleanFull.match(/(?:Qu[óo]rum|Vota[çc][ãa]o|Presentes)\s*:\s*([^\n\r]{5,240})/i);
-  const ementa = extractedEmenta || fallback.ementa || cleanFull.slice(0, 420);
-  const dispMatch = cleanFull.match(/(?:ACORDAM[\s\S]{10,600}|Dispositivo\s*:\s*[\s\S]{10,600})/i);
+  const ementa = extractedEmenta || fallback.ementa || truncateCleanBoundary(cleanFull, 420).text;
+  const dispMatch = cleanMetaScope.match(/(?:ACORDAM[\s\S]{10,900}|Dispositivo\s*:\s*[\s\S]{10,900})/i);
+  const dispFallback = truncateCleanBoundary(ementa, 320).text;
 
   return {
     tribunal: "TCE-PR",
@@ -350,7 +425,9 @@ export function parseTcePrVisualizarHtml(
     tese: ementa,
     ...(dsTema ? { tema: dsTema } : {}),
     ...(pdfUrl ? { pdfUrl } : {}),
-    ...(dispMatch ? { dispositivo: dispMatch[0].trim() } : { dispositivo: ementa.slice(0, 320) }),
+    ...(dispMatch
+      ? { dispositivo: truncateCleanBoundary(dispMatch[0].trim(), 800).text }
+      : { dispositivo: dispFallback, _dispFromFallback: true }),
     ...(quorumMatch ? { quorum: quorumMatch[1]!.trim() } : {}),
     fonteOficialUrl: visualizarUrl,
     inteiroTeorTexto: cleanFull,

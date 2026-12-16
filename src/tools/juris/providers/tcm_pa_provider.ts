@@ -11,6 +11,7 @@ import type {
   TcTriageResult,
 } from "../types.ts";
 import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
+import { truncateCleanBoundary } from "../anatomical_markdown.ts";
 import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
 import {
   BaseJurisdictionProvider,
@@ -174,8 +175,10 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
   protected override readonly baseUrlEnvKeys = ["DOCGOV_TCM_PA_BASE_URL"];
   protected override readonly mockFetchStyle = "query" as const;
   protected override readonly notFoundStyle = "exists_false" as const;
-  protected override readonly defaultLiveTimeoutMs = 5500;
+  protected override readonly defaultLiveTimeoutMs = 8500;
+  protected override readonly searchTimeoutMs = 10_000;
   protected override readonly defaultFetchTimeoutMs = 6500;
+  private lastPartialWarning: string | null = null;
 
   public readonly liveSmokeQuery = "resolução | licitação";
 
@@ -204,13 +207,22 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
       options?.triage_mode === "raw" || options?.triage_mode === "compare"
         ? options.triage_mode
         : "triaged";
+    this.lastPartialWarning = null;
     const legacy = await super.searchWithDiagnostic(query, options);
-    if (mode === "raw") return legacy;
+    const partialWarning = this.lastPartialWarning;
+    this.lastPartialWarning = null;
+    const diagnosticWithWarn: CourtDiagnostic =
+      partialWarning && !legacy.diagnostic.coverage_warning
+        ? { ...legacy.diagnostic, coverage_warning: partialWarning }
+        : legacy.diagnostic;
+    if (mode === "raw") {
+      return { hits: legacy.hits, diagnostic: diagnosticWithWarn };
+    }
 
     const { keptHits, triage } = triageTcPrecedents(legacy.hits, query, mode, "TCM-PA");
     return {
       hits: keptHits,
-      diagnostic: { ...legacy.diagnostic, hits: keptHits.length },
+      diagnostic: { ...diagnosticWithWarn, hits: keptHits.length },
       tc_triage: triage,
     };
   }
@@ -271,8 +283,8 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
       ...(dataSessao ? { dataSessao } : {}),
       entidade: "NAO_INFORMADA",
       indexacao: isAto ? `TCM-PA; LEGISLACAO-E-ATOS; ${atoTag}` : "TCM-PA; NOTICIA_PORTAL",
-      tese: title || excerpt.slice(0, 260),
-      dispositivo: excerpt.slice(0, 260) || title,
+      tese: title || truncateCleanBoundary(excerpt, 260).text,
+      dispositivo: truncateCleanBoundary(excerpt, 260).text || title,
       rawPayload: {
         ...item,
         wp_type: wpType,
@@ -318,7 +330,7 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
           : ["TCM-PA", "NOTICIA_PORTAL"],
         enunciado: title,
         tese: title,
-        dispositivo: content.slice(0, 400),
+        dispositivo: truncateCleanBoundary(content, 400).text,
         fonteOficialUrl: item.link || `${this.getBaseUrl()}/`,
         inteiroTeorTexto: content && content !== title ? `${title}\n\n${content}` : title,
       },
@@ -330,16 +342,41 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
     limit: number,
     ctx: LiveSearchContext
   ): Promise<RawJurisSearchResult[]> {
-    const { cleanQuery, shortQuery } = sanitizeQueryForCourt(query);
-    const term = (shortQuery || cleanQuery || query).slice(0, 80);
+    this.lastPartialWarning = null;
+    const subQueries = query.includes("|")
+      ? query.split("|").map((s) => s.trim()).filter(Boolean).slice(0, 3)
+      : [query];
+    const atosTimeout = Math.min(8_500, Math.max(ctx.timeoutMs - 300, 3_000));
+    const postsTimeout = Math.min(6_500, Math.max(ctx.timeoutMs - 300, 2_500));
 
-    const [atosRes, postsRes] = await Promise.allSettled([
-      this.queryWpEndpoint("legislacao-e-atos", term, limit, ctx.timeoutMs),
-      this.queryWpEndpoint("posts", term, limit, ctx.timeoutMs),
+    const terms = subQueries.map((q) => {
+      const { cleanQuery, shortQuery } = sanitizeQueryForCourt(q);
+      return (shortQuery || cleanQuery || q).slice(0, 80);
+    });
+
+    const atosTasks = terms.map((term) =>
+      this.queryWpEndpoint("legislacao-e-atos", term, limit, atosTimeout)
+    );
+    const postsTasks = terms.map((term) =>
+      this.queryWpEndpoint("posts", term, limit, postsTimeout)
+    );
+    const [atosSettled, postsSettled] = await Promise.all([
+      Promise.allSettled(atosTasks),
+      Promise.allSettled(postsTasks),
     ]);
 
-    if (atosRes.status === "rejected" && postsRes.status === "rejected") {
-      throw atosRes.reason instanceof Error ? atosRes.reason : new Error(String(atosRes.reason));
+    const atosOk = atosSettled.filter((r): r is PromiseFulfilledResult<any[]> => r.status === "fulfilled");
+    const postsOk = postsSettled.filter((r): r is PromiseFulfilledResult<any[]> => r.status === "fulfilled");
+    const atosFailed = atosSettled.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+
+    if (atosOk.length === 0 && postsOk.length === 0) {
+      const firstErr = atosFailed[0]?.reason ?? postsSettled.find((r): r is PromiseRejectedResult => r.status === "rejected")?.reason;
+      throw firstErr instanceof Error ? firstErr : new Error(String(firstErr));
+    }
+
+    if (atosOk.length === 0 && atosFailed.length > 0 && postsOk.length > 0) {
+      const reason = atosFailed[0]?.reason instanceof Error ? atosFailed[0].reason.message : String(atosFailed[0]?.reason || "timeout");
+      this.lastPartialWarning = `TCM-PA(legislacao_e_atos_degradado:${reason.slice(0, 40)})`;
     }
 
     const combined: RawJurisSearchResult[] = [];
@@ -354,8 +391,8 @@ export class TcmPaProvider extends BaseJurisdictionProvider {
       }
     };
 
-    if (atosRes.status === "fulfilled") pushDeduped(atosRes.value, "legislacao-e-atos");
-    if (postsRes.status === "fulfilled") pushDeduped(postsRes.value, "posts");
+    for (const r of atosOk) pushDeduped(r.value, "legislacao-e-atos");
+    for (const r of postsOk) pushDeduped(r.value, "posts");
 
     return combined.slice(0, limit);
   }

@@ -17,10 +17,12 @@ import {
   buildTceSpSumulaPdfUrl,
   extractTceSpProcNumber,
   extractTceSpSumulaNumber,
+  parseTceSpAcordaoPdfFields,
   parseTceSpProcessDetailsHtml,
   parseTceSpSearchHtml,
   type TceSpIndexEntry,
 } from "./tce_sp_parser.ts";
+import { truncateCleanBoundary } from "../anatomical_markdown.ts";
 import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
 import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
 import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
@@ -36,6 +38,7 @@ function resolvePdfBudgetMs(ctxTimeoutMs: number): number {
 function isAllowedTceSpUrl(candidateUrl: string, baseUrl: string): boolean {
   try {
     const parsed = new URL(candidateUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
     const baseHost = new URL(baseUrl).hostname.toLowerCase();
     const host = parsed.hostname.toLowerCase();
     return host === baseHost || host === "tce.sp.gov.br" || host.endsWith(".tce.sp.gov.br");
@@ -52,7 +55,8 @@ type PdfFetchOutcome =
 
 async function downloadAndExtractSumulaPdf(
   pdfUrl: string,
-  budgetMs: number
+  budgetMs: number,
+  opts?: { allowOctetStream?: boolean }
 ): Promise<PdfFetchOutcome> {
   const startedAt = Date.now();
   let resp: Response;
@@ -83,7 +87,10 @@ async function downloadAndExtractSumulaPdf(
 
   const contentType = (resp.headers.get("content-type") || "").toLowerCase();
   const buf = Buffer.from(await resp.arrayBuffer());
-  if (!contentType.includes("application/pdf") || !isPdfBuffer(buf)) {
+  const validContentType = opts?.allowOctetStream
+    ? !contentType.includes("text/html")
+    : contentType.includes("application/pdf");
+  if (!validContentType || !isPdfBuffer(buf)) {
     return { kind: "not_found" };
   }
 
@@ -309,8 +316,8 @@ export class TceSpProvider extends BaseJurisdictionProvider {
           relator: "Tribunal Pleno (Súmula)",
           entidade: "NAO_INFORMADA",
           indexacao: ["SÚMULA", "TCE-SP"],
-          enunciado: outcome.text.slice(0, 800),
-          tese: outcome.text.slice(0, 600),
+          enunciado: truncateCleanBoundary(outcome.text, 800).text,
+          tese: truncateCleanBoundary(outcome.text, 600).text,
           fonteOficialUrl: pdfUrl,
           pdfExtracted: true,
           inteiroTeorTexto: outcome.text,
@@ -320,10 +327,12 @@ export class TceSpProvider extends BaseJurisdictionProvider {
       };
     }
 
-    // Ramo 2: Acórdão / Processo via /jurisprudencia/exibir?proc={proc}&offset=0
+    // Ramo 2: Acórdão / Processo via /jurisprudencia/exibir?proc={proc}&offset=0 + PDF oficial arqs_juri/pdf/
     const procNum = extractTceSpProcNumber(idOrRef);
     if (!procNum) return null;
 
+    const canonicalProcId = `TCE-SP-TC-${procNum.replace(/\//g, "-")}`;
+    const cachedIndex = readJurisTtlCache<TceSpIndexEntry>(this.courtId, "index", canonicalProcId);
     const url = `${baseUrl}/jurisprudencia/exibir?proc=${encodeURIComponent(procNum)}&offset=0`;
     const res = await this.executeHttp(url, { timeoutMs: ctx.timeoutMs });
     if (res.status === 404) return null;
@@ -333,8 +342,46 @@ export class TceSpProvider extends BaseJurisdictionProvider {
     if (!res.text || !res.text.includes(procNum)) return null;
 
     const details = parseTceSpProcessDetailsHtml(res.text, procNum, url);
+    if (cachedIndex?.payload) {
+      if (!details.dataSessao && cachedIndex.payload.dataSessao) {
+        details.dataSessao = cachedIndex.payload.dataSessao;
+      }
+      if (cachedIndex.payload.colegiado && details.colegiado === "Tribunal Pleno") {
+        details.colegiado = cachedIndex.payload.colegiado;
+      }
+    }
+
+    const pdfUrl = typeof details.pdfUrl === "string" ? details.pdfUrl : cachedIndex?.payload?.pdfUrl;
+    if (pdfUrl && isAllowedTceSpUrl(pdfUrl, baseUrl)) {
+      const pdfOutcome = await downloadAndExtractSumulaPdf(pdfUrl, resolvePdfBudgetMs(ctx.timeoutMs), {
+        allowOctetStream: true,
+      });
+      if (pdfOutcome.kind === "ok") {
+        const pdfFields = parseTceSpAcordaoPdfFields(pdfOutcome.text);
+        if (pdfFields.colegiado) details.colegiado = pdfFields.colegiado;
+        if (pdfFields.especie) details.especie = pdfFields.especie;
+        if (pdfFields.dataSessao) details.dataSessao = pdfFields.dataSessao;
+        if (pdfFields.ano !== undefined) details.ano = pdfFields.ano;
+        if (!details.relator && pdfFields.relator) details.relator = pdfFields.relator;
+        const bestEmenta = pdfFields.ementa || pdfFields.assunto;
+        if (bestEmenta) {
+          details.enunciado = bestEmenta;
+          details.tese = bestEmenta;
+        }
+        if (pdfFields.dispositivo) {
+          details.dispositivo = pdfFields.dispositivo;
+          details.acordao = pdfFields.dispositivo;
+        }
+        if (pdfFields.quorum) details.quorum = pdfFields.quorum;
+        details.voto = pdfOutcome.text;
+        details.inteiroTeorTexto = pdfOutcome.text;
+        details.rawText = pdfOutcome.text;
+        details.pdfExtracted = true;
+      }
+    }
+
     return {
-      id: `TCE-SP-TC-${procNum.replace(/\//g, "-")}`,
+      id: canonicalProcId,
       court: "TCE-SP",
       exists: true,
       rawTextOrJson: details,

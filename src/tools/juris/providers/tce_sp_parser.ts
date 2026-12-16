@@ -5,6 +5,7 @@
 
 import type { RawJurisSearchResult } from "../types.ts";
 import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
+import { truncateCleanBoundary } from "../anatomical_markdown.ts";
 import { decodeHtmlEntities } from "../html_entities.ts";
 
 export interface TceSpIndexEntry {
@@ -58,6 +59,37 @@ export function buildTceSpSumulaPdfUrl(baseUrl: string, num: string): string {
   return `${cleanBase}/sites/default/files/sumulas/S%C3%9AMULA%20N%C2%BA%20${encodeURIComponent(num)}.pdf`;
 }
 
+const PT_MONTHS: Record<string, string> = {
+  janeiro: "01",
+  fevereiro: "02",
+  marco: "03",
+  abril: "04",
+  maio: "05",
+  junho: "06",
+  julho: "07",
+  agosto: "08",
+  setembro: "09",
+  outubro: "10",
+  novembro: "11",
+  dezembro: "12",
+};
+
+export function parsePortugueseFullDateToIso(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const m = raw.match(
+    /(?:em\s+sess[ãa]o\s+de|s[ãa]o\s+paulo\s*,?\s*|julgado\s+em\s*)?(\d{1,2})[º°]?\s+de\s+([A-Za-zÀ-ÿ]+)\s+de\s+(\d{4})/i
+  );
+  if (!m) return undefined;
+  const monthKey = m[2]!
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  const mm = PT_MONTHS[monthKey];
+  if (!mm) return undefined;
+  const dd = m[1]!.padStart(2, "0");
+  return `${m[3]}-${mm}-${dd}`;
+}
+
 export function normalizeBrDateToIso(raw?: string): string | undefined {
   if (!raw) return undefined;
   const iso = raw.match(/(?:^|[^\d])(\d{4})-(\d{2})-(\d{2})(?=$|[^\d])/);
@@ -81,10 +113,10 @@ export function detectTceSpColegiado(docType: string, text: string): {
   if (/(?:2[ªA]|SEGUNDA)\s*C[ÂA]MARA/.test(combined)) {
     return { colegiado: "2ª Câmara", especie: docType.trim() || "Acórdão" };
   }
-  if (/TRIBUNAL\s+PLENO|\bPLENO\b|\bPLEN[ÁA]RIO\b/.test(combined)) {
+  if (/TRIBUNAL\s+PLENO|\bPLEN[ÁA]RIO\b|\bPLENO\b/.test(combined)) {
     return { colegiado: "Tribunal Pleno", especie: docType.trim() || "Acórdão" };
   }
-  if (/\bDESPACHO\b|DECIS[ÃA]O\s+SINGULAR|MONOCR[ÁA]TIC[AO]/.test(combined)) {
+  if (/DECIS[ÃA]O\s+SINGULAR|MONOCR[ÁA]TIC[AO]/.test(combined)) {
     return { colegiado: "Decisão Singular", especie: docType.trim() || "Despacho" };
   }
   return { colegiado: "Tribunal Pleno", especie: docType.trim() || "Acórdão" };
@@ -167,8 +199,8 @@ export function parseTceSpSearchHtml(
         relator: "Tribunal Pleno",
         entidade: "NAO_INFORMADA",
         indexacao: "SÚMULA TCE-SP",
-        tese: summary.slice(0, 420),
-        dispositivo: summary.slice(0, 220),
+        tese: truncateCleanBoundary(summary, 420).text,
+        dispositivo: truncateCleanBoundary(summary, 220).text,
         rawPayload: {
           especie: "Súmula",
           tipo: "SUMULA",
@@ -222,8 +254,8 @@ export function parseTceSpSearchHtml(
         relator: "Conselheiro Relator",
         entidade: "NAO_INFORMADA",
         indexacao: [especie.toUpperCase(), materia, "TCE-SP"].filter(Boolean).join(" | "),
-        tese: teseText.slice(0, 420),
-        dispositivo: (trecho || objeto).slice(0, 220),
+        tese: truncateCleanBoundary(teseText, 420).text,
+        dispositivo: truncateCleanBoundary(trecho || objeto, 220).text,
         rawPayload: {
           especie,
           tipo: especie.toUpperCase(),
@@ -253,6 +285,79 @@ export function parseTceSpSearchHtml(
   return { hits, indexEntries };
 }
 
+export interface TceSpAcordaoPdfFields {
+  colegiado?: string;
+  especie?: string;
+  dataSessao?: string;
+  ano?: number;
+  relator?: string;
+  ementa?: string;
+  assunto?: string;
+  dispositivo?: string;
+  quorum?: string;
+}
+
+export function parseTceSpAcordaoPdfFields(pdfText: string): TceSpAcordaoPdfFields {
+  const cleaned = String(pdfText || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\|/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (!cleaned) return {};
+
+  const { colegiado, especie } = detectTceSpColegiado("Acórdão", cleaned);
+
+  const sessaoMatch = cleaned.match(/em\s+sess[ãa]o\s+de\s+(\d{1,2}[º°]?\s+de\s+[A-Za-zÀ-ÿ]+\s+de\s+\d{4})/i);
+  const spDateMatch = cleaned.match(/S[ãa]o\s+Paulo,\s*(\d{1,2}[º°]?\s+de\s+[A-Za-zÀ-ÿ]+\s+de\s+\d{4})/i);
+  const dataSessao =
+    parsePortugueseFullDateToIso(sessaoMatch?.[1]) ||
+    parsePortugueseFullDateToIso(spDateMatch?.[1]) ||
+    normalizeBrDateToIso(cleaned.match(/(\d{2}\/\d{2}\/\d{4})/)?.[1]);
+  const ano = dataSessao ? Number(dataSessao.slice(0, 4)) : undefined;
+
+  const relVotoMatch = cleaned.match(
+    /pelo\s+voto\s+d[oa]\s+(?:Conselheir[oa]|Auditor(?:a)?)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ\s]{3,60}?)\s*,\s*Relator/i
+  );
+  const relator = relVotoMatch?.[1]?.replace(/\s+/g, " ").trim();
+
+  const assuntoMatch = cleaned.match(
+    /\bAssunto\s*:\s*([\s\S]*?)(?=\n\s*(?:Procurador(?:a)?|Advogad[oa]|EMENTA\s*:|Vistos,\s*relatados))/i
+  );
+  const assunto = assuntoMatch ? cleanHtmlAndNormalize(assuntoMatch[1]!) : undefined;
+
+  const ementaMatch = cleaned.match(
+    /\bEMENTA\s*:\s*([\s\S]*?)(?=\n\s*(?:Vistos,\s*relatados|ACORD[AO]|Publique-se|GABINETE\s+DO\s+CONSELHEIRO|(?:\n\d+\s*\n)))/i
+  );
+  const ementa = ementaMatch
+    ? cleanHtmlAndNormalize(ementaMatch[1]!.replace(/\n\s*\d+\s*$/gm, ""))
+    : undefined;
+
+  const acordaMatch = cleaned.match(
+    /\b(ACORD[AO]M?\s+[\s\S]*?)(?=\n\s*(?:Publique-se|S[ãa]o\s+Paulo,|$))/i
+  );
+  const dispositivo = acordaMatch ? cleanHtmlAndNormalize(acordaMatch[1]!) : undefined;
+
+  let quorum: string | undefined;
+  if (/\bV\.U\.|\b(?:[àa]\s+)?unanimidade\b/i.test(cleaned)) {
+    quorum = "Unânime";
+  } else if (/por\s+maioria/i.test(cleaned)) {
+    quorum = "Maioria";
+  }
+
+  return {
+    colegiado,
+    especie,
+    ...(dataSessao ? { dataSessao } : {}),
+    ...(ano !== undefined && Number.isFinite(ano) ? { ano } : {}),
+    ...(relator ? { relator } : {}),
+    ...(ementa ? { ementa } : {}),
+    ...(assunto ? { assunto } : {}),
+    ...(dispositivo ? { dispositivo } : {}),
+    ...(quorum ? { quorum } : {}),
+  };
+}
+
 export function parseTceSpProcessDetailsHtml(
   html: string,
   procNum: string,
@@ -269,18 +374,63 @@ export function parseTceSpProcessDetailsHtml(
   const materia = extractField(/Mat[ée]ria:\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
   const exercicioRaw = extractField(/Exerc[íi]cio:\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
   const objeto = extractField(/Objeto:\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
+  const parte1 = extractField(/Parte\s*1:\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
+  const parte2 = extractField(/Parte\s*2:\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
+  const autuacaoRaw = extractField(/Autua[çc][ãa]o:\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
   const docRaw = extractField(/(?:Documento|Tipo|Esp[ée]cie):\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
   const orgaoRaw = extractField(/(?:[ÓO]rg[ãa]o(?:\s+Julgador)?|Colegiado|Sess[ãa]o):\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
   const dataRaw = extractField(/(?:Data(?:\s+da\s+Sess[ãa]o|\s+de\s+Publica[çc][ãa]o|\s+de\s+Autua[çc][ãa]o)?|Sess[ãa]o\s+de):\s*<\/t[dh]>\s*<td[^>]*>([\s\S]*?)<\/td>/i);
 
-  const realText = cleanHtmlAndNormalize(html);
+  // Extrai links oficiais de PDF da tabela de documentos antes de sanitizar o HTML
+  const pdfDocs: Array<{ pdfUrl: string; pubDate?: string; docType: string }> = [];
+  const docRowRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  let rowM: RegExpExecArray | null;
+  while ((rowM = docRowRe.exec(flat)) !== null) {
+    const rowHtml = rowM[1] || "";
+    const hrefMatch = rowHtml.match(/<a\b[^>]*href=["']([^"']*arqs_juri\/pdf\/[^"']+\.pdf[^"']*|[^"']+\.pdf[^"']*)["'][^>]*>/i);
+    if (!hrefMatch) continue;
+    const cells = extractTdCells(rowHtml).map((c) => cleanHtmlAndNormalize(c));
+    const pubDate = normalizeBrDateToIso(cells[1] || rowHtml);
+    const docType = cells[2] || "Acórdão";
+    pdfDocs.push({
+      pdfUrl: resolveUrlSafe(hrefMatch[1]!, fonteOficialUrl),
+      ...(pubDate ? { pubDate } : {}),
+      docType,
+    });
+  }
+  const acordaoPdf = pdfDocs.find((d) => /ac[oó]rd[aã]o/i.test(d.docType)) || pdfDocs[0];
+  const votoPdf = pdfDocs.find((d) => /relat[oó]rio|voto/i.test(d.docType));
+
+  // Remove chrome, formulários e tabela de botões Download para evitar vazamento na Camada 5
+  const htmlSanitized = html
+    .replace(/<div\b[^>]*class=["'][^"']*navbar-form[^"']*["'][^>]*>[\s\S]*?<form\b[\s\S]*?<\/form>\s*<\/div>/gi, " ")
+    .replace(/<form\b[\s\S]*?<\/form>/gi, " ")
+    .replace(/<div\b[^>]*class=["'][^"']*alert-warning[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, " ")
+    .replace(/<table\b[^>]*>[\s\S]*?Download\s+Arquivo[\s\S]*?<\/table>/gi, " ");
+  const realText = cleanHtmlAndNormalize(htmlSanitized);
+  const cleanBodyText = realText || [
+    `Processo: ${procNum}`,
+    autuacaoRaw ? `Autuação: ${autuacaoRaw}` : "",
+    parte1 ? `Parte 1: ${parte1}` : "",
+    parte2 ? `Parte 2: ${parte2}` : "",
+    materia ? `Matéria: ${materia}` : "",
+    exercicioRaw ? `Exercício: ${exercicioRaw}` : "",
+    objeto ? `Objeto: ${objeto}` : "",
+    relator ? `Relator: ${relator}` : "",
+    acordaoPdf?.pubDate ? `Publicação (${acordaoPdf.docType}): ${acordaoPdf.pubDate}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const parsedAno = exercicioRaw ? parseInt(exercicioRaw, 10) : NaN;
   const ano = Number.isFinite(parsedAno) ? parsedAno : undefined;
   const dataSessao =
     normalizeBrDateToIso(dataRaw) ||
-    normalizeBrDateToIso(realText.match(/(?:Sess[ãa]o\s+de|Julgado\s+em|Data:\s*)(\d{2}\/\d{2}\/\d{4})/i)?.[1]);
+    parsePortugueseFullDateToIso(realText) ||
+    normalizeBrDateToIso(realText.match(/(?:Sess[ãa]o\s+de|Julgado\s+em|Data:\s*)(\d{2}\/\d{2}\/\d{4})/i)?.[1]) ||
+    acordaoPdf?.pubDate;
   const { colegiado, especie } = detectTceSpColegiado(
-    [docRaw, orgaoRaw].filter(Boolean).join(" "),
+    [docRaw, orgaoRaw, acordaoPdf?.docType].filter(Boolean).join(" "),
     realText
   );
 
@@ -293,11 +443,14 @@ export function parseTceSpProcessDetailsHtml(
     processo: procNum,
     ...(relator ? { relator } : {}),
     ...(dataSessao ? { dataSessao } : {}),
-    entidade: "NAO_INFORMADA",
+    entidade: parte2 || "NAO_INFORMADA",
     indexacao: [especie, materia, "TCE-SP"].filter(Boolean),
-    tese: objeto || realText.slice(0, 500),
+    tese: objeto || truncateCleanBoundary(cleanBodyText, 500).text,
+    ...(acordaoPdf?.pdfUrl ? { pdfUrl: acordaoPdf.pdfUrl } : {}),
+    ...(votoPdf?.pdfUrl ? { votoPdfUrl: votoPdf.pdfUrl } : {}),
+    ...(acordaoPdf?.pubDate ? { pubDate: acordaoPdf.pubDate } : {}),
     fonteOficialUrl,
-    inteiroTeorTexto: realText,
-    rawText: realText,
+    inteiroTeorTexto: cleanBodyText,
+    rawText: cleanBodyText,
   };
 }

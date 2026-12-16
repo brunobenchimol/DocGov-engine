@@ -11,6 +11,7 @@ import type {
   TcTriageResult,
 } from "../types.ts";
 import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
+import { truncateCleanBoundary } from "../anatomical_markdown.ts";
 import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
 import {
   BaseJurisdictionProvider,
@@ -23,8 +24,26 @@ import {
   parseTcePrFetchRef,
   parseTcePrSearchHtml,
   parseTcePrVisualizarHtml,
+  type TcePrFetchTarget,
   type TcePrVisualizarCacheEntry,
 } from "./tce_pr_parser.ts";
+
+function doesParsedVisualizarMatchTarget(
+  parsed: unknown,
+  target: TcePrFetchTarget
+): boolean {
+  if (!parsed || typeof parsed !== "object") return false;
+  const obj = parsed as Record<string, unknown>;
+  const gotNum = obj.numero !== undefined ? String(obj.numero).trim() : "";
+  const gotAno = obj.ano !== undefined ? String(obj.ano).trim() : "";
+  if (target.kind === "ACORDAO") {
+    return gotNum === target.numero && (!gotAno || gotAno === target.ano);
+  }
+  if (target.kind === "PREJULGADO" || target.kind === "SUMULA") {
+    return Number(gotNum) === Number(target.numero);
+  }
+  return true;
+}
 
 const DEFAULT_TCE_PR_PDF_BUDGET_MS = 6_000;
 
@@ -231,7 +250,7 @@ export class TcePrProvider extends BaseJurisdictionProvider {
         parsed.inteiroTeorTexto = pdfText;
         parsed.rawText = pdfText;
         if (!parsed.voto) parsed.voto = pdfText;
-        if (parsed.dispositivo === String(parsed.tese || "").slice(0, 320)) {
+        if (parsed._dispFromFallback || parsed.dispositivo === String(parsed.tese || "").slice(0, 320)) {
           delete parsed.dispositivo;
         }
       } else if (tema && typeof parsed.enunciado === "string" && !parsed.enunciado.includes(tema)) {
@@ -240,6 +259,7 @@ export class TcePrProvider extends BaseJurisdictionProvider {
     } else if (tema && typeof parsed.enunciado === "string" && !parsed.enunciado.includes(tema)) {
       parsed.enunciado = `${parsed.enunciado}\n\nTema: ${tema}`;
     }
+    delete parsed._dispFromFallback;
 
     return {
       id: canonicalId,
@@ -311,7 +331,9 @@ export class TcePrProvider extends BaseJurisdictionProvider {
         cached.payload,
         ctx.timeoutMs
       );
-      if (fromCacheVis) return fromCacheVis;
+      if (fromCacheVis && doesParsedVisualizarMatchTarget(fromCacheVis.rawTextOrJson, target)) {
+        return fromCacheVis;
+      }
     }
 
     // Cache miss -> POST Buscar com timeout dedicado >= 20s (searchTimeoutMs)
@@ -367,7 +389,9 @@ export class TcePrProvider extends BaseJurisdictionProvider {
         },
         ctx.timeoutMs
       );
-      if (fromVis) return fromVis;
+      if (fromVis) {
+        return doesParsedVisualizarMatchTarget(fromVis.rawTextOrJson, target) ? fromVis : null;
+      }
     }
 
     if (!matched.tese || matched.tese.trim().length < 20) return null;
@@ -388,7 +412,7 @@ export class TcePrProvider extends BaseJurisdictionProvider {
         indexacao: [matched.indexacao || "JURISPRUDÊNCIA TCE-PR"],
         enunciado: matched.tese,
         tese: matched.tese,
-        dispositivo: matched.dispositivo || matched.tese.slice(0, 320),
+        dispositivo: matched.dispositivo || truncateCleanBoundary(matched.tese, 320).text,
         ...(typeof raw.visualizarUrl === "string" ? { fonteOficialUrl: raw.visualizarUrl } : {}),
         inteiroTeorTexto: matched.tese,
       },

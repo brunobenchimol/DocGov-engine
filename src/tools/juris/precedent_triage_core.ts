@@ -216,12 +216,21 @@ export function filterHitsByPertinence(
   return { kept, filteredOut, bypassApplied: false };
 }
 
+const GENERIC_PORTAL_INDEXACAO_RE =
+  /^(?:TCM-PA\s*;\s*(?:NOTICIA_PORTAL|LEGISLACAO-E-ATOS\b.*)|NOT[ÍI]CIA\s+PORTAL\b.*|PORTAL\s+TCE-PA)$/i;
+
 export function buildShortTitle(hit: RawJurisSearchResult, maxLen: number = 90): string {
   const hitId = asCleanText(hit.id);
+  const idx = asCleanText(hit.indexacao);
+  const tese = asCleanText(hit.tese);
   const source =
-    asCleanText(hit.indexacao) || asCleanText(hit.tese) || asCleanText(hit.processo) || hitId;
+    (idx && !GENERIC_PORTAL_INDEXACAO_RE.test(idx) ? idx : "") ||
+    tese ||
+    idx ||
+    asCleanText(hit.processo) ||
+    hitId;
   if (!source) return hitId;
-  return source.length > maxLen ? `${source.slice(0, maxLen - 3)}...` : source;
+  return trimTitle(source, maxLen);
 }
 
 export function pushUniqueIds(
