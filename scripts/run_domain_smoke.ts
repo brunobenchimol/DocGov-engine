@@ -13,6 +13,7 @@ import {
   type DomainSlug,
 } from "./domain_manifest.ts";
 import { resolveBunBin } from "./cli_ux.ts";
+import { VERSION } from "../src/constants/meta.ts";
 import { createSampleRawDocx } from "../test/helpers/fixtures.ts";
 
 interface SmokeCheckResult {
@@ -86,7 +87,7 @@ async function executeDomainSmokes(
         );
       } else if (kind === "core-cli") {
         results.push(
-          runCliFlagSmoke(rootDir, domain, "core-version", ["src/bin.ts", "--version"], "1.")
+          runCliFlagSmoke(rootDir, domain, "core-version", ["src/bin.ts", "--version"], `v${VERSION}`)
         );
       }
     }
