@@ -48,29 +48,38 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows
+#### Windows (4 Servidores Lógicos MCP — `v2.0.0`)
 ```json
 {
   "mcpServers": {
-    "docgov-engine": {
-      "command": "C:\\caminho\\para\\docgov-engine.exe",
-      "args": []
-    }
+    "docgov_engine_docs": { "command": "C:\\caminho\\para\\docgov-engine.exe", "args": ["--mcp", "--domain=docs"] },
+    "docgov_engine_market": { "command": "C:\\caminho\\para\\docgov-engine.exe", "args": ["--mcp", "--domain=market"] },
+    "docgov_engine_juris": { "command": "C:\\caminho\\para\\docgov-engine.exe", "args": ["--mcp", "--domain=juris"] },
+    "docgov_engine_audit": { "command": "C:\\caminho\\para\\docgov-engine.exe", "args": ["--mcp", "--domain=audit"] }
   }
 }
 ```
 
-#### Linux / WSL
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.0`)
 ```json
 {
   "mcpServers": {
-    "docgov-engine": {
-      "command": "/caminho/para/docgov-engine",
-      "args": []
-    }
+    "docgov_engine_docs": { "command": "/caminho/para/docgov-engine", "args": ["--mcp", "--domain=docs"] },
+    "docgov_engine_market": { "command": "/caminho/para/docgov-engine", "args": ["--mcp", "--domain=market"] },
+    "docgov_engine_juris": { "command": "/caminho/para/docgov-engine", "args": ["--mcp", "--domain=juris"] },
+    "docgov_engine_audit": { "command": "/caminho/para/docgov-engine", "args": ["--mcp", "--domain=audit"] }
   }
 }
 ```
+
+> **Topologia & Upgrade `v1.7.18 -> v2.0.0`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine` com as **16 ferramentas**). Em `v2.0.0`, o alias legado `inspect_docx` foi removido, Gen6 usa `snake_case` único, `--dump-spec-dir` emite `manifest.json` `schema_version: 2`, `POINTER` opera em `1800/2048 B`, e `unpdf@^3.1.0` + `src/config/user_agents.ts` entram ativos. A tag `v1.7.18` (`main @ 9ee84d5`) permanece intacta como rollback.
+
+| Servidor MCP | Flag | Tools | Background Sync STJ |
+| :--- | :--- | :---: | :---: |
+| `docgov_engine_docs` | `--mcp --domain=docs` | 6 (`bootstrap_case`..`generate_technical_note_docx`) | `false` |
+| `docgov_engine_market` | `--mcp --domain=market` | 2 (`fetch_pncp`, `search_pncp`) | `false` |
+| `docgov_engine_juris` | `--mcp --domain=juris` | 2 (`search_juris`, `fetch_juris`) | `true` |
+| `docgov_engine_audit` | `--mcp --domain=audit` | 6 (`docgov_audit_*`, `docgov_govern_arp`, `docgov_evaluate_*`) | `false` |
 
 ### Auto-Atualização do Binário (`Self-Update`)
 Depois de baixado pela primeira vez, o próprio binário consegue verificar novas releases no GitHub e atualizar a si mesmo:
@@ -87,9 +96,9 @@ Depois de baixado pela primeira vez, o próprio binário consegue verificar nova
 
 ---
 
-## 2. Destaques da Série `v1.7.x` — Versão Atual `v2.0.0` (Arquitetura de 4 Domínios MCP, Compactação A3 & unpdf v3)
+## 2. Destaques da Série `v2.0.0` — Arquitetura de 4 Domínios MCP, Compactação A3 & `unpdf@^3.1.0`
 
-A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (perícia `PKCS#7/CMS/PAdES` & `/ByteRange`, validador NF-e 44 dígitos, clones `w:rsid` em `.docx` e `forensic_meta` `.xlsx`), a **Camada Universal de I/O (`fs_safe_io.ts`) + Blindagem `ENG-10` + Escopos Efêmeros**, a **Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 1024 B` / `SUMMARY <= 1024 B`)** com paridade CLI/MCP, o **Guard Duplo de Contexto** (`<= 500L | <= 43 KB`), a **Exportação Modular `--dump-spec-dir`** (7 arquivos *Read-on-Trigger*), a **Higiene de Handshake MCP** (`DOCX_ENGINE_INSTRUCTIONS <= 4 KB`, `tools/list` enxuto com **16 ferramentas MCP**), o **Corte Limpo Global JURIS** (Cache TTL 24h universal, neutralidade estrita, AGU Relacional, TCU Súmulas `/sumula/documento`, triagem nativa em **6 blocos** para **12/12 cortes**) e as **Ondas 3 & 4 Live-First** (`STF`, `STJ` SQLite/FTS5, `TCE-CE`, `TCDF`, `TCE-PR`, `TCM-PA`, `TCE-SP`, `TCE-PA`, `TCE-MG`).
+A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único com **4 servidores lógicos MCP** (`--domain=docs|market|juris|audit`), entrypoint dedicado `src/bin.ts` (vs. barrel `src/index.ts`), `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`, **Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B` / `SUMMARY < 1024 B`)**, ondas/caps determinísticos em `state/` (`juris_search_wave_NN.md`, `pncp_search_wave_NN.md`, `conteudo_integral_<stem>.md`, `matriz_zonas_caso.md`), `scripts/juris_probe.ts`, `manifest.json` (`schema_version: 2`) em `--dump-spec-dir`, perfis HTTP centralizados sem versão (`src/config/user_agents.ts`), **`unpdf@^3.1.0`** com hardening em `src/utils/pdf.ts`, além de todo o legado da série `v1.7.x` (Pilares Anti-Fraude 1/5, `ENG-10`, Guard Duplo `<= 500L | <= 43 KB` e **12/12 cortes JURIS Live-First**).
 
 > **Memória Histórica Completa:** Para o detalhamento por versão e por geração da série `v1.7.x` e anteriores, consulte o [`CHANGELOG.md`](CHANGELOG.md) e [`docs/CAPABILITIES_EVOLUTION_HISTORY.md`](docs/CAPABILITIES_EVOLUTION_HISTORY.md).
 
@@ -114,7 +123,7 @@ A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (p
    - **Inexigibilidade (Art. 74 / Súmula TCU 255) & Justificativa de Preço:** Verificação de exclusividade/notória especialização e exigência de no mínimo 3 notas fiscais ou contratos anteriores do próprio fornecedor, detectando sobrepreço (`[INEXIGIBILITY_OVERPRICING_ABOVE_SUPPLIER_MARKET_PROOF_BLOCK]`) e cotações simuladas por metadados compartilhados (`[PRICE_QUOTATION_SHARED_METADATA_SIMULATION_BLOCK]`).
    - **Dispensa por Valor & Controle Anti-Fracionamento:** Somatório determinístico anual por Unidade Gestora (UG) e ramo do objeto (PDM/CATMAT/CATSER).
    - **Oportunidade de Negócio / Parceria Estratégica em Estatais:** Validação de requisitos do Art. 28, § 3º, II da Lei nº 13.303/2016 e compilação do Parecer de Instrução Processual em `.docx`/`.pdf`.
-3. **Pipeline PDF `unpdf@2.1+`, Ponte Multimodal `assets/` & Perícia Forense Dual `PDF/DOCX` (`v1.6.2`):**
+3. **Pipeline PDF `unpdf@^3.1.0`, Ponte Multimodal `assets/` & Perícia Forense Dual `PDF/DOCX` (`v1.6.2` / `v2.0.0`):**
    - **Classificação Multimodal em 5 Classes (`inspectPages`):** Classifica cada página em `BORN_DIGITAL`, `FULL_PAGE_SCAN`, `HYBRID_HEADER_SCAN_TRAP`, `EMBEDDED_VISUAL_ASSET` ou `OCR_LAYER_EMBEDDED`, preservando 100% da compilação standalone sem dependências nativas (`@napi-rs/canvas`).
    - **Ponte Multimodal `assets/` com Filtro Anti-Brasão SHA-256:** Extrai imagens relevantes em pure-JS, descarta logotipos/brasões decorativos (dimensão mínima e SHA-256 repetido em `>= 3` páginas), materializa até `20` PNGs em `assets/<stem>/pag_XXX_img_YY.png` e injeta âncoras `[PAG_XXX | ASSET_IMG_YY | ...]` em `visao_auditoria_*.md` e `dossie_hotspots_*.md`.
    - **Perícia Forense Dual `PDF/DOCX` (`getMeta` + `docProps`):** Extrai metadados de autoria/criação/assinatura digital em `.pdf` e `.docx` (`docProps/core.xml` + `docProps/app.xml`), detecta manipulação por editores (`Canva`, `iLovePDF`, `Sejda`, `Smallpdf`, `CorelDRAW`, `Photoshop`, etc. — `[PDF_EDITOR_MANIPULATION_TRACE]`) e sinaliza conluio cruzado (`[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]`) no `bootstrap_case` e `indice_mestre_caso.md`.
@@ -138,7 +147,7 @@ A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (p
    - Busca textual sob demanda em APIs oficiais de controle externo com suporte a multi-query paralela com separador pipe `|` (`Promise.all`).
    - **Estágio 1 do Funil:** Extrai apenas a Ficha de Triagem Rápida (`Cabeçalho + Ementa + Dispositivo`) sem download antecipado de textos longos.
    - Suporte a execução dentro de casos (`state/juris_search_results.json` e `.md`) ou em modo livre isolado em pasta temporária segura (`%TEMP%/docgov_ephemeral_inspect/`).
-   - Retorno bimodal MCP/CLI conciso (Lei 2: `INLINE <= 8192 B` ou `POINTER <= 1024 B`).
+   - Retorno bimodal MCP/CLI conciso (Lei 2: `INLINE <= 8192 B` ou `POINTER <= 2048 B`, margem `<= 1800 B`).
 2. **Matriz de Equivalência Normativa (`Statutory Bridge: Lei 13.303/16 + RILC <-> Lei 14.133/21`):**
    - 10 eixos normativos canônicos (`SB-01` a `SB-10`) mapeando equivalências entre a Lei das Estatais e a Lei Geral de Licitações (padronização, lote único/indivisibilidade, atestados técnicos, vigência de 5 anos, orçamento sigiloso, etc.).
    - Reconhecimento automático de empresas públicas estratégicas de TI (`Serpro`, `Dataprev`, `BB Tecnologia`, `Petrobras`, etc.) com distinguishing pró-estatais.
@@ -187,10 +196,10 @@ A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (p
 6. **Fiscalização Contratual, Aditivos, PAS Federativo/LINDB Art. 22, Cesta de Preços e Governança de ARP (Geração 5):**
    - `docgov_audit_contract_execution`: auditoria de limites de aditamento de 25%/50% sem compensação, consensualidade em estatais, batimento quadripartite, reajustes com interregno de 12 meses, PAS Federativo (`TCU`, `TCDF`, `TCE`, `TCM`, `CEIS`/`CNEP`/`PNCP`) com contraditório mínimo de 15 dias úteis e dosimetria LINDB Art. 22, segregação glosa ANS/IMR vs. multa (`0,5%`–`30%`), notificação de Seguro-Garantia, saneamento estatístico de cesta de preços (`CV <= 25%`), álea extraordinária e compilação OpenXML DOCX/PDF de notificações e pareceres de dosimetria.
    - `docgov_govern_arp`: governança determinística de Atas de Registro de Preços, livro-razão de caronas (50%/200%), compatibilidade jurídica/federativa e compilação de notas técnicas OpenXML.
-7. **Fase Externa/Recursal, Contratação Direta & Ponte Multimodal `unpdf@2.1+` (Geração 6):**
+7. **Fase Externa/Recursal, Contratação Direta & Ponte Multimodal `unpdf@^3.1.0` (Geração 6 / `v2.0.0`):**
    - `docgov_evaluate_bidding_proposals`: avaliação de TIC (UST/HST/PF/SQUAD), inexequibilidade `< 75%` e garantia adicional `75%..85%`, Jogo de Planilha, perícia forense de ACT em 7 vetores, anti-conluio em lote e fase recursal Art. 165/168.
    - `docgov_audit_direct_contracting`: auditoria de inexigibilidade (Súmula TCU 255 / 3 NFs), dispensa por valor (anti-fracionamento anual por UG e PDM/CATMAT/CATSER) e parceria estratégica de estatais (Art. 28, § 3º, II da Lei 13.303/2016).
-   - Pipeline PDF `unpdf@2.1+` com classificação em 5 classes (`inspectPages`), materialização visual em `assets/` com filtro anti-brasão SHA-256 e perícia forense dual `PDF/DOCX`.
+   - Pipeline PDF `unpdf@^3.1.0` com classificação em 5 classes (`inspectPages`), materialização visual em `assets/` com filtro anti-brasão SHA-256 e perícia forense dual `PDF/DOCX`.
 
 > ℹ️ **Histórico Completo de Versões Anteriores:** Para a cronologia detalhada de cada marco, patch e correção histórica (da `v0.0.1` à versão atual), consulte o arquivo canônico [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -201,7 +210,7 @@ A série **`v1.7.x`** consolida os **Pilares Anti-Fraude 1 e 5** 100% Pure-JS (p
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
 1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.0`):** Inclusão mandatória do campo `"engine_version": "2.0.0"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
-2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 1024 B` / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 1024 B` (`<= 880 B` em Gen5/Gen6). Compiladores binários retornam `SUMMARY < 1 KB`.
+2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**
    - **Fora de tabelas (`<w:body>`):** Cria ou atualiza `word/numbering.xml` com definição multinível de 9 níveis decimais escalonados (`%1.`, `%1.%2.`, `%1.%2.%3.`), insere `<w:pPr><w:numPr>` com `<w:startOverride>` sincronizado com o capítulo pai e limpa o prefixo numérico literal do `<w:t>`, com herança nativa de `<w:numPr>` da árvore do template sem reset para 1.
@@ -240,7 +249,7 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 
 2. **`inspect_doc`**
    - Realiza a engenharia reversa de arquivos `.docx`, `.pdf`, `.xlsx`, `.csv`, `.md` ou `.txt`.
-   - **Para PDF (`unpdf@2.1+` & Ponte Multimodal `assets/`):** Extrai todas as páginas, classifica-as em 5 classes via `inspectPages` (`BORN_DIGITAL`, `FULL_PAGE_SCAN`, `HYBRID_HEADER_SCAN_TRAP`, `EMBEDDED_VISUAL_ASSET`, `OCR_LAYER_EMBEDDED`), numera linhas com coordenada dupla `[PAG_XXX | LYYYY]`, reconstrói colunas com ` | `, aplica filtro anti-brasão SHA-256 materializando até `20` PNGs relevantes em `assets/<stem>/pag_XXX_img_YY.png` com âncoras `[PAG_XXX | ASSET_IMG_YY | ...]`, e constrói a Cartografia Estrutural em 3 camadas e o Radar das 14 Zonas (`Z1` a `Z14`), gerando `state/estrutura_<stem>.json`, `state/visao_auditoria_<stem>.md` e `state/dossie_hotspots_<stem>.md`.
+   - **Para PDF (`unpdf@^3.1.0` & Ponte Multimodal `assets/`):** Extrai todas as páginas, classifica-as em 5 classes via `inspectPages` (`BORN_DIGITAL`, `FULL_PAGE_SCAN`, `HYBRID_HEADER_SCAN_TRAP`, `EMBEDDED_VISUAL_ASSET`, `OCR_LAYER_EMBEDDED`), numera linhas com coordenada dupla `[PAG_XXX | LYYYY]`, reconstrói colunas com ` | `, aplica filtro anti-brasão SHA-256 materializando até `20` PNGs relevantes em `assets/<stem>/pag_XXX_img_YY.png` com âncoras `[PAG_XXX | ASSET_IMG_YY | ...]`, e constrói a Cartografia Estrutural em 3 camadas e o Radar das 14 Zonas (`Z1` a `Z14`), gerando `state/estrutura_<stem>.json`, `state/visao_auditoria_<stem>.md` e `state/dossie_hotspots_<stem>.md`.
    - **Para DOCX:** Mapeia parágrafos, tabelas, extrai metadados forenses (`docProps`), constrói `toc_map`, calcula `structure_fingerprint`, busca no Cache Global e gera `state/visao_auditoria_<stem>.md`.
    - **Auditoria Orçamentária Automática:** Realiza checagem determinística em centavos de preços e quantitativos, alimentando o Radar Z10/Z12 e gerando `state/auditoria_orcamentaria_<stem>.json`.
    - **Diff Multi-Versão (`compareWithPath`):** Quando fornecido caminho de documento anterior/retificado, calcula as divergências textuais e estruturais com delta das 14 zonas em `state/diff_documental_<stem>.md` e `.json`.
@@ -280,7 +289,7 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 
 9. **`search_juris`**
    - Busca sob demanda em APIs oficiais de jurisprudência (TCU, STJ, STF, TST, AGU, TCE-PA, TCM-PA, TCE-CE, TCDF, TCE-SP, TCE-MG, TCE-PR) com multi-query paralela (`|`), acumulação concorrente com lockfile em `state/`, defaults neutros (`NEUTRAL`/`AUTO`) com rebalanceamento `0..100`, Statutory Bridge condicional (Lei 13.303/2016 $\leftrightarrow$ Lei 14.133/2021), cache dinâmico TTL 24h ao vivo no TST, coexistência Estadual vs. Municipal via `sphere` (`STATE`/`MUNICIPAL`/`ALL`) e degradação graciosa com graceful fallback por UF.
-   - Persiste resultados acumulados em `state/juris_search_results.json` e `.md` com envelope bimodal MCP/CLI (`INLINE <= 8192 B` / `POINTER <= 1024 B`).
+   - Persiste resultados acumulados em `state/juris_search_results.json` e `.md` (além do delta `juris_search_wave_NN.md`) com envelope bimodal MCP/CLI (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
    - Parâmetros: `query` (*obrigatório*), `caseDir`, `courts`, `uf`, `sphere`, `stance`, `regime`, `limit`, `force_live`, `triage_mode` (*opcionais*).
 
 10. **`fetch_juris`**
@@ -290,32 +299,32 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 
 11. **`docgov_audit_contract_execution`**
     - Auditoria determinística e fiscalização contínua de contratos administrativos: limites de aditamento (25%/50% isolados, sem compensação mútua), batimento quadripartite (`[TR <-> Proposta <-> ARP <-> Contrato/Fatura]`) com bloqueio de aditivo direto em ARP, consensualidade em estatais, reajustes/repactuações com interregno de 12 meses, PAS Federativo (`TCU`, `TCDF`, `TCE`, `TCM`, `CEIS`/`CNEP`/`PNCP`) com dosimetria LINDB Art. 22, segregação ANS/IMR vs. multa (`0,5%`–`30%`), Seguro-Garantia, cesta de preços IN 65/2021 (`CV <= 25%`) e álea extraordinária.
-    - Grava `relatorio_fiscalizacao_contratual.json`, `dossie_fiscalizacao_contratual.md` e minutas OpenXML/PDF em disco com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 880 B`).
+    - Grava `relatorio_fiscalizacao_contratual.json`, `dossie_fiscalizacao_contratual.md` e minutas OpenXML/PDF em disco com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `contractJsonPath`, `caseDir`, `outputDir`, `auditType`, `compilationMode`, `outputFormat` (*opcionais conforme fluxo*).
 
 12. **`docgov_govern_arp`**
     - Motor determinístico de governança de Ata de Registro de Preços e gestão de caronas: livro-razão com travas de 50% individual e 200% global acumulada, matriz de compatibilidade federativa/jurídica (vedação de carona ascendente e simetria 14.133 vs 13.303), condicionantes de TIC, auditoria de vigência (12+12m) e compilação nativa OpenXML DOCX/PDF de notas técnicas de adesão e estudos de vantajosidade.
-    - Grava `dossie_governanca_arp.json`, `visao_governanca_arp.md` e minutas DOCX/PDF com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 880 B`).
+    - Grava `dossie_governanca_arp.json`, `visao_governanca_arp.md` e minutas DOCX/PDF com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `arpJsonPath`, `caseDir`, `outputDir`, `compilationMode`, `outputFormat` (*opcionais conforme fluxo*).
 
 13. **`docgov_evaluate_bidding_proposals`**
     - Auditoria e julgamento de propostas na Fase Externa de TIC sem DEMO (`UST`, `HST`, `Hora-Técnica`, `PF`, `SQUADs`), presunção relativa de inexequibilidade `< 75%` e garantia adicional `75%..85%` (Art. 59 §§ 4º e 5º e Súmula TCU 262), Jogo de Planilha, conversibilidade de ACT (Súmula TCU 263), qualificação econômico-financeira (`ILG`/`ILC`/`ISG`/`EG`), conluio por metadados entre propostas concorrentes, Perícia Forense de ACT em 7 vetores e Fase Recursal administrativa (Art. 165 e Art. 168).
-    - Grava dossiês JSON/MD e compila peças OpenXML/PDF (`PROPOSAL_JUDGMENT_OPINION`, `ACT_DILIGENCE_LETTER`, `APPEAL_REASONS`, `APPEAL_COUNTER_REASONS`, `PREGOEIRO_DECISION`, `APPEALS_BUNDLE`, `BOTH`, `ALL`) com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 880 B`).
+    - Grava dossiês JSON/MD e compila peças OpenXML/PDF (`PROPOSAL_JUDGMENT_OPINION`, `ACT_DILIGENCE_LETTER`, `APPEAL_REASONS`, `APPEAL_COUNTER_REASONS`, `PREGOEIRO_DECISION`, `APPEALS_BUNDLE`, `BOTH`, `ALL`) com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `proposalJsonPath` (aliases `biddingJsonPath`, `bidding_json_path`, `input_json_path`), `caseDir`, `outputDir`, `evaluationStance` (`DEFENSE` | `ATTACK`), `compilationMode`, `outputFormat`.
 
 14. **`docgov_audit_direct_contracting`**
     - Auditoria determinística de Contratação Direta: Inexigibilidade (Art. 74, Súmula TCU 255, exigência de 3 NFs/contratos do fornecedor e bloqueio de sobrepreço), Dispensa por Valor com controle anti-fracionamento anual por UG e PDM/CATMAT/CATSER, e Oportunidade de Negócio / Parceria Estratégica em Estatais (Art. 28, § 3º, II da Lei nº 13.303/2016), com detecção de cotações simuladas por metadados compartilhados.
-    - Grava dossiês JSON/MD e compila o Parecer de Instrução Processual OpenXML/PDF (`DIRECT_CONTRACTING_OPINION`) com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 880 B`).
+    - Grava dossiês JSON/MD e compila o Parecer de Instrução Processual OpenXML/PDF (`DIRECT_CONTRACTING_OPINION`) com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `directContractingJsonPath` (aliases `directJsonPath`, `direct_json_path`, `input_json_path`), `caseDir`, `outputDir`, `compilationMode`, `outputFormat`.
 
 15. **`docgov_audit_demo_regime`**
     - Auditoria determinística em centavos inteiros de Planilhas de Custos (`Módulos 1 a 6` do Anexo VII-D da IN SEGES nº 05/2017) e governança contratual do Regime `DEMO`: piso CCT, Súmula 448 TST, SAT/RAT × FAP, VT 6%/VA, APT `<= 1,94%`, Gross-Up, alíquota efetiva EFD no Lucro Real (Acórdão TCU 1.214/2013), vedação ao Simples Nacional Art. 17 XII LC 123/2006 (salvo Anexo IV Limpeza/Vigilância com 20% CPP), produtividade `m²` Anexo VI-B, Decreto Federal nº 12.174/2024, expurgo de 90% do APT na 1ª prorrogação (Acórdão TCU 1.586/2018), Conta-Depósito Vinculada (Anexo XII) vs. Fato Gerador e Repactuação Anual por CCT (Art. 135).
-    - Grava `demo_regime_audit.json`, `demo_regime_audit.md`, `laudo_pericial_planilha_demo.docx` e `laudo_pericial_planilha_demo.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 880 B`).
+    - Grava `demo_regime_audit.json`, `demo_regime_audit.md`, `laudo_pericial_planilha_demo.docx` e `laudo_pericial_planilha_demo.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `demoJsonPath` (ou `inputPath` / objeto `DemoRegimeAuditInput`), `workspaceDir` (`workspace_dir`), `outputFormat`.
 
 16. **`docgov_audit_engineering_works`**
     - Auditoria determinística de Obras e Serviços de Engenharia: quartis e fórmula algébrica do BDI (Acórdão TCU nº 2.622/2013), BDI Diferenciado para materiais/equipamentos (Súmula TCU nº 253), bloqueio de *bis in idem* de Administração Local/Canteiro/Mobilização no BDI, vedação de IRPJ/CSLL (Súmula TCU nº 254), medição proporcional da Administração Local, Curva ABC contra medianas `SINAPI`/`SICRO` (Decreto nº 7.983/2013), simetria tributária Com/Sem Desoneração CPRB (Lei nº 14.973/2024), detector de *front-loading* no cronograma, Matriz de Riscos em Contratação Integrada/Semi-Integrada e inexequibilidade `75%`/`85%` + Jogo de Planilha.
-    - Grava `engineering_works_audit.json`, `engineering_works_audit.md`, `laudo_pericial_obras_engenharia.docx` e `laudo_pericial_obras_engenharia.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 880 B`).
+    - Grava `engineering_works_audit.json`, `engineering_works_audit.md`, `laudo_pericial_obras_engenharia.docx` e `laudo_pericial_obras_engenharia.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `engineeringJsonPath` (ou `inputPath` / objeto `EngineeringWorksAuditInput`), `workspaceDir` (`workspace_dir`), `outputFormat`.
 
 ---
@@ -608,6 +617,15 @@ Para focar no domínio em desenvolvimento ou acelerar ciclos de micro-commit, ex
 # 0. Guard Duplo de Contexto (Lei 9 <= 500L | <= 43 KB em 100% de src/, test/, tests_live/ e scripts/)
 bun run check:lines
 
+# 0b. Atalhos por Domínio (Testes, Smoke Isolado e Sonda JURIS zero-write)
+bun run test:domain:docs
+bun run test:domain:market
+bun run test:domain:juris
+bun run test:domain:audit
+bun run test:domain:core
+bun run smoke:domain:docs    # idem market | juris | audit | core
+bun run juris:probe --court TCU --id 2622/2013 --json
+
 # 1. Jurisprudência (Core/Scorer, Roteamento/Tools, Slicer Anatômico, Cortes Federais e Cortes Estaduais)
 bun test test/juris/core_and_scorer.test.ts test/juris/routing_and_tools.test.ts test/juris/anatomical_slicer.test.ts
 bun test test/juris/federal_courts.test.ts
@@ -615,41 +633,41 @@ bun test test/juris/state_courts.test.ts
 bun test test/juris/state_courts.test.ts -t "TCE-MG"
 
 # 2. Portal Nacional de Contratações Públicas (PNCP)
-bun test test/pncp_search.test.ts test/pncp_fetch.test.ts
+bun test test/market/pncp_search.test.ts test/market/pncp_fetch.test.ts test/market/a3_pncp_waves.test.ts
 
 # 3. Ingestão de Pastas, Bootstrap de Casos e Salvaguardas
-bun test test/bootstrap.test.ts test/bootstrap_guardrails.test.ts
+bun test test/docs/bootstrap.test.ts test/docs/bootstrap_guardrails.test.ts test/docs/a3_master_index_caps.test.ts
 
 # 4. Inspeção Estrutural, Cartografia de Documentos e Radar Z1..Z14
-bun test test/inspect.test.ts test/inspect_text_md.test.ts
+bun test test/docs/inspect.test.ts test/docs/inspect_text_md.test.ts test/docs/a3_audit_view_and_hotspots.test.ts
 
 # 5. Auditoria Orçamentária e Análise de Planilhas
-bun test test/budget_auditor.test.ts test/spreadsheet.test.ts
+bun test test/docs/budget_auditor.test.ts test/docs/spreadsheet.test.ts
 
 # 6. Engenharia Reversa e Preenchimento de Templates OpenXML
-bun test test/build_template_contracts.test.ts test/build_template_tables.test.ts
-bun test test/fill_template_injection.test.ts test/fill_template_multilevel.test.ts
+bun test test/docs/build_template_contracts.test.ts test/docs/build_template_tables.test.ts
+bun test test/docs/fill_template_injection.test.ts test/docs/fill_template_multilevel.test.ts
 
 # 7. Parecer de Auditoria Executivo e Notas Técnicas Comparativas
-bun test test/audit.test.ts test/technical_note.test.ts
+bun test test/docs/audit.test.ts test/docs/technical_note.test.ts
 
 # 8. Comparador Documental e Diff Estrutural / Semântico Multi-Versão
-bun test test/structural_diff.test.ts test/semantic_diff.test.ts
+bun test test/docs/structural_diff.test.ts test/docs/semantic_diff.test.ts
 
 # 9. Pipeline Híbrido de Exportação DOCX -> PDF (Pure-JS + Word COM)
-bun test test/pdf_exporter.test.ts
+bun test test/docs/pdf_exporter.test.ts
 
 # 10. Cache Global de Templates e Registro de Minutas
-bun test test/registry.test.ts test/registry_matching.test.ts
+bun test test/core/registry.test.ts test/core/registry_matching.test.ts
 
 # 11. Dispatcher MCP (JSON-RPC stdio), Governança de Versão/Lockstep e Self-Discovery Normativo
-bun test test/mcp_dispatch.test.ts test/mcp_spec.test.ts test/version.test.ts
+bun test test/core/mcp_dispatch.test.ts test/core/mcp_spec.test.ts test/core/version.test.ts test/core/domain_boundaries.test.ts
 
 # 12. Fiscalização Contratual, PAS Federativo/LINDB Art. 22, Cesta IN 65/2021 e Governança de ARP (Geração 5)
-bun test test/contracts/ test/arp/ test/contracts_arp_mcp_cli.test.ts
+bun test test/audit/addendum_limits.test.ts test/audit/arp_ledger_limits.test.ts test/audit/contracts_arp_mcp_cli.test.ts
 
-# 13. Fase Externa/Recursal, Contratação Direta & Ponte Multimodal unpdf@2.1+ / Perícia Criptográfica PAdES, NF-e & w:rsid/XLSX (Gen6/Gen7.0)
-bun test test/bidding_gen6.test.ts test/bidding_inexeq_appeals_v164.test.ts test/direct_contracting_gen6.test.ts test/pdf_unpdf_v2_multimodal_forensics.test.ts test/pades_signature_auditor.test.ts test/nfe_key_validator.test.ts test/rsid_and_xlsx_forensics.test.ts
+# 13. Fase Externa/Recursal, Contratação Direta & Ponte Multimodal unpdf@^3.1.0 / Perícia Criptográfica PAdES, NF-e & w:rsid/XLSX (Gen6/Gen7.0/v2.0.0)
+bun test test/audit/bidding_gen6.test.ts test/audit/bidding_inexeq_appeals_v164.test.ts test/audit/direct_contracting_gen6.test.ts test/docs/pdf_unpdf_v2_multimodal_forensics.test.ts test/docs/pades_signature_auditor.test.ts test/audit/nfe_key_validator.test.ts test/docs/rsid_and_xlsx_forensics.test.ts
 ```
 
 ---
@@ -753,11 +771,11 @@ bun run build:linux
 O desenvolvimento do motor é estritamente regido pelas **9 Leis Invioláveis de Engenharia**:
 
 1. **Runtime e Testes Padronizados via Bun:** Todos os comandos e testes utilizam Bun (`bun test`). Zero caminhos absolutos hardcoded no repositório.
-2. **Teto Bimodal de Payload MCP & Paridade CLI/MCP (`INLINE <= 8192 B` / `POINTER <= 1024 B`):** Envelopes JSON minificados entregam `inline_markdown` integral até `8192 B` (*write-behind* drenado no shutdown) ou ponteiro compacto `<= 1024 B` (`<= 880 B` em Gen5/Gen6) com escrita síncrona prévia e `SUMMARY < 1 KB` nos compiladores binários.
+2. **Teto Bimodal de Payload MCP & Paridade CLI/MCP (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`):** Envelopes JSON minificados entregam `inline_markdown` integral até `8192 B` (*write-behind* drenado no shutdown) ou ponteiro compacto `<= 2048 B` (margem `<= 1800 B`) com escrita síncrona prévia e `SUMMARY < 1 KB` nos compiladores binários.
 3. **Padrão Exact Copy-Paste Error:** Proibido retornar `success` com 0 alterações aplicadas. Detecções de violação de contrato abortam imediatamente fornecendo o snippet canônico exato pronto para substituição.
 4. **Sincronia Obrigatória de Self-Discovery:** Qualquer alteração em ferramentas ou parâmetros atualiza no mesmo commit: `--dump-spec`, `DOCX_ENGINE_INSTRUCTIONS`, `getMcpToolsDefinition()` e dicas contextuais.
 5. **Neutralidade Institucional Absoluta:** Proibido utilizar nomes ou identificadores de órgãos, entidades ou localidades específicas em código, fixtures ou testes. Apenas identificadores genéricos universais (`ORGAO_CONTRATANTE`, `TCU`, `AGU`, etc.).
 6. **Resiliência de Caminhos e Cache Global:** Resolução de diretórios independente de `process.cwd()`, com fallback para `DOCGOV_REGISTRY_DIR` e sanity checks contra entradas corrompidas.
 7. **Ritual de Qualidade e Release Automatizada via Pipeline Externo:** Zero releases locais (`gh release create` local proibido). Push da tag anotada `v*` como gatilho canônico exclusivo para runners remotos de CI/CD.
 8. **Disciplina Autônoma de Micro-Commits Atômicos:** Todo avanço é fatiado em micro-commits sequenciais (`feat`, `fix`, `test`, `docs`) 100% verdes, com atualização contínua de `CHANGELOG.md` e `ROADMAP.md`.
-9. **Modularidade Estrita, Teto de 500 Linhas e Economia de Tokens:** Nenhum arquivo `.ts` em `src/` ultrapassa 500 linhas. Leitura fatiada (*target-lines only*) e execução cirúrgica de testes durante ciclos intermediários.
+9. **Modularidade Estrita, Guard Duplo & Economia de Tokens:** Todos os `.ts` em `src/`, `test/`, `tests_live/` e `scripts/` respeitam `<= 500L` e `<= 43 KB` (`check:lines` com `FAIL=0 | WARN=0`). Leitura fatiada (*target-lines only*) e execução cirúrgica de testes durante ciclos intermediários.

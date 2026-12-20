@@ -9,13 +9,30 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [2.0.0] - 2026-12-20 — Arquitetura de 4 Domínios MCP, Compactação A3 & unpdf v3
 
 ### Added
--
+- **Partição em 4 Domínios em Binário Único (Onda A1):** entrypoint dedicado `src/bin.ts` (vs. barrel programático `src/index.ts`), roteador `--domain=all|docs|market|juris|audit` (`src/mcp/domain_router.ts`), carregadores *lazy* `import()` (`src/mcp/domain_loaders.ts`), `attachMcpBgSyncLifecycle` restrito a `juris`/`all` (`src/mcp/stj_bg_sync.ts`) e corte dos 4 acoplamentos cruzados (`src/tools/audit/tactical_compiler.ts`, `src/shared/errors/{index,docs,market,juris,audit}.ts`, `src/utils/text.ts`, `src/utils/paths.ts`, `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`).
+- **Testes Seletivos, CI por Domínio & `juris:probe` (Onda A1/A2):** `scripts/domain_manifest.ts`, `scripts/ci_detect_domains.ts`, `scripts/run_domain_smoke.ts`, `scripts/juris_probe.ts` (`<= 2 KB`, zero escrita no repo, `offset_zero`), reorganização das 117 suítes em `test/{docs,market,juris,audit,core}/`, scripts `test:domain:*` e `smoke:domain:*`.
+- **Higiene Determinística Anti-`45,2 KB` & Ondas/Deltas (Onda A3):** novos módulos `src/tools/juris/anatomical_full_index.ts`, `src/tools/pncp/pncp_wave_renderer.ts`, `src/tools/inspect/audit_view_split.ts` e `src/tools/bootstrap/master_index_sections.ts`, com emissão incremental `juris_search_wave_NN.md`, `pncp_search_wave_NN.md`, `conteudo_integral_<stem>.md` e `matriz_zonas_caso.md` (>40 hits).
+- **Perfis HTTP Centralizados (`src/config/user_agents.ts`):** `PORTAL_USER_AGENT` (compatível com navegador moderno, sem versão) em todos os conectores JURIS/PNCP e `GITHUB_API_USER_AGENT = "docgov-engine"` no auto-updater, eliminando `User-Agent` hardcoded em `src/`.
+- **Self-Discovery Modular v2:** `--dump-spec-dir` agora emite `manifest.json` particionado por domínio (`"schema_version": 2`, `"engine_version": "2.0.0"`).
 
 ### Changed
--
+- **Upgrade `unpdf@^3.1.0` & Micro-Hardening `src/utils/pdf.ts`:** substituição de `buffer.slice(0)` depreciado por `new Uint8Array(buffer)` e limpeza segura via `pdfProxy?.loadingTask?.destroy?.() ?? pdfProxy?.destroy?.()`.
+- **Lei 2 Bimodal (`POINTER 1800/2048 B`):** `DEFAULT_MCP_POINTER_MAX_BYTES = 2048`, `DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES = 1800`, poda ordenada Tier 1/2/3, migração `POINTER -> INLINE` quando couber em `<= 8192 B` e alinhamento de `src/constants/workflow_guide.ts`, `src/constants/instructions.ts` (`SUMMARY < 1024 B`) e `AGENTS.md`.
+- **Caps Determinísticos em `state/`:** `dossie_juris_*.md <= 10 KB`, `indice_mestre_caso.md <= 16 KB`, `visao_auditoria_<stem>.md <= 18 KB` e `dossie_hotspots_*.md <= 18 KB`.
+- **Documentação `v2.0.0`:** sincronia integral de `docs/ARCHITECTURE_AND_MODULES.md`, `README.md` (configuração 4 domínios + comandos `test:domain:*` corrigidos), `ROADMAP.md` e `docs/CAPABILITIES_EVOLUTION_HISTORY.md`.
 
 ### Fixed
--
+- Correção do índice single-pass de `inteiro_teor_anatomico.md` (`offset_zero: true`) e aplicação de `stripAmicusCuriaeBlocks` no fluxo 1B (`fetch_juris`).
+- Correção do `join` de array em `audit_view_formatter.ts` e split determinístico `<= 18 KB` de `visao_auditoria`/`dossie_hotspots`.
+- Remoção do header `User-Agent` hardcoded com versão antiga em `agu_provider.ts`, `http_client.ts`, `stj_sync_io.ts`, `tce_{mg,pa,pr,sp}_provider.ts`, `pncp/*` e `updater.ts`.
+
+### Breaking Changes
+- **4 Servidores MCP Lógicos (`--domain=<slug>`):** clientes MCP devem adotar `docgov_engine_docs`, `docgov_engine_market`, `docgov_engine_juris` e `docgov_engine_audit` com `serverInfo.name` dinâmico (fallback CLI `--domain=all` -> `docgov_engine`).
+- **Remoção de `inspect_docx` & Deduplicação Gen6:** alias legado `inspect_docx` removido e chaves duplicadas `camelCase`/`snake_case` consolidadas em `snake_case` único.
+- **Novos Paths em `state/` & Hard Caps:** artefatos passam a emitir `juris_search_wave_NN.md`, `pncp_search_wave_NN.md`, `conteudo_integral_<stem>.md` e `matriz_zonas_caso.md` (>40 hits).
+- **Teto `POINTER` & `unpdf@^3.1.0`:** envelopes `POINTER` passam a operar com `1800/2048 B` e extração PDF passa a exigir `unpdf@^3.1.0`.
+- **Manifesto `--dump-spec-dir` v2:** `manifest.json` altera estrutura para `"schema_version": 2` particionado por domínio.
+- **Rollback Preservado:** a tag histórica `v1.7.18` (`main @ 9ee84d5`) permanece intacta como ponto limpo de reversão.
 
 ## [1.7.18] - 2026-12-16 — Hotfix Onda 4 JURIS & Sinais Factuais
 

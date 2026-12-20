@@ -9,7 +9,7 @@
 ## Lei 2: Teto Bimodal MCP & Paridade CLI/MCP
 - Retornos JSON minificados (CLI e MCP) seguem `src/config/mcp_limits.ts` e `src/utils/mcp_hybrid_output.ts`:
   - `INLINE` (`<= 8192 B` via `MCP_INLINE_MAX_BYTES`): entrega `inline_markdown` integral (`\n`), `read_file_required: false`, *write-behind* (`enqueueWrite`) drenado por `flushPendingWrites()`;
-  - `POINTER` (`<= 1024 B`, margem `<= 880 B` com `[+N_TAGS_NO_DOSSIE]`): exige `await` síncrono no artefato principal e `companionWrites` antes de responder (`read_file_required: true`);
+  - `POINTER` (`<= 2048 B`, margem `<= 1800 B` com `[+N_TAGS_NO_DOSSIE]`): exige `await` síncrono no artefato principal e `companionWrites` antes de responder (`read_file_required: true`);
   - `SUMMARY` (`<= 1024 B`): retorno sintético dos 4 compiladores binários com gravação síncrona (`read_file_required: false`).
 - `toc_map`, `dossie_hotspots_*.md` e `visao_auditoria_*.md` persistem em `state/` via `artifact_path`.
 

@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v1.7.0`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.0`)
 
 ---
 
@@ -10,7 +10,7 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v1.7.0`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.0`)
 
 ### Geração 1 (`v0.1` a `v1.1.0` — Fundação OpenXML, Cartografia Sem IA e Radar Pericial)
 - **Tools MCP:** `bootstrap_case`, `inspect_doc`, `build_docx_template`, `fill_docx_template`, `generate_audit_docx`.
@@ -160,3 +160,10 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ### Geração 7.18 — Hotfix Final Onda 4 JURIS (`P0.1`–`P2.6`) & Sinais Factuais Puros (`v1.7.18`)
 - **Spoke E1 — Correções `P0`/`P1`/`P2`, Sinais Factuais Puros & Guard Duplo (`tce_pr_*.ts`, `tce_sp_*.ts`, `tcm_pa_provider.ts`, `tc_precedent_triage.ts`, `precedent_triage_core.ts`, `stf_fetch_plan.ts`, `tce_mg_*.ts`, `anatomical_*.ts`, `relevance_scorer.ts`, `fetch_juris.ts`, `search_juris.ts`, `juris_*.ts`, `src/mcp/spec/juris.ts`):** Eliminação da troca `3282/2026 <-> 1722/2026` e do literal `"Relator"` no `TCE-PR` (regex não-gananciosa em `Copiar Ementa`, `#divRelator` com irmão e descarte de cache TTL contaminado); leitura PDF (`arqs_juri/pdf/...` via `unpdf` validando `baseUrl`/`*.tce.sp.gov.br`) nos acórdãos `TCE-SP` sem botões `Download` na Camada 5; sub-timeout `8.5s` + `coverage_warning` + triagem/títulos reais no `TCM-PA`; relator/quórum limpo em Súmulas do `STF`; limpeza Camada 4/pipe/vírgula no `TCE-MG`; `NOTICIA_PORTAL` neutro (`stance_alignment = "NEUTRAL"`); truncamento em fronteira limpa em `tese_short`/Camada 5; e sinais factuais puros `truncated_layers`, `decision_year`, `age_years` (`fetch_juris <= 1.024 B`) e `adverse_hits_count` (`search_juris <= 880 B`) + rótulo lexical de `statutory_bridge_applied`, preservando `tools/list = 24.315` chars e `DOCX_ENGINE_INSTRUCTIONS = 3.367 / 4.096 B`.
+
+### Geração 8 — Clean Cut Arquitetural: 4 Domínios MCP, Compactação A3, `user_agents.ts` & `unpdf@^3.1.0` (`v2.0.0`)
+- **Ondas A1–A4 (`src/bin.ts`, `src/mcp/domain_*.ts`, `src/shared/errors/*`, `src/config/user_agents.ts`, `src/utils/{pdf,text,paths}.ts`, `scripts/{domain_manifest,ci_detect_domains,run_domain_smoke,juris_probe}.ts`):**
+  - **4 servidores MCP em binário único:** `--domain=docs|market|juris|audit` (`docgov_engine_{docs,market,juris,audit}`), lazy `import()`, `stj_bg_sync.ts` restrito a `juris`/`all` e `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`;
+  - **Limpeza de Breaking Changes:** remoção de `inspect_docx`, deduplicação `snake_case` em Gen6 (`tools/list` total `22.920` chars) e `manifest.json` (`schema_version: 2`, `engine_version: "2.0.0"`) em `--dump-spec-dir`;
+  - **Higiene Anti-`45,2 KB` (A3):** `POINTER 1800/2048 B`, ondas/deltas (`juris_search_wave_NN.md`, `pncp_search_wave_NN.md`), split `visao_auditoria`/`dossie_hotspots <= 18 KB` (`conteudo_integral_<stem>.md`), `indice_mestre_caso.md <= 16 KB` (`matriz_zonas_caso.md`), `dossie_juris_*.md <= 10 KB` e índice single-pass (`offset_zero: true`);
+  - **Onda A4:** `unpdf@^3.1.0` + hardening `pdf.ts` (`new Uint8Array(buffer)` e `loadingTask?.destroy?.()`), consolidação de UAs sem versão em `src/config/user_agents.ts`, alinhamento de `workflow_guide.ts`/`instructions.ts`/`AGENTS.md` e sincronia documental completa (rollback preservado em `v1.7.18 @ 9ee84d5`).
