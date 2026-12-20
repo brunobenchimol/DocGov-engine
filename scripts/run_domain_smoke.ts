@@ -40,7 +40,10 @@ async function runDocsSmoke(rootDir: string): Promise<SmokeCheckResult> {
       [bun, "run", "src/index.ts", "--inspect", docxPath, "--out", outJson, "--compact"],
       rootDir
     );
-    const ok = res.exitCode === 0 && existsSync(outJson);
+    const ok =
+      res.exitCode === 0 &&
+      (existsSync(outJson) ||
+        (res.out.includes('"status":"success"') && res.out.includes('"delivery_mode":"INLINE"')));
     return { domain: "docs", check: "inspect-docx-fixture", ok, detail: ok ? undefined : res.out.slice(-400) };
   } finally {
     rmSync(tmp, { recursive: true, force: true });

@@ -213,16 +213,19 @@ export async function runJurisProbe(opts: JurisProbeCliOptions): Promise<JurisPr
         { query: opts.query!, courts: [provider.courtId], limit: opts.limit, caseDir, forceLive: true },
         defaultJurisdictionRegistry
       );
-      const itemsJson = JSON.stringify(res.results ?? []);
-      bytesByLayer.normalized_results = byteLen(itemsJson);
-      if (res.diagnostics) bytesByLayer.diagnostics = byteLen(JSON.stringify(res.diagnostics));
-      for (const item of (res.results ?? []).slice(0, 6)) {
+      const hits = res.currentHits ?? res.fileResult?.results ?? [];
+      bytesByLayer.normalized_results = byteLen(JSON.stringify(hits));
+      if (res.mdContent) bytesByLayer.rendered_md = byteLen(res.mdContent);
+      if (res.fileResult?.court_diagnostics) {
+        bytesByLayer.diagnostics = byteLen(JSON.stringify(res.fileResult.court_diagnostics));
+      }
+      for (const item of hits.slice(0, 6)) {
         sectionIndex.push({
           sec: String(item.id || item.court || "hit").slice(0, 28),
           b: byteLen(JSON.stringify(item)),
         });
       }
-      if ((res.results ?? []).length === 0) {
+      if (hits.length === 0) {
         sectionIndex.push({ sec: "hits", b: 0 });
       }
     } else {
