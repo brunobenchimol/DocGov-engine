@@ -165,7 +165,6 @@ function normalizeCurvaAbcItems(raw: Record<string, any>): EngineeringCurvaAbcIt
 function normalizeScheduleAndRisk(raw: Record<string, any>): EngineeringScheduleAndRiskInput | undefined {
   const src =
     raw.schedule_and_risk ||
-    raw.scheduleAndRisk ||
     raw.cronograma_fisico_financeiro ||
     raw.cronograma ||
     raw.schedule ||
@@ -275,7 +274,7 @@ export function normalizeEngineeringWorksInput(rawObj: any): EngineeringWorksAud
   const bdi_evaluation = normalizeBdiInput(raw);
 
   return {
-    workspace_dir: pickFirstDefined(raw.workspace_dir, raw.workspaceDir, raw.output_dir, raw.outputDir),
+    workspace_dir: pickFirstDefined(raw.workspace_dir, raw.output_dir),
     case_id: pickFirstDefined(raw.case_id, raw.process_id),
     contract_regime: pickFirstDefined(raw.contract_regime, raw.legal_regime),
     work_typology: pickFirstDefined(raw.work_typology, raw.typology, raw.tipologia_obra, "CONSTRUCAO_EDIFICIOS"),
@@ -302,6 +301,6 @@ export function normalizeEngineeringWorksInput(rawObj: any): EngineeringWorksAud
     curva_abc_items: normalizeCurvaAbcItems(raw),
     unit_price_items: raw.unit_price_items || raw.unit_items,
     schedule_and_risk: normalizeScheduleAndRisk(raw),
-    output_format: pickFirstDefined(raw.output_format, raw.outputFormat),
+    output_format: raw.output_format,
   };
 }

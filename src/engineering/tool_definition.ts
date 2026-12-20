@@ -12,21 +12,13 @@ export const ENGINEERING_WORKS_TOOL_DEFINITION = {
   inputSchema: {
     type: "object",
     properties: {
-      engineeringJsonPath: {
+      engineering_json_path: {
         type: "string",
         description: "Caminho do JSON de engenharia.",
       },
-      inputPath: {
-        type: "string",
-        description: "Alias ou JSON inline.",
-      },
-      workspaceDir: {
-        type: "string",
-        description: "Diretório de saída.",
-      },
       workspace_dir: {
         type: "string",
-        description: "Alias para workspaceDir.",
+        description: "Diretório de saída.",
       },
       case_id: {
         type: "string",
@@ -183,7 +175,7 @@ export const ENGINEERING_WORKS_TOOL_DEFINITION = {
           attempts_design_error_addendum_without_legal_exception: { type: "boolean", description: "Aditivo erro projeto s/ exceção Art.46§8º." },
         },
       },
-      outputFormat: {
+      output_format: {
         type: "string",
         enum: ["docx", "pdf", "both"],
         description: "Formato do laudo (padrão: both).",

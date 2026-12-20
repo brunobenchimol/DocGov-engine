@@ -153,20 +153,13 @@ export async function dispatchModularTool(
     toolName === "docgov_evaluate_bidding_proposals" ||
     toolName === "evaluate_bidding_proposals"
   ) {
-    const inputTarget =
-      args.proposalJsonPath ||
-      args.bidding_json_path ||
-      args.input_json_path ||
-      args.biddingJsonPath ||
-      args.inputPath ||
-      args.input ||
-      args;
+    const inputTarget = args.bidding_json_path || args;
     const { synthetic } = await evaluateBiddingProposals(inputTarget, {
-      caseDir: args.caseDir || args.case_dir,
-      outputDir: args.outputDir || args.output_dir,
-      evaluationStance: args.evaluationStance || args.evaluation_stance,
-      compilationMode: args.compilationMode || args.compilation_mode || args.mode,
-      outputFormat: args.outputFormat || args.output_format || args.format,
+      caseDir: args.case_dir,
+      outputDir: args.output_dir,
+      evaluationStance: args.evaluation_stance,
+      compilationMode: args.compilation_mode,
+      outputFormat: args.output_format,
       deferMarkdownWrite: true,
     });
     return {
@@ -184,19 +177,12 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_direct_contracting" ||
     toolName === "audit_direct_contracting"
   ) {
-    const inputTarget =
-      args.directContractingJsonPath ||
-      args.direct_json_path ||
-      args.input_json_path ||
-      args.directJsonPath ||
-      args.inputPath ||
-      args.input ||
-      args;
+    const inputTarget = args.direct_json_path || args;
     const { synthetic } = await auditDirectContracting(inputTarget, {
-      caseDir: args.caseDir || args.case_dir,
-      outputDir: args.outputDir || args.output_dir,
-      compilationMode: args.compilationMode || args.compilation_mode || args.mode,
-      outputFormat: args.outputFormat || args.output_format || args.format,
+      caseDir: args.case_dir,
+      outputDir: args.output_dir,
+      compilationMode: args.compilation_mode,
+      outputFormat: args.output_format,
       deferMarkdownWrite: true,
     });
     return {
@@ -214,23 +200,10 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_demo_regime" ||
     toolName === "audit_demo_regime"
   ) {
-    const inputTarget =
-      args.demoJsonPath ||
-      args.demo_json_path ||
-      args.inputJsonPath ||
-      args.input_json_path ||
-      args.inputPath ||
-      args.input ||
-      args;
+    const inputTarget = args.demo_json_path || args;
     const { synthetic } = await auditDemoRegime(inputTarget, {
-      workspaceDir:
-        args.workspaceDir ||
-        args.workspace_dir ||
-        args.outputDir ||
-        args.output_dir ||
-        args.caseDir ||
-        args.case_dir,
-      outputFormat: args.outputFormat || args.output_format || args.format,
+      workspaceDir: args.workspace_dir,
+      outputFormat: args.output_format,
       deferMarkdownWrite: true,
     });
     return {
@@ -248,23 +221,10 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_engineering_works" ||
     toolName === "audit_engineering_works"
   ) {
-    const inputTarget =
-      args.engineeringJsonPath ||
-      args.engineering_json_path ||
-      args.inputJsonPath ||
-      args.input_json_path ||
-      args.inputPath ||
-      args.input ||
-      args;
+    const inputTarget = args.engineering_json_path || args;
     const { synthetic } = await auditEngineeringWorks(inputTarget, {
-      workspaceDir:
-        args.workspaceDir ||
-        args.workspace_dir ||
-        args.outputDir ||
-        args.output_dir ||
-        args.caseDir ||
-        args.case_dir,
-      outputFormat: args.outputFormat || args.output_format || args.format,
+      workspaceDir: args.workspace_dir,
+      outputFormat: args.output_format,
       deferMarkdownWrite: true,
     });
     return {

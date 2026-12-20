@@ -60,7 +60,7 @@ describe("Testes Unitários: fill_docx_template (Injeção de Slots, Loops e E2E
     ).rejects.toThrow("Template não encontrado");
   });
 
-  test("Fluxo Completo E2E: inspect_docx -> build_docx_template -> fill_docx_template", async () => {
+  test("Fluxo Completo E2E: inspect_doc -> build_docx_template -> fill_docx_template", async () => {
     // 1. Inspecionar documento bruto (sem tags)
     const inspection = await inspectDocx(rawDocxPath, inspectJsonPath);
 

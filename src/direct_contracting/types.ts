@@ -75,18 +75,11 @@ export interface RawDirectContractingInput {
   modality?: string;
   legal_regime?: "LEI_14133" | "LEI_13303" | string;
   contracted_amount?: number;
-  contracted_Amount?: number;
   supplier_cnpj?: string;
-  caseDir?: string;
   case_dir?: string;
-  outputDir?: string;
   output_dir?: string;
   compilation_mode?: string;
-  compilationMode?: string;
-  mode?: string;
   output_format?: "docx" | "pdf" | "both";
-  outputFormat?: "docx" | "pdf" | "both";
-  format?: "docx" | "pdf" | "both";
   inexigibility_details?: InexigibilityDetailsInput;
   dispensation_by_value_details?: DispensationByValueDetailsInput;
   state_enterprise_opportunity_details?: StateEnterpriseOpportunityDetailsInput;

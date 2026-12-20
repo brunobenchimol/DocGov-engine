@@ -243,16 +243,10 @@ export interface RawBiddingProposalInput {
   legal_regime?: "LEI_14133" | "LEI_13303" | string;
   evaluation_stance?: "DEFENSE" | "ATTACK" | string;
   estimated_total_value?: number;
-  caseDir?: string;
   case_dir?: string;
-  outputDir?: string;
   output_dir?: string;
   compilation_mode?: string;
-  compilationMode?: string;
-  mode?: string;
   output_format?: "docx" | "pdf" | "both";
-  outputFormat?: "docx" | "pdf" | "both";
-  format?: "docx" | "pdf" | "both";
   ict_execution_model?: IctExecutionModelInput;
   proposal_exequibility?: ProposalExequibilityInput;
   technical_qualification?: TechnicalQualificationInput;

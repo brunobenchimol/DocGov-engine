@@ -310,7 +310,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const bidRes = await client.callTool({
       name: "docgov_evaluate_bidding_proposals",
-      arguments: { proposalJsonPath: bidPath, outputDir: bidDir },
+      arguments: { bidding_json_path: bidPath, output_dir: bidDir },
     });
     expect(bidRes.isError).toBeFalsy();
     const bidText = extractFirstTextContent(bidRes);
@@ -350,7 +350,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const dirRes = await client.callTool({
       name: "docgov_audit_direct_contracting",
-      arguments: { directContractingJsonPath: dirPath, outputDir: dirOut },
+      arguments: { direct_json_path: dirPath, output_dir: dirOut },
     });
     expect(dirRes.isError).toBeFalsy();
     const dirText = extractFirstTextContent(dirRes);

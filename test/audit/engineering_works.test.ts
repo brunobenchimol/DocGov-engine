@@ -330,7 +330,7 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
       [
         process.execPath,
         "run",
-        "src/index.ts",
+        "src/bin.ts",
         "audit-engineering-works",
         "--input",
         inputPath,

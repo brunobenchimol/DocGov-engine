@@ -126,7 +126,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
     expect(approved.dossier.decision).toBe("APPROVED");
   });
 
-  it("deve rotear audit-direct-contracting via runCli e entrypoint src/index.ts sem cair no servidor MCP", async () => {
+  it("deve rotear audit-direct-contracting via runCli e entrypoint src/bin.ts sem cair no servidor MCP", async () => {
     const outDir = makeTmpDir();
     const jsonIn = join(outDir, "direta_cli.json");
     writeFileSync(
@@ -166,7 +166,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
       process.execPath,
       [
         "run",
-        resolve(import.meta.dir, "..", "..", "src", "index.ts"),
+        resolve(import.meta.dir, "..", "..", "src", "bin.ts"),
         "audit-direct-contracting",
         "--direct-json",
         jsonIn,

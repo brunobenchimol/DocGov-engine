@@ -19,7 +19,7 @@ describe("Testes Unitários: fill_docx_template (Listas Multinível Híbridas e 
     cleanup();
   });
 
-  test("Motor Híbrido v0.7.0: Fora de tabela (<w:body>) deve criar word/numbering.xml (9 níveis + startOverride do capítulo pai + limpeza do prefixo literal) e dentro de tabela (<w:tc>) deve aplicar Hanging Indent com <w:r><w:tab/></w:r>, sincronizando inspect_docx e visao_auditoria", async () => {
+  test("Motor Híbrido v0.7.0: Fora de tabela (<w:body>) deve criar word/numbering.xml (9 níveis + startOverride do capítulo pai + limpeza do prefixo literal) e dentro de tabela (<w:tc>) deve aplicar Hanging Indent com <w:r><w:tab/></w:r>, sincronizando inspect_doc e visao_auditoria", async () => {
     const hybridFolder = resolve(tempDir, "hybrid_list_v070_case");
     const inputsDir = resolve(hybridFolder, "inputs");
     const stateDir = resolve(hybridFolder, "state");

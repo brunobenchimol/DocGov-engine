@@ -111,10 +111,10 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
     process.env.MCP_INLINE_MAX_BYTES = "512";
     try {
       const mcpRes: any = await handleCallTool("docgov_evaluate_bidding_proposals", {
-        outputDir: outDir,
-        evaluationStance: "ATTACK",
-        compilationMode: "APPEALS_BUNDLE",
-        outputFormat: "both",
+        output_dir: outDir,
+        evaluation_stance: "ATTACK",
+        compilation_mode: "APPEALS_BUNDLE",
+        output_format: "both",
         process_id: "PE-055/2026-ENG",
         bidder_name: "CONSTRUTORA_SONDA_GEN6D",
         is_engineering_or_works: true,

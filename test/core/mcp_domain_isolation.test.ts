@@ -199,7 +199,35 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
         expect(res.serverName).toBe(mode.serverName);
         expect(res.serverVersion).toBe(VERSION);
         expect(res.tools.map((t) => t.name)).toEqual(mode.tools);
+        expect(res.tools.map((t) => t.name)).not.toContain("inspect_docx");
         expect(res.toolsListChars).toBeGreaterThan(0);
+
+        if (mode.label === "audit") {
+          const forbiddenGen6Camel = [
+            "proposalJsonPath",
+            "biddingJsonPath",
+            "directContractingJsonPath",
+            "directJsonPath",
+            "demoJsonPath",
+            "engineeringJsonPath",
+            "workspaceDir",
+            "evaluationStance",
+            "inputPath",
+            "input_json_path",
+          ];
+          for (const tool of res.tools) {
+            if (
+              tool.name === "docgov_audit_contract_execution" ||
+              tool.name === "docgov_govern_arp"
+            ) {
+              continue; // Gen5 preservado intacto (Q1)
+            }
+            const propKeys = Object.keys(tool.inputSchema?.properties || {});
+            for (const key of [...forbiddenGen6Camel, "outputDir", "caseDir", "compilationMode", "outputFormat"]) {
+              expect(propKeys).not.toContain(key);
+            }
+          }
+        }
 
         if (mode.label !== "juris" && mode.label !== "all") {
           expect(existsSync(sentinelDb)).toBe(false);

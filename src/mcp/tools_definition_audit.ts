@@ -13,21 +13,13 @@ export const DEMO_REGIME_TOOL_DEFINITION = {
   inputSchema: {
     type: "object",
     properties: {
-      demoJsonPath: {
+      demo_json_path: {
         type: "string",
         description: "Caminho do JSON DEMO.",
       },
-      inputPath: {
-        type: "string",
-        description: "Alias ou JSON inline.",
-      },
-      workspaceDir: {
-        type: "string",
-        description: "Diretório de saída.",
-      },
       workspace_dir: {
         type: "string",
-        description: "Alias para workspaceDir.",
+        description: "Diretório de saída.",
       },
       case_id: {
         type: "string",
@@ -88,7 +80,7 @@ export const DEMO_REGIME_TOOL_DEFINITION = {
         type: "object",
         description: "Execução (APT, Conta Vinc., Repact.).",
       },
-      outputFormat: {
+      output_format: {
         type: "string",
         enum: ["docx", "pdf", "both"],
         description: "Formato do laudo (padrão: both).",
@@ -190,21 +182,15 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
-        proposalJsonPath: { type: "string", description: "Caminho do JSON da proposta." },
-        bidding_json_path: { type: "string", description: "= proposalJsonPath" },
-        input_json_path: { type: "string", description: "= proposalJsonPath" },
-        biddingJsonPath: { type: "string", description: "= proposalJsonPath" },
-        outputDir: { type: "string", description: "Diretório de saída." },
-        output_dir: { type: "string", description: "= outputDir" },
-        caseDir: { type: "string", description: "Diretório raiz do caso." },
-        case_dir: { type: "string", description: "Alias: caseDir" },
-        evaluationStance: {
+        bidding_json_path: { type: "string", description: "Caminho do JSON da proposta." },
+        output_dir: { type: "string", description: "Diretório de saída." },
+        case_dir: { type: "string", description: "Diretório raiz do caso." },
+        evaluation_stance: {
           type: "string",
           enum: ["DEFENSE", "ATTACK"],
           description: "Postura (DEFENSE ou ATTACK).",
         },
-        evaluation_stance: { type: "string", enum: ["DEFENSE", "ATTACK"], description: "= evaluationStance" },
-        compilationMode: {
+        compilation_mode: {
           type: "string",
           enum: [
             "PROPOSAL_JUDGMENT_OPINION",
@@ -221,9 +207,7 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
           ],
           description: "Modo documental OpenXML/PDF.",
         },
-        compilation_mode: { type: "string", description: "= compilationMode" },
-        outputFormat: { type: "string", enum: ["docx", "pdf", "both"], description: "Formato (docx, pdf ou both)." },
-        output_format: { type: "string", enum: ["docx", "pdf", "both"], description: "= outputFormat" },
+        output_format: { type: "string", enum: ["docx", "pdf", "both"], description: "Formato (docx, pdf ou both)." },
       },
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
@@ -237,22 +221,15 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
-        directContractingJsonPath: { type: "string", description: "Caminho do JSON da dispensa/inex." },
-        direct_json_path: { type: "string", description: "= directContractingJsonPath" },
-        input_json_path: { type: "string", description: "= directContractingJsonPath" },
-        directJsonPath: { type: "string", description: "= directContractingJsonPath" },
-        outputDir: { type: "string", description: "Diretório de saída." },
-        output_dir: { type: "string", description: "= outputDir" },
-        caseDir: { type: "string", description: "Diretório raiz do caso." },
-        case_dir: { type: "string", description: "Alias: caseDir" },
-        compilationMode: {
+        direct_json_path: { type: "string", description: "Caminho do JSON da dispensa/inex." },
+        output_dir: { type: "string", description: "Diretório de saída." },
+        case_dir: { type: "string", description: "Diretório raiz do caso." },
+        compilation_mode: {
           type: "string",
           enum: ["DIRECT_CONTRACTING_OPINION", "NONE"],
           description: "Modo documental OpenXML/PDF.",
         },
-        compilation_mode: { type: "string", description: "= compilationMode" },
-        outputFormat: { type: "string", enum: ["docx", "pdf", "both"], description: "Formato (docx, pdf ou both)." },
-        output_format: { type: "string", enum: ["docx", "pdf", "both"], description: "= outputFormat" },
+        output_format: { type: "string", enum: ["docx", "pdf", "both"], description: "Formato (docx, pdf ou both)." },
       },
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

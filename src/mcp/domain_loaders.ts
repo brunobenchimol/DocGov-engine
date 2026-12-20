@@ -19,7 +19,6 @@ export interface McpToolTextResponse {
 const DOCS_TOOL_NAMES = new Set([
   "bootstrap_case",
   "inspect_doc",
-  "inspect_docx",
   "build_docx_template",
   "fill_docx_template",
   "generate_audit_docx",
@@ -99,7 +98,7 @@ async function dispatchDocsTool(
     return mcpTextResponse(envelope.json);
   }
 
-  if (toolName === "inspect_doc" || toolName === "inspect_docx") {
+  if (toolName === "inspect_doc") {
     const { inspectDoc, buildInspectHybridEnvelope } = await import("../tools/inspect.ts");
     const rawPath = toolArgs.filePath || toolArgs.docxPath;
     if (!rawPath) {

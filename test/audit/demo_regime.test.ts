@@ -340,7 +340,7 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
       [
         process.execPath,
         "run",
-        "src/index.ts",
+        "src/bin.ts",
         "audit-demo-regime",
         "--input",
         inputPath,

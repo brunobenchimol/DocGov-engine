@@ -210,7 +210,7 @@ describe("v1.7.12 — Gate E2E stdout: search_juris POINTER next_step_hint & INL
       for (const maxBytes of ["512", "2048"]) {
         const caseDir = join(root, "cases", `e2e_stdout_${maxBytes}_pointer_long_scope`);
         const proc = Bun.spawn(
-          ["bun", "run", "src/index.ts", "--search-juris", "terceirização serviços contínuos responsabilidade subsidiária", "--courts", "AGU", "TCU", "TST", "--triage-mode", "compare", "--client-sphere", "FEDERAL", "--client-regime", "DIREITO_PUBLICO", "--case-dir", caseDir],
+          ["bun", "run", "src/bin.ts", "--search-juris", "terceirização serviços contínuos responsabilidade subsidiária", "--courts", "AGU", "TCU", "TST", "--triage-mode", "compare", "--client-sphere", "FEDERAL", "--client-regime", "DIREITO_PUBLICO", "--case-dir", caseDir],
           {
             env: { ...process.env, DOCGOV_JURIS_CACHE_DIR: join(root, "cache"), DOCGOV_AGU_BASE_URL: baseUrl, DOCGOV_TCU_BASE_URL: baseUrl, DOCGOV_TST_BASE_URL: baseUrl, MCP_INLINE_MAX_BYTES: maxBytes },
             stdout: "pipe",

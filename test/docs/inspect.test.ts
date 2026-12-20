@@ -12,7 +12,7 @@ import {
   createSuiteTempDir,
 } from "../helpers/fixtures.ts";
 
-describe("Testes Unitários: inspect_docx (Mapeamento Estrutural, TOC, Visão Linear)", () => {
+describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Linear)", () => {
   const { tempDir, cleanup } = createSuiteTempDir("inspect");
 
   afterAll(() => {
@@ -65,7 +65,7 @@ describe("Testes Unitários: inspect_docx (Mapeamento Estrutural, TOC, Visão Li
     ]);
   });
 
-  test("deve gerar sumário sintético executivo (< 1 KB) para inspect_docx persistindo o JSON detalhado no disco (v0.3.3)", async () => {
+  test("deve gerar sumário sintético executivo (< 1 KB) para inspect_doc persistindo o JSON detalhado no disco (v0.3.3)", async () => {
     const rawDocxPath = resolve(tempDir, "sample_raw_for_inspect.docx");
     const outJsonPath = resolve(tempDir, "state", "estrutura_inspect.json");
     await createSampleRawDocx(rawDocxPath);

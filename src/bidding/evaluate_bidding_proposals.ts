@@ -227,10 +227,10 @@ export async function evaluateBiddingProposals(
     blocking_tags.length > 0 ? "blocked" : "success";
 
   let outDir: string;
-  if (options.outputDir || raw.outputDir || raw.output_dir) {
-    outDir = resolveWorkspacePath(options.outputDir || raw.outputDir || raw.output_dir!);
-  } else if (options.caseDir || raw.caseDir || raw.case_dir) {
-    outDir = resolveWorkspacePath(join(options.caseDir || raw.caseDir || raw.case_dir!, "state"));
+  if (options.outputDir || raw.output_dir) {
+    outDir = resolveWorkspacePath(options.outputDir || raw.output_dir!);
+  } else if (options.caseDir || raw.case_dir) {
+    outDir = resolveWorkspacePath(join(options.caseDir || raw.case_dir!, "state"));
   } else if (sourceFilePath) {
     outDir = redirectInputsDirToSiblingState(sourceFilePath) ?? dirname(sourceFilePath);
   } else {
@@ -239,9 +239,9 @@ export async function evaluateBiddingProposals(
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
   const compilationMode = String(
-    options.compilationMode || raw.compilationMode || raw.compilation_mode || raw.mode || "NONE"
+    options.compilationMode || raw.compilation_mode || "NONE"
   ).toUpperCase();
-  const outputFormat = (options.outputFormat || raw.outputFormat || raw.output_format || raw.format || "both") as
+  const outputFormat = (options.outputFormat || raw.output_format || "both") as
     | "docx"
     | "pdf"
     | "both";

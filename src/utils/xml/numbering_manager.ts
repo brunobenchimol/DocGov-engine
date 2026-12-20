@@ -455,7 +455,7 @@ export function createNumberingResolver(
         formatted = formatted.replace(new RegExp(`%${k + 1}`, "g"), String(val));
       }
 
-      // Por compatibilidade com o texto limpo de inspect_docx (ex: "1.1 Título" ou "4.1.1 Título"),
+      // Por compatibilidade com o texto limpo de inspect_doc (ex: "1.1 Título" ou "4.1.1 Título"),
       // removemos o ponto final do prefixo em listas multinível (ilvl >= 1) se o lvlText terminar com "."
       if (ilvl >= 1 && formatted.endsWith(".")) {
         formatted = formatted.slice(0, -1);

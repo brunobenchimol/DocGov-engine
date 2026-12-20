@@ -276,7 +276,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
     expect(xml).not.toContain("Regime: LEI_13303");
   });
 
-  it("deve rotear evaluate-proposals via runCli e entrypoint src/index.ts sem cair no servidor MCP", async () => {
+  it("deve rotear evaluate-proposals via runCli e entrypoint src/bin.ts sem cair no servidor MCP", async () => {
     const outDir = makeTmpDir();
     const jsonIn = join(outDir, "proposta_cli.json");
     writeFileSync(
@@ -315,7 +315,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
       process.execPath,
       [
         "run",
-        resolve(import.meta.dir, "..", "..", "src", "index.ts"),
+        resolve(import.meta.dir, "..", "..", "src", "bin.ts"),
         "evaluate-proposals",
         "--bidding-json",
         jsonIn,

@@ -172,7 +172,7 @@ export function evaluateDirectContractingRules(raw: RawDirectContractingInput): 
       raw.offered_unit_price ??
       raw.proposed_unit_price ??
       raw.unit_price ??
-      (raw.contracted_amount ?? raw.contracted_Amount);
+      raw.contracted_amount;
     const comparisonPrice =
       raw.offered_unit_price !== undefined ||
       raw.proposed_unit_price !== undefined ||
@@ -235,7 +235,7 @@ export function evaluateDirectContractingRules(raw: RawDirectContractingInput): 
 
     const legalLimit = Number(disp.legal_annual_limit ?? raw.legal_annual_limit ?? defaultLimit);
     const prior = Number(disp.prior_accumulated_spend_in_branch ?? raw.prior_accumulated_spend_in_branch ?? 0);
-    const current = Number(disp.current_proposed_spend ?? raw.current_proposed_spend ?? raw.contracted_amount ?? raw.contracted_Amount ?? 0);
+    const current = Number(disp.current_proposed_spend ?? raw.current_proposed_spend ?? raw.contracted_amount ?? 0);
     const accumulated = Math.round((prior + current) * 100) / 100;
     const fragmentation = accumulated > legalLimit;
 

@@ -84,7 +84,7 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(firstPage3.text).toBe("ANEXO II - ESPECIFICAÇÕES TÉCNICAS");
   });
 
-  test("2. inspect_docx deve processar arquivo .pdf gerando state/estrutura_<stem>.json e state/visao_auditoria_<stem>.md com Cartografia e Radar Z1..Z14", async () => {
+  test("2. inspect_doc deve processar arquivo .pdf gerando state/estrutura_<stem>.json e state/visao_auditoria_<stem>.md com Cartografia e Radar Z1..Z14", async () => {
     const pdfPath = resolve(suiteDir, "edital_consolidado_orgao_a.pdf");
     const outJsonPath = resolve(
       suiteDir,
