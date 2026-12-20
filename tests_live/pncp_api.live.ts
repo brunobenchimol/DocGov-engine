@@ -2,6 +2,12 @@ import { mkdirSync, rmSync, existsSync, readdirSync, readFileSync } from "node:f
 import { resolve } from "node:path";
 import os from "node:os";
 import {
+  DEFAULT_MCP_INLINE_MAX_BYTES,
+  DEFAULT_MCP_POINTER_MAX_BYTES,
+  DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
+} from "../src/config/mcp_limits.ts";
+import { buildSearchPncpHybridEnvelope } from "../src/tools/pncp/pncp_hybrid_envelopes.ts";
+import {
   searchPncpContracts,
   fetchPncpContract,
   resolveAndParsePncpIdentifier,
@@ -68,9 +74,24 @@ export async function runPncpLiveProbes(): Promise<LiveProbeResult[]> {
         if (!first.orgao_nome) missingFields.push("orgao_nome");
         if (!first.titulo && !first.objeto) missingFields.push("titulo/objeto");
 
-        // Validar payload sintético MCP
+        // Validar payload sintético MCP e contrato A3 de onda + companion acumulado
         const synthetic = formatSearchPncpSyntheticResult(searchRes);
         const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+        const waveEnv = await buildSearchPncpHybridEnvelope(searchRes);
+        const waveEnvBytes = Buffer.byteLength(waveEnv.json, "utf-8");
+        const hasWaveFile = !!searchRes.waveMdPath && existsSync(searchRes.waveMdPath);
+        const hasCompanionJson = existsSync(searchRes.resultsJsonPath);
+        const hasCompanionMd = existsSync(searchRes.resultsMdPath);
+        const waveArtifactOk =
+          hasWaveFile &&
+          hasCompanionJson &&
+          hasCompanionMd &&
+          /pncp_search_wave_\d+\.md$/.test(waveEnv.payload.artifact_path || "") &&
+          /pncp_search_results\.md$/.test(waveEnv.payload.companion_results_path || "");
+        const waveBudgetOk =
+          waveEnv.delivery_mode === "INLINE"
+            ? waveEnvBytes <= DEFAULT_MCP_INLINE_MAX_BYTES
+            : waveEnvBytes <= DEFAULT_MCP_POINTER_MAX_BYTES;
 
         if (missingFields.length > 0) {
           probes.push({
@@ -80,20 +101,28 @@ export async function runPncpLiveProbes(): Promise<LiveProbeResult[]> {
             details: `Campos ausentes no candidato: ${missingFields.join(", ")}`,
             error: "Schema Drift detectado na resposta de busca do PNCP.",
           });
-        } else if (payloadBytes >= 1024) {
+        } else if (payloadBytes > DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
           probes.push({
             name: "Sonda 1: searchPncpContracts multi-query (GET /api/search/)",
             status: "FAIL",
             durationMs: durationS1,
-            details: `Payload sintético MCP violou o teto: ${payloadBytes}B >= 1024B (Lei 2)`,
+            details: `Payload sintético MCP violou a margem POINTER: ${payloadBytes}B > ${DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES}B (Lei 2 A3)`,
             error: "Violação de teto de payload MCP.",
+          });
+        } else if (!waveArtifactOk || !waveBudgetOk) {
+          probes.push({
+            name: "Sonda 1: searchPncpContracts multi-query (GET /api/search/)",
+            status: "FAIL",
+            durationMs: durationS1,
+            details: `Contrato A3 de onda inválido: waveFile=${hasWaveFile}, companionJson=${hasCompanionJson}, companionMd=${hasCompanionMd}, mode=${waveEnv.delivery_mode}, artifact=${waveEnv.payload.artifact_path}, companion=${waveEnv.payload.companion_results_path}, envBytes=${waveEnvBytes}B`,
+            error: "Contrato de onda PNCP (A3) divergente.",
           });
         } else {
           probes.push({
             name: "Sonda 1: searchPncpContracts multi-query (GET /api/search/)",
             status: "PASS",
             durationMs: durationS1,
-            details: `Retornou ${searchRes.candidates.length} contratações reais. Top: ${first.pncp_id} (${first.orgao_nome}) [Payload: ${payloadBytes}B]`,
+            details: `Retornou ${searchRes.candidates.length} contratações reais. Top: ${first.pncp_id} (${first.orgao_nome}) [Sintético: ${payloadBytes}B | Onda: ${waveEnv.delivery_mode} ${waveEnvBytes}B -> ${waveEnv.payload.artifact_path}]`,
           });
         }
       }
@@ -266,20 +295,20 @@ export async function runPncpLiveProbes(): Promise<LiveProbeResult[]> {
         const synthetic = formatFetchPncpSyntheticResult(fetchRes);
         const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
 
-        if (fetchRes.status === "success" && hasSubdir && hasMeta && hasIndex && payloadBytes < 1024) {
+        if (fetchRes.status === "success" && hasSubdir && hasMeta && hasIndex && payloadBytes <= DEFAULT_MCP_POINTER_MAX_BYTES) {
           const filesCount = existsSync(targetSubdir) ? readdirSync(targetSubdir).length : 0;
           probes.push({
             name: "Sonda 5: fetchPncpContract E2E Real (Download Binário e Catálogo)",
             status: "PASS",
             durationMs: durationS5,
-            details: `Download E2E concluído para ${fetchTargetId}. Arquivos salvos em inputs/pncp_live_check/ (${filesCount} arquivos). Payload: ${payloadBytes}B`,
+            details: `Download E2E concluído para ${fetchTargetId}. Arquivos salvos em inputs/pncp_live_check/ (${filesCount} arquivos). Payload: ${payloadBytes}B (teto ${DEFAULT_MCP_POINTER_MAX_BYTES}B)`,
           });
         } else {
           probes.push({
             name: "Sonda 5: fetchPncpContract E2E Real (Download Binário e Catálogo)",
             status: "FAIL",
             durationMs: durationS5,
-            details: `Inconsistência nos artefatos gerados: status=${fetchRes.status}, subdir=${hasSubdir}, meta=${hasMeta}, index=${hasIndex}, payload=${payloadBytes}B`,
+            details: `Inconsistência nos artefatos gerados: status=${fetchRes.status}, subdir=${hasSubdir}, meta=${hasMeta}, index=${hasIndex}, payload=${payloadBytes}B/${DEFAULT_MCP_POINTER_MAX_BYTES}B`,
             error: "Falha na geração dos artefatos de inputs/ ou state/.",
           });
         }

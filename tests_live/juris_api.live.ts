@@ -2,6 +2,12 @@ import { mkdirSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import os from "node:os";
 import {
+  DEFAULT_MCP_INLINE_MAX_BYTES,
+  DEFAULT_MCP_POINTER_MAX_BYTES,
+  DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
+} from "../src/config/mcp_limits.ts";
+import { buildSearchJurisHybridEnvelope } from "../src/tools/juris/juris_hybrid_envelopes.ts";
+import {
   searchJuris,
   formatSearchJurisSyntheticResult,
 } from "../src/tools/juris/search_juris.ts";
@@ -121,20 +127,39 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
 
         const stateJsonPath = resolve(liveCaseDir, "state", "juris_search_results.json");
         const stateMdPath = resolve(liveCaseDir, "state", "juris_search_results.md");
+        const hasWaveFile = !!searchRes.waveMdPath && existsSync(searchRes.waveMdPath);
 
-        if (!existsSync(stateJsonPath) || !existsSync(stateMdPath)) {
+        if (!existsSync(stateJsonPath) || !existsSync(stateMdPath) || !hasWaveFile) {
           probes.push({
             name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
             status: "FAIL",
             durationMs: durationS1,
-            details: "Arquivos de estado juris_search_results (.json / .md) não foram persistidos.",
-            error: "Falha de persistência de estado em disco.",
+            details: `Arquivos de estado incompletos: json=${existsSync(stateJsonPath)}, md=${existsSync(stateMdPath)}, wave=${hasWaveFile}.`,
+            error: "Falha de persistência de estado/onda em disco.",
           });
         } else {
           const rawJson = JSON.parse(readFileSync(stateJsonPath, "utf-8"));
           const hitsCount = rawJson.total_hits || (rawJson.results ? rawJson.results.length : 0);
           const synth = formatSearchJurisSyntheticResult(searchRes.fileResult, searchRes.mdPath, liveCaseDir);
           const synthBytes = Buffer.byteLength(JSON.stringify(synth), "utf-8");
+          const waveEnv = await buildSearchJurisHybridEnvelope({
+            fileResult: searchRes.fileResult,
+            mdPath: searchRes.mdPath,
+            mdContent: searchRes.mdContent,
+            waveNumber: searchRes.waveNumber,
+            waveMdPath: searchRes.waveMdPath,
+            waveMdContent: searchRes.waveMdContent,
+            baseDir: liveCaseDir,
+            currentHits: searchRes.currentHits,
+          });
+          const waveEnvBytes = Buffer.byteLength(waveEnv.json, "utf-8");
+          const waveArtifactOk =
+            /juris_search_wave_\d+\.md$/.test(waveEnv.payload.artifact_path || "") &&
+            /juris_search_results\.md$/.test(waveEnv.payload.companion_results_path || "");
+          const waveBudgetOk =
+            waveEnv.delivery_mode === "INLINE"
+              ? waveEnvBytes <= DEFAULT_MCP_INLINE_MAX_BYTES
+              : waveEnvBytes <= DEFAULT_MCP_POINTER_MAX_BYTES;
 
           const diag = searchRes.fileResult.court_diagnostics?.find((d) => d.court === prov.courtId);
           const diagStatus = diag ? diag.status : "ok";
@@ -164,34 +189,42 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
               details: `[${origin}] Diagnóstico reportou erro: ${diag?.error || "Falha"}. Payload MCP: ${synthBytes}B.`,
               error: diag?.error || "Court diagnostic error",
             });
-          } else if (synthBytes >= 900) {
+          } else if (synthBytes > DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
             probes.push({
               name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
               status: "FAIL",
               durationMs: durationS1,
-              details: `[${origin}] Payload MCP excedeu teto da Lei 2: ${synthBytes}B >= 900B.`,
+              details: `[${origin}] Payload MCP excedeu margem POINTER da Lei 2 A3: ${synthBytes}B > ${DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES}B.`,
               error: `MCP Payload ceiling exceeded: ${synthBytes} bytes`,
+            });
+          } else if (!waveArtifactOk || !waveBudgetOk) {
+            probes.push({
+              name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
+              status: "FAIL",
+              durationMs: durationS1,
+              details: `[${origin}] Contrato A3 de onda inválido: mode=${waveEnv.delivery_mode}, artifact=${waveEnv.payload.artifact_path}, companion=${waveEnv.payload.companion_results_path}, envBytes=${waveEnvBytes}B.`,
+              error: "Contrato de onda JURIS (A3) divergente.",
             });
           } else if (isRecaptchaControlled) {
             probes.push({
               name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
               status: "PASS",
               durationMs: durationS1,
-              details: `[RECAPTCHA_DEGRADED_CONTROLLED] ${diag?.coverage_warning} (sem circuit_open). Latência: ${diagLatency}. Payload MCP: ${synthBytes}B.`,
+              details: `[RECAPTCHA_DEGRADED_CONTROLLED] ${diag?.coverage_warning} (sem circuit_open). Latência: ${diagLatency}. Payload MCP: ${synthBytes}B | Onda: ${waveEnv.delivery_mode} ${waveEnvBytes}B.`,
             });
           } else if (isDegraded) {
             probes.push({
               name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
               status: "WARN",
               durationMs: durationS1,
-              details: `[DEGRADED -> CURATED] ${hitsCount} hits (Top: ${firstHitId || "N/A"}). Causa live: ${diag?.live_error || diag?.source_mode}. Latência: ${diagLatency}. Payload MCP: ${synthBytes}B.`,
+              details: `[DEGRADED -> CURATED] ${hitsCount} hits (Top: ${firstHitId || "N/A"}). Causa live: ${diag?.live_error || diag?.source_mode}. Latência: ${diagLatency}. Payload MCP: ${synthBytes}B | Onda: ${waveEnv.delivery_mode} ${waveEnvBytes}B.`,
             });
           } else {
             probes.push({
               name: `Sonda [${prov.courtId}] 1: searchJuris (${prov.courtId})`,
               status: "PASS",
               durationMs: durationS1,
-              details: `[${origin}] ${hitsCount} hits (Top: ${firstHitId || "N/A"}). Latência API: ${diagLatency}. Payload MCP: ${synthBytes}B.`,
+              details: `[${origin}] ${hitsCount} hits (Top: ${firstHitId || "N/A"}). Latência API: ${diagLatency}. Payload MCP: ${synthBytes}B | Onda: ${waveEnv.delivery_mode} ${waveEnvBytes}B.`,
             });
           }
         }
@@ -238,12 +271,12 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
             details: `[${fetchOrigin}] Decisão [${targetId}] bloqueada por Anti-Hallucination. Payload MCP: ${synth2Bytes}B.`,
             error: "Anti-Hallucination block triggered unexpectedly for genuine ID",
           });
-        } else if (synth2Bytes >= 900) {
+        } else if (synth2Bytes > DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
           probes.push({
             name: `Sonda [${prov.courtId}] 2: fetchJuris (${prov.courtId})`,
             status: "FAIL",
             durationMs: durationS2,
-            details: `[${fetchOrigin}] Payload MCP excedeu teto da Lei 2: ${synth2Bytes}B >= 900B.`,
+            details: `[${fetchOrigin}] Payload MCP excedeu margem POINTER da Lei 2 A3: ${synth2Bytes}B > ${DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES}B.`,
             error: `MCP Payload ceiling exceeded: ${synth2Bytes} bytes`,
           });
         } else if (searchDegradedToCurated) {
@@ -316,12 +349,12 @@ export async function runJurisLiveProbes(courtFilter?: string): Promise<LiveProb
             details: `[Graceful Fallback] Fallback para UF '${targetUf}' não foi tratado graciosamente: status=${synth3.status}`,
             error: "routing ou fallback_notice ausente",
           });
-        } else if (synth3Bytes >= 900) {
+        } else if (synth3Bytes > DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
           probes.push({
             name: `Sonda [Fallback] 3: Roteador Jurisdicional & Graceful Fallback (UF: ${targetUf})`,
             status: "FAIL",
             durationMs: durationS3,
-            details: `[Graceful Fallback] Payload MCP excedeu teto da Lei 2: ${synth3Bytes}B >= 900B.`,
+            details: `[Graceful Fallback] Payload MCP excedeu margem POINTER da Lei 2 A3: ${synth3Bytes}B > ${DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES}B.`,
             error: `MCP Payload ceiling exceeded: ${synth3Bytes} bytes`,
           });
         } else {
