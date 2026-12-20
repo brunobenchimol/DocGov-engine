@@ -225,7 +225,7 @@ export async function extractPdfPages(
   let usedFallbackStream = false;
 
   try {
-    const uint8 = new Uint8Array(buffer.slice(0));
+    const uint8 = new Uint8Array(buffer);
     pdfProxy = await getDocumentProxy(uint8, { verbosity: 0 });
     const numPages = pdfProxy.numPages || 0;
 
@@ -284,7 +284,7 @@ export async function extractPdfPages(
     }
   } finally {
     try {
-      await pdfProxy?.destroy?.();
+      await (pdfProxy?.loadingTask?.destroy?.() ?? pdfProxy?.destroy?.());
     } catch {
       // Ignore cleanup failure
     }
