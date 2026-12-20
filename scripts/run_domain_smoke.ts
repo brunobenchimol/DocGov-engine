@@ -37,7 +37,7 @@ async function runDocsSmoke(rootDir: string): Promise<SmokeCheckResult> {
     await createSampleRawDocx(docxPath);
     const bun = resolveBunBin();
     const res = runSubprocess(
-      [bun, "run", "src/index.ts", "--inspect", docxPath, "--out", outJson, "--compact"],
+      [bun, "run", "src/bin.ts", "--inspect", docxPath, "--out", outJson, "--compact"],
       rootDir
     );
     const ok =
@@ -74,19 +74,19 @@ async function executeDomainSmokes(
         results.push(await runDocsSmoke(rootDir));
       } else if (kind === "pncp-help") {
         results.push(
-          runCliFlagSmoke(rootDir, domain, "pncp-cli-help", ["src/index.ts", "--help"], "--fetch-pncp")
+          runCliFlagSmoke(rootDir, domain, "pncp-cli-help", ["src/bin.ts", "--help"], "--fetch-pncp")
         );
       } else if (kind === "juris-probe-help") {
         results.push(
-          runCliFlagSmoke(rootDir, domain, "juris-cli-help", ["src/index.ts", "--help"], "--search-juris")
+          runCliFlagSmoke(rootDir, domain, "juris-cli-help", ["src/bin.ts", "--help"], "--search-juris")
         );
       } else if (kind === "audit-cli") {
         results.push(
-          runCliFlagSmoke(rootDir, domain, "audit-cli-help", ["src/index.ts", "--help"], "--generate-audit-docx")
+          runCliFlagSmoke(rootDir, domain, "audit-cli-help", ["src/bin.ts", "--help"], "--generate-audit-docx")
         );
       } else if (kind === "core-cli") {
         results.push(
-          runCliFlagSmoke(rootDir, domain, "core-version", ["src/index.ts", "--version"], "1.")
+          runCliFlagSmoke(rootDir, domain, "core-version", ["src/bin.ts", "--version"], "1.")
         );
       }
     }

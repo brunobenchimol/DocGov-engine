@@ -66,75 +66,8 @@ export * from "./cli/contracts_cli.ts";
 // 8. Servidor MCP e Especificação Técnica (--dump-spec / --dump-spec-dir)
 export * from "./mcp/spec.ts";
 export * from "./mcp/spec_exporter.ts";
+export * from "./mcp/domain_router.ts";
 export * from "./mcp/server.ts";
 
 // 9. Modo CLI
 export * from "./cli/index.ts";
-
-// ============================================================================
-// Entrada Principal (Execução Direta via CLI ou MCP stdio)
-// ============================================================================
-
-import { cleanupOldBinaryBackup } from "./core/updater.ts";
-import { runCli } from "./cli/index.ts";
-import { runMcpServer } from "./mcp/server.ts";
-import { flushPendingWrites } from "./utils/fs_safe_io.ts";
-
-if (import.meta.main) {
-  cleanupOldBinaryBackup();
-  const args = process.argv.slice(2);
-
-  // Se tiver flag explícita de CLI, roda CLI.
-  // Caso contrário (sem args ou com --mcp), sobe como MCP server imediatamente.
-  if (
-    args.includes("--dump-spec") ||
-    args.includes("--dump-spec-dir") ||
-    args.some((arg) => arg.startsWith("--dump-spec-dir=")) ||
-    args.includes("--internal-bg-copy") ||
-    args.includes("--bootstrap-case") ||
-    args.includes("--inspect") ||
-    args.includes("--file") ||
-    args.includes("--build-template") ||
-    args.includes("--inject") ||
-    args.includes("--template") ||
-    args.includes("--generate-audit-docx") ||
-    args.includes("--generate-audit") ||
-    args.includes("--diff-report") ||
-    args.includes("--generate-technical-note") ||
-    args.includes("--fetch-pncp") ||
-    args.includes("--search-pncp") ||
-    args.includes("--search-juris") ||
-    args.includes("--fetch-juris") ||
-    args.includes("--sync-stj") ||
-    args.includes("audit-contract") ||
-    args.includes("--audit-contract") ||
-    args.includes("govern-arp") ||
-    args.includes("--govern-arp") ||
-    args.includes("evaluate-proposals") ||
-    args.includes("--evaluate-proposals") ||
-    args.includes("--bidding-json") ||
-    args.includes("--proposal-json") ||
-    args.includes("audit-direct-contracting") ||
-    args.includes("--audit-direct-contracting") ||
-    args.includes("--direct-json") ||
-    args.includes("--direct-contracting-json") ||
-    args.includes("audit-demo-regime") ||
-    args.includes("--audit-demo-regime") ||
-    args.includes("--demo-json") ||
-    args.includes("audit-engineering-works") ||
-    args.includes("--audit-engineering-works") ||
-    args.includes("--engineering-json") ||
-    args.includes("--check-update") ||
-    args.includes("--update") ||
-    args.includes("-u") ||
-    args.includes("--force-update") ||
-    args.includes("--help") ||
-    args.includes("-h") ||
-    args.includes("--version") ||
-    args.includes("-v")
-  ) {
-    void runCli(args).finally(() => flushPendingWrites());
-  } else {
-    runMcpServer();
-  }
-}

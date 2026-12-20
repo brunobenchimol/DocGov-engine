@@ -26,7 +26,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
   beforeAll(async () => {
     transport = new StdioClientTransport({
       command: process.execPath,
-      args: ["run", resolve(ROOT_DIR, "src", "index.ts")],
+      args: ["run", resolve(ROOT_DIR, "src", "bin.ts")],
       cwd: ROOT_DIR,
       stderr: "pipe",
     });
@@ -44,7 +44,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
   test("1. initialize via stdio deve expor versão corrente e instruções canônicas sem inflar regra interna", () => {
     const serverInfo = client.getServerVersion();
-    expect(serverInfo?.name).toBe("docgov-engine");
+    expect(serverInfo?.name).toBe("docgov_engine");
     expect(serverInfo?.version).toBe(VERSION);
 
     const instructions = client.getInstructions() ?? "";
@@ -379,7 +379,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const isolatedTransport = new StdioClientTransport({
       command: process.execPath,
-      args: ["run", resolve(ROOT_DIR, "src", "index.ts")],
+      args: ["run", resolve(ROOT_DIR, "src", "bin.ts")],
       cwd: ROOT_DIR,
       stderr: "pipe",
     });

@@ -57,7 +57,7 @@ export async function buildAll(options: BuildAllOptions = {}): Promise<BuildAllR
       const proc = Bun.spawnSync([
         bunBin,
         "build",
-        "./src/index.ts",
+        "./src/bin.ts",
         "--compile",
         "--minify",
         "--outfile",
@@ -77,7 +77,7 @@ export async function buildAll(options: BuildAllOptions = {}): Promise<BuildAllR
       const proc = Bun.spawnSync([
         bunBin,
         "build",
-        "./src/index.ts",
+        "./src/bin.ts",
         "--compile",
         "--target=bun-windows-x64",
         "--minify",

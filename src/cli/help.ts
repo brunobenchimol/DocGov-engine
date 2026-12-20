@@ -10,7 +10,7 @@ DocGov Engine v${VERSION} — CLI & MCP Server
 
 Uso:
   docgov-engine                                   Inicia como servidor MCP via stdio (padrão)
-  docgov-engine --mcp                             Inicia como servidor MCP via stdio
+  docgov-engine --mcp [--domain=<all|docs|market|juris|audit>]  Inicia MCP stdio (aceita CSV ex.: docs,audit)
   docgov-engine --dump-spec [caminho.md]          Exporta a especificação técnica integral do motor em Markdown
   docgov-engine --dump-spec-dir <diretorio>       Exporta especificação modular Read-on-Trigger (skill_spec.md + specs/*.md)
   docgov-engine --bootstrap-case --case-dir <dir> [--uploads-dir <dir>] [--rename-map <json>] [--wait]

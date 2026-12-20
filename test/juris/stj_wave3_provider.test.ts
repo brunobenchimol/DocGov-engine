@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import JSZip from "jszip";
-import { isMcpStjBgSyncEnabled } from "../../src/mcp/server.ts";
+import { isMcpStjBgSyncEnabled } from "../../src/mcp/stj_bg_sync.ts";
 import { fetchJuris } from "../../src/tools/juris/fetch_juris.ts";
 import { buildSearchJurisHybridEnvelope } from "../../src/tools/juris/juris_hybrid_envelopes.ts";
 import { defaultJurisdictionRegistry } from "../../src/tools/juris/provider_registry.ts";

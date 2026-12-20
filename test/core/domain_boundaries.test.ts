@@ -143,4 +143,62 @@ describe("Fronteiras de Domínio & DAG de src/types/ (Onda A1)", () => {
     expect(detectDomainsFromChangedFiles([".github/workflows/ci.yml"]).runFull).toBe(true);
     expect(detectDomainsFromChangedFiles(["src/shared/errors/juris.ts"]).runFull).toBe(true);
   });
+
+  test("6. Entrypoint e camada MCP lazy têm zero imports estáticos de módulos de domínio", () => {
+    const guardedFiles = [
+      "src/bin.ts",
+      "src/mcp/server.ts",
+      "src/mcp/domain_router.ts",
+      "src/mcp/domain_loaders.ts",
+    ];
+    const forbiddenSegments = [
+      "tools/juris",
+      "tools/pncp",
+      "tools/inspect",
+      "tools/bootstrap",
+      "tools/build_template",
+      "tools/fill_template",
+      "tools/audit",
+      "tools/technical_note",
+      "contracts/",
+      "arp/",
+      "bidding/",
+      "direct_contracting/",
+      "demo_costs/",
+      "engineering/",
+      "stj_bg_sync",
+      "tool_dispatchers",
+    ];
+    const staticRe = /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["'](\.\.?\/[^"']+)["']/g;
+    const violations: string[] = [];
+
+    for (const rel of guardedFiles) {
+      const abs = join(ROOT_DIR, rel);
+      expect(existsSync(abs)).toBe(true);
+      const content = readFileSync(abs, "utf-8");
+      let m: RegExpExecArray | null;
+      staticRe.lastIndex = 0;
+      while ((m = staticRe.exec(content)) !== null) {
+        const spec = m[1]!;
+        const targetRel = resolve(dirname(abs), spec).slice(ROOT_DIR.length + 1).replace(/\\/g, "/");
+        if (forbiddenSegments.some((seg) => targetRel.includes(seg))) {
+          violations.push(`${rel} -> ${targetRel} (static import proibido)`);
+        }
+      }
+      if (rel !== "src/mcp/domain_loaders.ts") {
+        // Apenas domain_loaders.ts e o hook condicional stj_bg_sync em server.ts usam lazy import de domínio
+        const dynRe = /import\(\s*["'](\.\.?\/[^"']+)["']\s*\)/g;
+        while ((m = dynRe.exec(content)) !== null) {
+          const spec = m[1]!;
+          const targetRel = resolve(dirname(abs), spec).slice(ROOT_DIR.length + 1).replace(/\\/g, "/");
+          if (rel === "src/mcp/server.ts" && targetRel.endsWith("src/mcp/stj_bg_sync.ts")) continue;
+          if (forbiddenSegments.some((seg) => targetRel.includes(seg))) {
+            violations.push(`${rel} -> ${targetRel} (dynamic import fora de domain_loaders.ts)`);
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

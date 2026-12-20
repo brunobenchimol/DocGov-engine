@@ -3,6 +3,9 @@
   "version": "1.7.18",
   "description": "Motor standalone determinístico (docgov-engine) de bootstrap de casos, extração nativa de PDF e DOCX, cartografia estrutural sem IA, radar das 14 zonas de impugnação, construção de templates, injeção de estado e geração de relatórios de auditoria Word (.docx) e servidor MCP via stdio para o ecossistema DocGov",
   "main": "src/index.ts",
+  "bin": {
+    "docgov-engine": "./src/bin.ts"
+  },
   "type": "module",
   "scripts": {
     "test": "bun run scripts/run_tests.ts",
@@ -24,15 +27,15 @@
     "test:live:juris": "bun run ./scripts/run_live_tests.ts --suite=juris",
     "build": "bun run build:all",
     "build:all": "bun run ./scripts/build_all.ts",
-    "build:linux": "bun build ./src/index.ts --compile --minify --outfile ./bin/docgov-engine",
-    "build:windows": "bun build ./src/index.ts --compile --target=bun-windows-x64 --minify --outfile ./bin/docgov-engine.exe",
+    "build:linux": "bun build ./src/bin.ts --compile --minify --outfile ./bin/docgov-engine",
+    "build:windows": "bun build ./src/bin.ts --compile --target=bun-windows-x64 --minify --outfile ./bin/docgov-engine.exe",
     "check:lines": "bun run ./scripts/check_lines.ts",
     "check:context": "bun run ./scripts/check_lines.ts --report",
     "repo:probe": "bun run scripts/repo_probe.ts",
     "release:verify": "bun run scripts/release_verify.ts",
     "release:verify:fast": "bun run scripts/release_verify.ts --fast",
     "release:bump": "bun run scripts/release_bump.ts",
-    "dump:spec": "bun run ./src/index.ts --dump-spec docs/especificacao_motor.md",
+    "dump:spec": "bun run ./src/bin.ts --dump-spec docs/especificacao_motor.md",
     "release:notes": "bun run ./scripts/extract_release_notes.ts",
     "smoke:real:discover": "bun run ./scripts/discover_real_corpus.ts",
     "smoke:real": "bun run ./scripts/run_real_smoke.ts"

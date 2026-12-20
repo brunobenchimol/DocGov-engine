@@ -22,7 +22,7 @@ import {
 } from "../../src/index.ts";
 
 const REPO_ROOT = resolve(import.meta.dir, "..", "..");
-const ENTRY_SCRIPT = resolve(REPO_ROOT, "src/index.ts");
+const ENTRY_SCRIPT = resolve(REPO_ROOT, "src/bin.ts");
 const MAX_MODULAR_BYTES = 38 * 1024; // 38.912 B
 
 function extractHeadingLevels(markdown: string): number[] {
