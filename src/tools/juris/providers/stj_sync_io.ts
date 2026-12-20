@@ -21,6 +21,7 @@ import { dirname, join } from "node:path";
 import JSZip from "jszip";
 import { normalizeAcordaoItem, sanitizeStagingFilename, type StjAcordaoRecord } from "./stj_ckan_parsers.ts";
 import type { StjSqliteStore } from "./stj_sqlite_store.ts";
+import { notifyJurisHttpObserver } from "./http_observer.ts";
 
 const DEFAULT_LOCK_STALE_MS = 30_000;
 const DEFAULT_HEARTBEAT_MS = 10_000;
@@ -182,6 +183,7 @@ export function acquireStjSyncLock(
 }
 
 export async function fetchCkanBytes(url: string, options: StjHttpFetchOptions = {}): Promise<Uint8Array> {
+  const startedAt = Date.now();
   const resp = await fetch(url, {
     method: "GET",
     headers: { "User-Agent": DEFAULT_USER_AGENT, ...(options.headers || {}) },
@@ -190,9 +192,19 @@ export async function fetchCkanBytes(url: string, options: StjHttpFetchOptions =
     tls: { rejectUnauthorized: false },
   });
   if (!resp.ok) {
+    notifyJurisHttpObserver({
+      url, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+      requestBytes: 0, responseBytes: 0, contentType: resp.headers.get("content-type") || undefined,
+      transport: "direct_fetch", ok: false, error: `HTTP ${resp.status}`,
+    });
     throw new Error(`HTTP ${resp.status} ao baixar '${url}'.`);
   }
   const bytes = new Uint8Array(await resp.arrayBuffer());
+  notifyJurisHttpObserver({
+    url, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+    requestBytes: 0, responseBytes: bytes.byteLength, contentType: resp.headers.get("content-type") || undefined,
+    transport: "direct_fetch", ok: true, error: null,
+  }, bytes);
   assertNotWafHtml(resp.headers.get("content-type"), bytes, url);
   return bytes;
 }
@@ -232,6 +244,7 @@ export async function downloadZipWithRangeResume(
       headers.Range = `bytes=${existingSize}-`;
     }
 
+    const startedAt = Date.now();
     const resp = await fetch(url, {
       method: "GET",
       headers,
@@ -247,10 +260,20 @@ export async function downloadZipWithRangeResume(
       continue;
     }
     if (!resp.ok) {
+      notifyJurisHttpObserver({
+        url, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+        requestBytes: 0, responseBytes: 0, contentType: resp.headers.get("content-type") || undefined,
+        transport: "direct_fetch", ok: false, error: `HTTP ${resp.status}`,
+      });
       throw new Error(`HTTP ${resp.status} ao baixar ZIP '${url}'.`);
     }
 
     const chunk = new Uint8Array(await resp.arrayBuffer());
+    notifyJurisHttpObserver({
+      url, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+      requestBytes: 0, responseBytes: chunk.byteLength, contentType: resp.headers.get("content-type") || undefined,
+      transport: "direct_fetch", ok: true, error: null,
+    });
     assertNotWafHtml(resp.headers.get("content-type"), chunk, url);
 
     if (resp.status === 206 && existingSize > 0) {

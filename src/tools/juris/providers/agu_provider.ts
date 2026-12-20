@@ -14,7 +14,7 @@ import {
   type LiveFetchContext,
   type LiveSearchContext,
 } from "./base_provider.ts";
-import { sanitizeQueryForCourt } from "./http_client.ts";
+import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
 import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
 import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
@@ -169,6 +169,7 @@ export class AguProvider extends BaseJurisdictionProvider {
     // www.in.gov.br bloqueia fetch HTTP programático via F5 ASM WAF ("Request Rejected")
     if (/^https?:\/\/(?:www\.)?in\.gov\.br\b/i.test(url)) return undefined;
 
+    const startedAt = Date.now();
     try {
       const resp = await fetch(url, {
         headers: {
@@ -185,6 +186,11 @@ export class AguProvider extends BaseJurisdictionProvider {
 
       const ct = (resp.headers.get("content-type") || "").toLowerCase();
       const buf = Buffer.from(await resp.arrayBuffer());
+      notifyJurisHttpObserver({
+        url, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+        requestBytes: 0, responseBytes: buf.length, contentType: ct || undefined,
+        transport: "direct_fetch", ok: resp.ok, error: null,
+      }, buf);
       if (ct.includes("application/pdf") || isPdfBuffer(buf)) {
         const extracted = await extractPdfPages(buf, {
           skipPageInspection: true,

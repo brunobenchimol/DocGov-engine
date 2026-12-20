@@ -11,7 +11,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
-import { sanitizeQueryForCourt } from "./http_client.ts";
+import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { BaseJurisdictionProvider, type LiveFetchContext } from "./base_provider.ts";
 import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
 import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
@@ -80,6 +80,11 @@ async function tryDownloadArquivoInteiroTeor(
 
   try {
     const buf = Buffer.from(await resp.arrayBuffer());
+    notifyJurisHttpObserver({
+      url: arqUrl, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+      requestBytes: 0, responseBytes: buf.length, contentType: resp.headers.get("content-type") || undefined,
+      transport: "direct_fetch", ok: resp.ok, error: null,
+    }, buf);
     if (isPdfBuffer(buf)) {
       const remainingMs = Math.max(200, budgetMs - (Date.now() - startedAt));
       let timer: ReturnType<typeof setTimeout> | undefined;

@@ -12,6 +12,7 @@ import type {
 } from "../types.ts";
 import {
   executeLegacyHttp1Request,
+  notifyJurisHttpObserver,
   sanitizeQueryForCourt,
   type JurisHttpResponse,
 } from "./http_client.ts";
@@ -69,6 +70,11 @@ async function extractTcePaPdfFromUrl(
   if (!resp.ok) return { kind: "not_found" };
 
   const buf = Buffer.from(await resp.arrayBuffer());
+  notifyJurisHttpObserver({
+    url: pdfUrl, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+    requestBytes: 0, responseBytes: buf.length, contentType: resp.headers.get("content-type") || undefined,
+    transport: "direct_fetch", ok: resp.ok, error: resp.ok ? null : `HTTP ${resp.status}`,
+  });
   if (!isPdfBuffer(buf)) return { kind: "not_found" };
 
   const remainingMs = Math.max(250, budgetMs - (Date.now() - startedAt));

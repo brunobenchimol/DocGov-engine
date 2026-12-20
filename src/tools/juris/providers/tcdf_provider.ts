@@ -17,6 +17,7 @@ import {
 } from "./base_provider.ts";
 import {
   parseCanonicalAcordaoRef,
+  notifyJurisHttpObserver,
   sanitizeQueryForCourt,
   type JurisHttpResponse,
 } from "./http_client.ts";
@@ -186,6 +187,7 @@ export class TcdfProvider extends BaseJurisdictionProvider {
     });
 
     const workPromise = (async (): Promise<string | undefined> => {
+      const startedAt = Date.now();
       try {
         const resp = await fetch(pdfUrl, {
           method: "GET",
@@ -196,6 +198,11 @@ export class TcdfProvider extends BaseJurisdictionProvider {
         if (!resp.ok) return undefined;
 
         const buf = Buffer.from(await resp.arrayBuffer());
+        notifyJurisHttpObserver({
+          url: pdfUrl, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+          requestBytes: 0, responseBytes: buf.length, contentType: resp.headers.get("content-type") || undefined,
+          transport: "direct_fetch", ok: resp.ok, error: null,
+        });
         if (!isPdfBuffer(buf)) return undefined;
 
         const extracted = await extractPdfPages(buf, {

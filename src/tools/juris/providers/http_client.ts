@@ -6,6 +6,18 @@
 import http from "node:http";
 import https from "node:https";
 import type { CourtDiagnostic } from "../types.ts";
+import { notifyJurisHttpObserver } from "./http_observer.ts";
+
+export {
+  setJurisHttpObserver,
+  restoreJurisHttpObserver,
+  notifyJurisHttpObserver,
+  sliceUtf8Safe,
+  type JurisHttpObservation,
+  type JurisHttpObserver,
+  type JurisHttpObserverOptions,
+  type JurisHttpObserverSnapshot,
+} from "./http_observer.ts";
 
 export interface JurisHttpOptions {
   method?: "GET" | "POST";
@@ -54,6 +66,7 @@ export async function executeJurisHttpRequest(
     ...(options.headers || {}),
   };
 
+  const requestBytes = options.body ? Buffer.byteLength(options.body, "utf8") : 0;
   let attempt = 0;
   let lastError: string | null = null;
   let lastStatus = 0;
@@ -85,6 +98,21 @@ export async function executeJurisHttpRequest(
       }
 
       if (resp.ok) {
+        notifyJurisHttpObserver(
+          {
+            url,
+            method,
+            status: resp.status,
+            latencyMs,
+            requestBytes,
+            responseBytes: Buffer.byteLength(lastText, "utf8"),
+            contentType,
+            transport: "fetch",
+            ok: true,
+            error: null,
+          },
+          lastText
+        );
         return {
           ok: true,
           status: resp.status,
@@ -100,6 +128,21 @@ export async function executeJurisHttpRequest(
       lastError = `HTTP ${resp.status}`;
       // Não re-tenta 400 ou 404 (erro de contrato/não encontrado)
       if (resp.status >= 400 && resp.status < 500 && resp.status !== 408) {
+        notifyJurisHttpObserver(
+          {
+            url,
+            method,
+            status: resp.status,
+            latencyMs,
+            requestBytes,
+            responseBytes: Buffer.byteLength(lastText, "utf8"),
+            contentType,
+            transport: "fetch",
+            ok: false,
+            error: lastError,
+          },
+          lastText
+        );
         return {
           ok: false,
           status: resp.status,
@@ -116,6 +159,20 @@ export async function executeJurisHttpRequest(
       const latencyMs = Math.round(t1 - t0);
       lastError = err?.message || String(err);
       if (attempt === maxRetries) {
+        notifyJurisHttpObserver(
+          {
+            url,
+            method,
+            status: lastStatus,
+            latencyMs,
+            requestBytes,
+            responseBytes: Buffer.byteLength(lastText, "utf8"),
+            transport: "fetch",
+            ok: false,
+            error: lastError,
+          },
+          lastText
+        );
         return {
           ok: false,
           status: lastStatus,
@@ -184,20 +241,40 @@ export async function executeLegacyHttp1Request(
           res.on("end", () => {
             const latencyMs = Math.round(performance.now() - t0);
             const status = res.statusCode || 0;
+            const rawCt = res.headers["content-type"];
+            const contentType = Array.isArray(rawCt) ? rawCt[0] : rawCt || undefined;
             let data: any = null;
             try {
               data = JSON.parse(body);
             } catch {
               data = null;
             }
+            const ok = status >= 200 && status < 300;
+            const error = status >= 400 ? `HTTP ${status}` : null;
+            notifyJurisHttpObserver(
+              {
+                url: targetUrl,
+                method: "GET",
+                status,
+                latencyMs,
+                requestBytes: 0,
+                responseBytes: Buffer.byteLength(body, "utf8"),
+                contentType,
+                transport: "legacy_http1",
+                ok,
+                error,
+              },
+              body
+            );
             resolve({
-              ok: status >= 200 && status < 300,
+              ok,
               status,
               data,
               text: body,
               body,
+              contentType,
               latencyMs,
-              error: status >= 400 ? `HTTP ${status}` : null,
+              error,
             });
           });
         }
@@ -209,6 +286,17 @@ export async function executeLegacyHttp1Request(
 
       req.on("error", (err) => {
         const latencyMs = Math.round(performance.now() - t0);
+        notifyJurisHttpObserver({
+          url: targetUrl,
+          method: "GET",
+          status: 0,
+          latencyMs,
+          requestBytes: 0,
+          responseBytes: 0,
+          transport: "legacy_http1",
+          ok: false,
+          error: err.message,
+        });
         resolve({
           ok: false,
           status: 0,

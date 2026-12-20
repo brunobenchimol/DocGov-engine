@@ -18,7 +18,7 @@ import {
   type LiveFetchContext,
   type LiveSearchContext,
 } from "./base_provider.ts";
-import { sanitizeQueryForCourt } from "./http_client.ts";
+import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
 import {
   parseTcePrFetchRef,
@@ -89,6 +89,11 @@ async function tryExtractTcePrPdf(
   }
   if (!resp.ok) return null;
   const buf = Buffer.from(await resp.arrayBuffer());
+  notifyJurisHttpObserver({
+    url: pdfUrl, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+    requestBytes: 0, responseBytes: buf.length, contentType: resp.headers.get("content-type") || undefined,
+    transport: "direct_fetch", ok: resp.ok, error: null,
+  });
   if (!isPdfBuffer(buf)) return null;
 
   const remainingMs = Math.max(250, budgetMs - (Date.now() - startedAt));

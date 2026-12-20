@@ -10,7 +10,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
-import { sanitizeQueryForCourt } from "./http_client.ts";
+import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { BaseJurisdictionProvider, type LiveFetchContext } from "./base_provider.ts";
 import { normalizeTceSpId } from "./tce_sp_catalog.ts";
 import {
@@ -87,6 +87,11 @@ async function downloadAndExtractSumulaPdf(
 
   const contentType = (resp.headers.get("content-type") || "").toLowerCase();
   const buf = Buffer.from(await resp.arrayBuffer());
+  notifyJurisHttpObserver({
+    url: pdfUrl, method: "GET", status: resp.status, latencyMs: Date.now() - startedAt,
+    requestBytes: 0, responseBytes: buf.length, contentType: contentType || undefined,
+    transport: "direct_fetch", ok: resp.ok, error: null,
+  });
   const validContentType = opts?.allowOctetStream
     ? !contentType.includes("text/html")
     : contentType.includes("application/pdf");
