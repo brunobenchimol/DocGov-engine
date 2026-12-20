@@ -4,95 +4,13 @@
 
 import type {
   DocumentForensicMeta,
+  UnpackedArchiveSummary,
+  McpDeliveryEnvelopeFields,
+} from "./shared_types.ts";
+import type {
   DocxInspectionResult,
   TemplateMatchResult,
 } from "./document_and_inspection.ts";
-
-export interface ReplaceParagraphRule {
-  start_p: number;
-  end_p: number;
-  tag: string;
-}
-
-export interface LoopParagraphsRule {
-  start_p: number;
-  end_p: number;
-  for_open_tag: string;
-  for_close_tag: string;
-  item_tag: string;
-}
-
-export interface ReplaceTableCellRule {
-  table_index: number;
-  row_index: number;
-  cell_index: number;
-  tag: string;
-}
-
-export interface LoopTableRowsRule {
-  table_index: number;
-  header_row_index: number;
-  template_row_index: number;
-  remove_from_row?: number;
-  remove_to_row?: number;
-  for_open_tag: string;
-  for_close_tag: string;
-  cell_tags: string[];
-}
-
-export interface ReplaceInlineRule {
-  find: string;
-  replace: string;
-}
-
-export interface RemoveTableRowsRule {
-  table_index: number;
-  from_row: number;
-  to_row: number;
-}
-
-export interface CompactSlotRule {
-  coord?: string;
-  tag?: string;
-  table_index?: number;
-  row_index?: number;
-  cell_index?: number;
-  col_index?: number;
-  column_index?: number;
-  table?: number;
-  row?: number;
-  col?: number;
-  start_p?: number;
-  end_p?: number;
-  paragraph_index?: number;
-  p_index?: number;
-  for_open_tag?: string;
-  for_close_tag?: string;
-  item_tag?: string;
-  cell_tags?: string[];
-  from_row?: number;
-  to_row?: number;
-  start_row?: number;
-  end_row?: number;
-  remove_from_row?: number;
-  remove_to_row?: number;
-  header_row_index?: number;
-  template_row_index?: number;
-  find?: string;
-  replace?: string;
-  [key: string]: any;
-}
-
-export interface SlotsManifest {
-  slots?: CompactSlotRule[];
-  replace_paragraphs?: ReplaceParagraphRule[];
-  loop_paragraphs?: LoopParagraphsRule[];
-  replace_table_cells?: ReplaceTableCellRule[];
-  loop_table_rows?: LoopTableRowsRule[];
-  remove_table_rows?: RemoveTableRowsRule[];
-  replace_inline?: ReplaceInlineRule[];
-  [key: string]: any;
-}
 
 export interface BuildDocxTemplateBreakdown {
   replace_paragraphs: number;
@@ -225,17 +143,6 @@ export interface BootstrapCaseInspectedPdf {
   activeZonesCount: number;
 }
 
-export interface UnpackedArchiveSummary {
-  archiveName: string;
-  archiveType: "zip" | "tar" | "tar.gz";
-  extractedCount: number;
-  files: Array<{
-    originalEntryName: string;
-    savedAs: string;
-    size: number;
-  }>;
-}
-
 export interface BootstrapCaseResult {
   status: "success";
   caseDir: string;
@@ -262,18 +169,6 @@ export interface BootstrapCaseSyntheticDocx {
     similarity?: number;
   };
   audit_view_path?: string;
-}
-
-export type McpDeliveryMode = "INLINE" | "POINTER" | "SUMMARY";
-
-export interface McpDeliveryEnvelopeFields {
-  delivery_mode?: McpDeliveryMode;
-  read_file_required?: boolean;
-  artifact_path?: string;
-  artifact_size_kb?: number;
-  artifact_lines?: number;
-  inline_markdown?: string;
-  next_step_hint?: string;
 }
 
 export interface BootstrapCaseSyntheticResult extends McpDeliveryEnvelopeFields {

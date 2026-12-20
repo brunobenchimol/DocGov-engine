@@ -2,11 +2,11 @@
 // Interfaces de Auditoria, Nota Técnica, Orçamento, Diff Estrutural e PNCP
 // ============================================================================
 
-import type { ImpugnationZoneId } from "./document_and_inspection.ts";
 import type {
+  ImpugnationZoneId,
   McpDeliveryEnvelopeFields,
   UnpackedArchiveSummary,
-} from "./template_and_bootstrap.ts";
+} from "./shared_types.ts";
 
 export interface GenerateAuditDocxOptions {
   outputFormat?: "docx" | "pdf" | "both";
