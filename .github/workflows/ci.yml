@@ -8,8 +8,37 @@ on:
   workflow_dispatch:
 
 jobs:
+  detect-domains:
+    name: Detect Changed Domains
+    runs-on: ubuntu-24.04
+    outputs:
+      run_full: ${{ steps.filter.outputs.run_full }}
+      domains_csv: ${{ steps.filter.outputs.domains_csv }}
+      domains_json: ${{ steps.filter.outputs.domains_json }}
+    steps:
+      - name: Checkout Código (fetch-depth 0 em PR para diff seguro)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Classificar domínios alterados
+        id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            bun run scripts/ci_detect_domains.ts --full
+          else
+            bun run scripts/ci_detect_domains.ts --base "origin/${{ github.base_ref }}"
+          fi
+
   test-and-build:
     name: Test & Build on ${{ matrix.os }}
+    needs: detect-domains
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -39,16 +68,38 @@ jobs:
       - name: Instalar Dependências
         run: bun install
 
-      - name: Executar Testes Unitários
-        run: bun test
-
-      - name: Auditoria Física de Linhas (Lei 9)
+      - name: Auditoria Física de Linhas (Lei 9 — Integral)
+        if: needs.detect-domains.outputs.run_full == 'true'
         run: bun run check:lines
 
+      - name: Auditoria Física de Linhas (Lei 9 — PR Seletivo)
+        if: needs.detect-domains.outputs.run_full != 'true'
+        run: bun run check:lines --domain=${{ needs.detect-domains.outputs.domains_csv }}
+
+      - name: Executar Testes Unitários (Integral)
+        if: needs.detect-domains.outputs.run_full == 'true'
+        run: bun run test
+
+      - name: Executar Testes Unitários (PR Seletivo por Domínio)
+        if: needs.detect-domains.outputs.run_full != 'true'
+        shell: bash
+        run: |
+          IFS=',' read -ra DOMAINS <<< "${{ needs.detect-domains.outputs.domains_csv }}"
+          for d in "${DOMAINS[@]}"; do
+            echo "::group::test:domain:$d"
+            bun run "test:domain:$d"
+            echo "::endgroup::"
+            echo "::group::smoke:domain:$d"
+            bun run "smoke:domain:$d"
+            echo "::endgroup::"
+          done
+
       - name: Compilar Binário Standalone
+        if: needs.detect-domains.outputs.run_full == 'true'
         run: ${{ matrix.build_script }}
 
       - name: Smoke Test - Validar Execução da CLI Compilada
+        if: needs.detect-domains.outputs.run_full == 'true'
         shell: bash
         run: |
           bun run ./scripts/smoke_test_fixture.ts
@@ -66,6 +117,7 @@ jobs:
           test -f smoke_test/out.docx && echo "Smoke Test Aprovado: Binário standalone gerou o documento com sucesso!"
 
       - name: Smoke Test do Instalador Oficial (Distribution Validation)
+        if: needs.detect-domains.outputs.run_full == 'true'
         shell: bash
         run: |
           ${{ matrix.install_cmd }}

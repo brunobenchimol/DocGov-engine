@@ -1,4 +1,7 @@
 // Runner compacto de testes (docgov-engine): heartbeat, Top 3 lentos e modo --verbose (Lei 9)
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+
 const rawArgs = process.argv.slice(2);
 const isVerbose = rawArgs.includes("--verbose") || rawArgs.includes("-v");
 const passthroughArgs = rawArgs.filter((a) => a !== "--verbose" && a !== "-v");
@@ -21,8 +24,30 @@ const INIT = "inicializando...";
 const stripAnsi = (s: string): string => s.replace(ANSI_RE, "");
 
 function countExpectedFiles(args: string[]): number {
-  const explicit = args.filter((a) => !a.startsWith("-") && a.endsWith(".test.ts"));
-  if (explicit.length > 0) return explicit.length;
+  const positionals: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === "--timeout" || a === "--test-name-pattern" || a === "-t" || a === "--rerun-each") {
+      i++;
+      continue;
+    }
+    if (!a.startsWith("-")) positionals.push(a);
+  }
+  if (positionals.length > 0) {
+    const seen = new Set<string>();
+    for (const target of positionals) {
+      const abs = resolve(process.cwd(), target);
+      if (target.endsWith(".test.ts")) {
+        seen.add(target.replace(/\\/g, "/"));
+      } else if (existsSync(abs) && statSync(abs).isDirectory()) {
+        const norm = target.replace(/\\/g, "/").replace(/\/+$/, "");
+        for (const f of new Bun.Glob(`${norm}/**/*.test.ts`).scanSync({ cwd: process.cwd() })) {
+          seen.add(f.replace(/\\/g, "/"));
+        }
+      }
+    }
+    if (seen.size > 0) return seen.size;
+  }
   let count = 0;
   for (const _ of new Bun.Glob("test/**/*.test.ts").scanSync({ cwd: process.cwd() })) count++;
   return count || 66;

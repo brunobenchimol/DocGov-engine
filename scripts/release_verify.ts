@@ -5,8 +5,9 @@ import { extname, join, resolve } from "path";
 import { auditWorkspace } from "./check_lines.ts";
 import { createCliSpinner, hasVerboseFlag, resolveBunBin, resolveGitBin, tailLines, writeFailLog } from "./cli_ux.ts";
 import { collectRepoProbe, INSTRUCTIONS_MAX_BYTES, probeLocalBinary } from "./repo_probe.ts";
+import { parseDomainFlag, resolveDomainTestPaths, type DomainSlug } from "./domain_manifest.ts";
 
-export interface VerifyOptions { rootDir: string; fast: boolean; verbose: boolean; strictGit: boolean; }
+export interface VerifyOptions { rootDir: string; fast: boolean; verbose: boolean; strictGit: boolean; domains?: DomainSlug[] | null; }
 export interface PathLeakHit { file: string; line: number; label: string; snippet: string; }
 export interface GateOutcome { gate: string; ok: boolean; metric: string; detail?: string; logPath?: string; }
 export interface ReturnTicketContext {
@@ -35,7 +36,13 @@ export function parseVerifyArgs(argv: string[], defaultRoot: string): VerifyOpti
     if (a === "--root" && i + 1 < argv.length) rootDir = resolve(argv[++i]!);
     else if (a.startsWith("--root=")) rootDir = resolve(a.slice("--root=".length));
   }
-  return { rootDir, fast: argv.includes("--fast"), verbose: hasVerboseFlag(argv), strictGit: argv.includes("--strict-git") };
+  return {
+    rootDir,
+    fast: argv.includes("--fast"),
+    verbose: hasVerboseFlag(argv),
+    strictGit: argv.includes("--strict-git"),
+    domains: parseDomainFlag(argv),
+  };
 }
 
 function isIgnoredPath(relPath: string): boolean {
@@ -165,8 +172,16 @@ async function runVerify(opts: VerifyOptions): Promise<number> {
     return o.ok;
   };
 
-  spinner.start(`[1/${totalSteps}] check:lines`);
-  const guard = auditWorkspace({ rootDir: opts.rootDir, targetArg: "all", report: false, includeAll: false });
+  const isDomainFiltered = Boolean(opts.domains && opts.domains.length > 0);
+  const domainLabel = isDomainFiltered ? opts.domains!.join(",") : "all";
+  spinner.start(`[1/${totalSteps}] check:lines (${domainLabel})`);
+  const guard = auditWorkspace({
+    rootDir: opts.rootDir,
+    targetArg: "all",
+    report: false,
+    includeAll: false,
+    domains: opts.domains ?? null,
+  });
   const checkMetric = `${guard.results.length} .ts | FAIL=${guard.failures.length} | WARN=${guard.warnings.length}`;
   if (!emit({
     gate: "check:lines", ok: guard.failures.length === 0, metric: checkMetric,
@@ -183,8 +198,9 @@ async function runVerify(opts: VerifyOptions): Promise<number> {
     detail: verInstrOk ? undefined : `pkg=${probe.pkgVersion}, meta=${probe.metaVersion}, instructions=${probe.instructionsBytes} B`,
   })) return 1;
 
-  spinner.start(`[3/${totalSteps}] bun run test`);
-  const testRun = await runCapturedCmd([resolveBunBin(), "run", "scripts/run_tests.ts", "--timeout", "15000", ...(opts.verbose ? ["--verbose"] : [])], opts.rootDir, opts.verbose);
+  const testTargets = isDomainFiltered ? resolveDomainTestPaths(opts.domains!) : [];
+  spinner.start(`[3/${totalSteps}] bun run test${isDomainFiltered ? ` (${domainLabel})` : ""}`);
+  const testRun = await runCapturedCmd([resolveBunBin(), "run", "scripts/run_tests.ts", ...testTargets, "--timeout", "15000", ...(opts.verbose ? ["--verbose"] : [])], opts.rootDir, opts.verbose);
   const testsMetric = summarizeTestOutput(testRun.output);
   if (!emit({
     gate: "tests", ok: testRun.exitCode === 0, metric: testsMetric,
@@ -214,12 +230,15 @@ async function runVerify(opts: VerifyOptions): Promise<number> {
     detail: binOk ? undefined : `Binário ${bin.file} defasado (${bin.reportedVersion} != ${probe.pkgVersion}). Execute: ${buildHint}`,
   })) return 1;
 
-  spinner.start(`[6/${totalSteps}] smoke:real`);
-  const smokeRun = await runCapturedCmd([resolveBunBin(), "run", "scripts/run_real_smoke.ts"], opts.rootDir, opts.verbose);
+  spinner.start(`[6/${totalSteps}] ${isDomainFiltered ? `smoke:domain (${domainLabel})` : "smoke:real"}`);
+  const smokeCmd = isDomainFiltered
+    ? [resolveBunBin(), "run", "scripts/run_domain_smoke.ts", `--domain=${domainLabel}`]
+    : [resolveBunBin(), "run", "scripts/run_real_smoke.ts"];
+  const smokeRun = await runCapturedCmd(smokeCmd, opts.rootDir, opts.verbose);
   const smoke = summarizeSmokeOutput(smokeRun.output);
   const smokeOk = smokeRun.exitCode === 0 && smoke.ok;
   if (!emit({
-    gate: "smoke:real", ok: smokeOk, metric: smoke.metric,
+    gate: isDomainFiltered ? `smoke:domain:${domainLabel}` : "smoke:real", ok: smokeOk, metric: smoke.metric,
     detail: smokeOk ? undefined : smokeRun.output,
     logPath: smokeOk ? undefined : writeFailLog("smoke_real", smokeRun.output),
   })) return 1;

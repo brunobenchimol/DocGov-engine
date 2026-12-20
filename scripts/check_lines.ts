@@ -15,12 +15,18 @@ import {
   MAX_LINES,
   type FileGuardResult,
 } from "./check_lines_helpers.ts";
+import {
+  parseDomainFlag,
+  resolveDomainFiles,
+  type DomainSlug,
+} from "./domain_manifest.ts";
 
 export interface CliOptions {
   rootDir: string;
   targetArg: string;
   report: boolean;
   includeAll: boolean;
+  domains?: DomainSlug[] | null;
 }
 
 export function buildTargetDirsMap(rootDir: string): Record<string, string[]> {
@@ -74,12 +80,17 @@ export function parseCliArgs(argv: string[], defaultRootDir: string): CliOptions
       rootDir = resolve(argv[++i]!);
     } else if (arg.startsWith("--root=")) {
       rootDir = resolve(arg.slice("--root=".length));
+    } else if (arg === "--domain" && i + 1 < argv.length) {
+      i++;
+    } else if (arg.startsWith("--domain=")) {
+      // processado via parseDomainFlag
     } else if (!arg.startsWith("-")) {
       targetArg = arg.toLowerCase();
     }
   }
 
-  return { rootDir, targetArg, report, includeAll };
+  const domains = parseDomainFlag(argv);
+  return { rootDir, targetArg, report, includeAll, domains };
 }
 
 export function auditWorkspace(
@@ -92,18 +103,20 @@ export function auditWorkspace(
   warnings: FileGuardResult[];
 } {
   const dirsMap = buildTargetDirsMap(options.rootDir);
-  const auditDirs = dirsMap[options.targetArg] || dirsMap.all!;
+  const useDomains = Boolean(options.domains && options.domains.length > 0);
+  const auditDirs = useDomains
+    ? options.domains!.map((d) => `domain:${d}`)
+    : dirsMap[options.targetArg] || dirsMap.all!;
 
-  const tsFiles: string[] = [];
-  for (const dir of auditDirs) {
-    tsFiles.push(...collectFilesByExt(dir, ".ts", true));
-  }
+  const tsFiles: string[] = useDomains
+    ? resolveDomainFiles(options.rootDir, options.domains!)
+    : auditDirs.flatMap((dir) => collectFilesByExt(dir, ".ts", true));
 
   const results: FileGuardResult[] = tsFiles.map((file) =>
     evaluateFileMetrics(options.rootDir, file, "ts", allowlist)
   );
 
-  if (options.report && options.targetArg === "all") {
+  if (options.report && !useDomains && options.targetArg === "all") {
     const mdFiles = [
       ...collectFilesByExt(options.rootDir, ".md", false),
       ...collectFilesByExt(join(options.rootDir, "docs"), ".md", true),
@@ -143,7 +156,7 @@ function main(): void {
 
   console.log(
     `Guard Duplo de Contexto — Lei 9 (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB)\n` +
-      `Diretórios auditados: ${auditDirs.map((d) => relative(opts.rootDir, d)).join(", ")}\n`
+      `Diretórios auditados: ${auditDirs.map((d) => (d.startsWith("domain:") ? d : relative(opts.rootDir, d))).join(", ")}\n`
   );
 
   for (const r of results) {
