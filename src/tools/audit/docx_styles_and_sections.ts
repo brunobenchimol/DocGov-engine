@@ -11,9 +11,9 @@ import type {
   RiskItem,
   ComplianceChecklistItem,
 } from "../../types/index.ts";
+import { cleanHumanText } from "../../utils/text.ts";
 import {
   escapeXml,
-  cleanHumanText,
   resolveFindingSeverityInfo,
   resolveFindingTitle,
   resolveFindingExcerpts,

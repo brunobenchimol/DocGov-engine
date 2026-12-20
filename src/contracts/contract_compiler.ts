@@ -10,7 +10,7 @@ import JSZip from "jszip";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import { sanitizeXmlString } from "../utils/xml.ts";
 import { convertDocxToPdf, resolveOutputPaths, safeUnlink } from "../utils/pdf_exporter.ts";
-import { cleanHumanText } from "../tools/audit.ts";
+import { cleanHumanText } from "../utils/text.ts";
 import {
   isLei13303Regime,
   humanizeLegalRegime,

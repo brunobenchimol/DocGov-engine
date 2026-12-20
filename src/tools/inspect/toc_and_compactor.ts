@@ -1,4 +1,3 @@
-import { formatCompactMcpPath } from "../../utils/json.ts";
 import type {
   BodyParagraphInfo,
   TableInfo,
@@ -233,8 +232,4 @@ export function compactInspectionResult(
         .filter((r) => r.cells.length > 0),
     })),
   };
-}
-
-export function toShortDocPath(p: string): string {
-  return formatCompactMcpPath(p);
 }

@@ -10,6 +10,7 @@ import {
   win32,
 } from "node:path";
 import { tmpdir } from "node:os";
+import { formatCompactMcpPath } from "./json.ts";
 
 let cachedWorkspaceRoot: string | null = null;
 
@@ -330,5 +331,12 @@ export function getEphemeralInspectDir(): string {
     mkdirSync(ephemeralDir, { recursive: true });
   }
   return ephemeralDir;
+}
+
+/**
+ * Formata um caminho de documento de forma compacta para retornos MCP/CLI.
+ */
+export function toShortDocPath(p: string): string {
+  return formatCompactMcpPath(p);
 }
 

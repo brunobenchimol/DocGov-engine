@@ -14,7 +14,8 @@ import {
   assertDocGovCaseScope,
 } from "../../utils/paths.ts";
 import { detectFileType, extractArchiveBuffer } from "../../utils/archives.ts";
-import { inspectDoc, toShortDocPath } from "../inspect.ts";
+import { inspectDoc } from "../inspect.ts";
+import { toShortDocPath } from "../../utils/paths.ts";
 import {
   resolveAndParsePncpIdentifier,
   sanitizePncpShortname,

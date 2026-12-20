@@ -19,6 +19,7 @@ export * from "./utils/naming.ts";
 export * from "./utils/pdf.ts";
 export * from "./utils/pdf_exporter.ts";
 export * from "./utils/paths.ts";
+export * from "./utils/text.ts";
 export * from "./utils/archives.ts";
 export * from "./utils/fs_safe_io.ts";
 export * from "./utils/mcp_hybrid_output.ts";

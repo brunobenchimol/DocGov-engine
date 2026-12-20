@@ -8,7 +8,7 @@ import type {
   InspectDocxSyntheticResult,
   TemplateMatchResult,
 } from "../../types/index.ts";
-import { toShortDocPath } from "./toc_and_compactor.ts";
+import { toShortDocPath } from "../../utils/paths.ts";
 import { isPdfBuffer } from "../../utils/pdf.ts";
 
 export { detectTableSubtablesAndCheckboxes } from "./subtable_checkbox_detector.ts";

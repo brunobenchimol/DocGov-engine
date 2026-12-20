@@ -44,7 +44,6 @@ export { scanPostCompileIntegrityAlerts } from "./inspect/integrity_scanner.ts";
 export {
   buildTocMap,
   compactInspectionResult,
-  toShortDocPath,
   generatePdfLinearAuditViewMarkdown,
   generateLinearAuditViewMarkdown,
   generateTextLinearAuditViewMarkdown,

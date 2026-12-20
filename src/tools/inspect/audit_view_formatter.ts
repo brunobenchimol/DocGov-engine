@@ -16,12 +16,11 @@ import type {
 } from "../../types/index.ts";
 import { scanPostCompileIntegrityAlerts } from "./integrity_scanner.ts";
 import { detectTableSubtablesAndCheckboxes } from "./subtable_checkbox_detector.ts";
-import { toShortDocPath } from "./toc_and_compactor.ts";
+import { toShortDocPath } from "../../utils/paths.ts";
 
 export {
   buildTocMap,
   compactInspectionResult,
-  toShortDocPath,
 } from "./toc_and_compactor.ts";
 export function generatePdfLinearAuditViewMarkdown(
   docName: string,

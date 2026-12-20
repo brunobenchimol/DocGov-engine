@@ -5,7 +5,7 @@ import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts"
 import { createPncpSearchContractError } from "../../shared/errors/market.ts";
 import { resolveWorkspacePath } from "../../utils/paths.ts";
 import { resolveEphemeralTargetDir } from "../../utils/ephemeral_scope.ts";
-import { toShortDocPath } from "../inspect.ts";
+import { toShortDocPath } from "../../utils/paths.ts";
 import {
   parsePncpIdentifier,
   resolveAndParsePncpIdentifier,

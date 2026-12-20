@@ -17,7 +17,7 @@ import type {
   InspectResult,
 } from "../../types/index.ts";
 import { formatInspectDocSyntheticResult } from "./document_pipelines.ts";
-import { toShortDocPath } from "./toc_and_compactor.ts";
+import { toShortDocPath } from "../../utils/paths.ts";
 
 const TRANSIENT_AUDIT_MD = Symbol("docgov_transient_audit_md");
 const TRANSIENT_DOSSIE_MD = Symbol("docgov_transient_dossie_md");

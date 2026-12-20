@@ -1,5 +1,5 @@
 import { generateGranularInlineDiff } from "../../core/structural_diff.ts";
-import { cleanHumanText } from "../audit/finding_formatters_and_cards.ts";
+import { cleanHumanText } from "../../utils/text.ts";
 import type {
   EvolutionClauseItem,
   GranularDiffChunk,

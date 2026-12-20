@@ -30,7 +30,7 @@ import {
   renderDeltaZonasXml,
   renderClauseCardXml,
 } from "./openxml/technical_note_xml_cards.ts";
-import { cleanHumanText } from "./audit/finding_formatters_and_cards.ts";
+import { cleanHumanText } from "../utils/text.ts";
 export async function generateTechnicalNoteDocx(
   noteDataOrPath: string | TechnicalNoteData,
   outputPath: string,
