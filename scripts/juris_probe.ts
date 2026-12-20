@@ -10,7 +10,6 @@ import { join } from "node:path";
 import { defaultJurisdictionRegistry } from "../src/tools/juris/provider_registry.ts";
 import { searchJuris } from "../src/tools/juris/search_juris.ts";
 import { fetchJuris } from "../src/tools/juris/fetch_juris.ts";
-import { sliceAcordaoAnatomically } from "../src/tools/juris/anatomical_slicer.ts";
 import {
   restoreJurisHttpObserver,
   setJurisHttpObserver,
@@ -43,6 +42,8 @@ export interface CompactHttpEvent {
 export interface ProbeSectionEntry {
   sec: string;
   b: number;
+  range?: string;
+  offset_zero?: boolean;
   trunc?: boolean;
 }
 
@@ -236,25 +237,21 @@ export async function runJurisProbe(opts: JurisProbeCliOptions): Promise<JurisPr
         force_live: true,
         deferMarkdownWrite: true,
       });
-      const rawText = String(fetched.rawTextOrJson ?? "");
-      bytesByLayer.provider_raw = byteLen(rawText);
-      const sliced = sliceAcordaoAnatomically(
-        {
-          id: fetched.id,
-          court: fetched.court,
-          exists: fetched.exists,
-          source: fetched.source,
-          rawTextOrJson: fetched.rawTextOrJson,
-        } as any,
-        {}
-      );
-      bytesByLayer.dossier_md = byteLen(sliced.dossieMarkdown || "");
-      bytesByLayer.full_anatomical_md = byteLen(sliced.fullMarkdown || "");
-      const truncSet = new Set(sliced.truncatedLayers || []);
-      for (const [k, v] of Object.entries((sliced as any).layers ?? {})) {
-        if (typeof v === "string") {
-          sectionIndex.push({ sec: k, b: byteLen(v), ...(truncSet.has(k) ? { trunc: true } : {}) });
-        }
+      const sliced = fetched.slicedResult;
+      bytesByLayer.dossier_md = byteLen(fetched.dossieMarkdown || "");
+      bytesByLayer.full_anatomical_md = byteLen(fetched.fullMarkdown || "");
+      const fullLines = (fetched.fullMarkdown || "").split("\n");
+      const idxEntries = sliced.sectionIndex ?? [];
+      for (const e of idxEntries) {
+        const lineAt = fullLines[e.startLine - 1] || "";
+        const offsetZero = lineAt === `## ${e.label}`;
+        const secBytes = byteLen(fullLines.slice(e.startLine - 1, e.endLine).join("\n"));
+        sectionIndex.push({
+          sec: e.label.split(".")[0].trim(),
+          b: secBytes,
+          range: `L${e.startLine}-L${e.endLine}`,
+          offset_zero: offsetZero,
+        });
       }
       if (sectionIndex.length === 0) {
         sectionIndex.push({ sec: "dossier", b: bytesByLayer.dossier_md });
