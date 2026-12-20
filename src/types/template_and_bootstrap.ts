@@ -156,6 +156,7 @@ export interface BootstrapCaseResult {
   failed_inspections?: Array<{ fileName: string; type: string; error: string }>;
   other_files?: Array<{ fileName: string; extension: string; size: number }>;
   indice_mestre_path?: string;
+  matrix_offload_path?: string;
 }
 
 export interface BootstrapCaseSyntheticDocx {
@@ -176,6 +177,7 @@ export interface BootstrapCaseSyntheticResult extends McpDeliveryEnvelopeFields 
   engine_version: string;
   caseDir: string;
   master_index_path?: string;
+  matrix_offload_path?: string;
   unpacked_archives_count?: number;
   extracted_files_count?: number;
   ingested_files?: IngestedFileSyntheticItem[];

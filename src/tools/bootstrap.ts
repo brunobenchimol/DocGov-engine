@@ -35,6 +35,7 @@ import { inspectCaseInputsDirectory } from "./bootstrap/file_ingestion_worker.ts
 import {
   type MasterIndexEntry,
   generateCaseMasterIndexMarkdown,
+  generateCaseMasterIndexWithOffload,
 } from "./bootstrap/master_index_renderer.ts";
 
 export {
@@ -45,6 +46,7 @@ export {
 export {
   type MasterIndexEntry,
   generateCaseMasterIndexMarkdown,
+  generateCaseMasterIndexWithOffload,
   formatBootstrapCaseSyntheticResult,
   buildBootstrapCaseHybridEnvelope,
 } from "./bootstrap/master_index_renderer.ts";
@@ -394,14 +396,21 @@ export async function bootstrapCase(
 
   let masterIndexPath: string | undefined;
   let masterIndexMarkdown: string | undefined;
+  let matrixOffloadPath: string | undefined;
   if (masterIndexEntries.length > 0 || unpackedArchives.length > 0) {
     masterIndexPath = resolve(stateDir, "indice_mestre_caso.md");
-    masterIndexMarkdown = generateCaseMasterIndexMarkdown(
+    const built = generateCaseMasterIndexWithOffload(
       resolvedCaseDir,
       masterIndexEntries,
       unpackedArchives
     );
+    masterIndexMarkdown = built.markdown;
     writeFileSafeSync(masterIndexPath, masterIndexMarkdown);
+    // Zero race condition (Adendo A3): offload matriz_zonas_caso.md sempre síncrono
+    if (built.matrixOffloadMarkdown !== undefined) {
+      matrixOffloadPath = resolve(stateDir, "matriz_zonas_caso.md");
+      writeFileSafeSync(matrixOffloadPath, built.matrixOffloadMarkdown);
+    }
   }
 
   const bootstrapRes: BootstrapCaseResult = {
@@ -417,6 +426,7 @@ export async function bootstrapCase(
     ...(failedInspections.length > 0 ? { failed_inspections: failedInspections } : {}),
     ...(otherFiles.length > 0 ? { other_files: otherFiles } : {}),
     ...(masterIndexPath ? { indice_mestre_path: masterIndexPath } : {}),
+    ...(matrixOffloadPath ? { matrix_offload_path: matrixOffloadPath } : {}),
   };
   if (masterIndexMarkdown !== undefined) {
     Object.defineProperty(bootstrapRes, "indice_mestre_markdown", {

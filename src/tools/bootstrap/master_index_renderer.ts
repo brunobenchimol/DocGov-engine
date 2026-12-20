@@ -1,8 +1,13 @@
 import { relative, basename } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { renderForensicInventorySectionMarkdown } from "../../utils/pdf/forensic_cross_audit.ts";
-import { ALL_IMPUGNATION_ZONE_IDS } from "../../core/cartography.ts";
 import { VERSION } from "../../constants/index.ts";
+import {
+  buildZoneMatrixSections,
+  compactSequentialPageSignals,
+  enforceMasterIndexByteCap,
+  formatArchiveSavedList,
+} from "./master_index_sections.ts";
 import {
   buildHybridMcpEnvelope,
   buildSummaryMcpEnvelope,
@@ -40,11 +45,15 @@ export interface MasterIndexEntry {
   }>;
 }
 
-export function generateCaseMasterIndexMarkdown(
+export function generateCaseMasterIndexWithOffload(
   caseDir: string,
   entries: MasterIndexEntry[],
   unpackedArchives?: UnpackedArchiveSummary[]
-): string {
+): {
+  markdown: string;
+  totalZoneHits: number;
+  matrixOffloadMarkdown?: string;
+} {
   const caseName = basename(caseDir);
   const lines: string[] = [];
   const sortedEntries = entries.slice().sort((a, b) => a.fileName.localeCompare(b.fileName));
@@ -121,51 +130,17 @@ export function generateCaseMasterIndexMarkdown(
       "| :--- | :---: | :---: | :--- |"
     );
     for (const archive of unpackedArchives) {
-      const savedList = archive.files.map((f) => `\`${f.savedAs}\``).join(", ");
+      const savedList = formatArchiveSavedList(archive.files);
       lines.push(
-        `| **${archive.archiveName}** | \`.${archive.archiveType}\` | ${archive.extractedCount} | ${savedList || "-"} |`
+        `| **${archive.archiveName}** | \`.${archive.archiveType}\` | ${archive.extractedCount} | ${savedList} |`
       );
     }
     lines.push("");
   }
 
-  // 2. Matriz Cruzada das 14 Zonas de Impugnação (Z1..Z14)
-  lines.push("## 2. Matriz Cruzada das 14 Zonas de Impugnação (Z1 a Z14)");
-  lines.push("");
-
-  for (const zoneId of ALL_IMPUGNATION_ZONE_IDS) {
-    const docsWithZone = entries.filter(
-      (e) => e.impugnationZones[zoneId] && e.impugnationZones[zoneId].length > 0
-    );
-
-    if (docsWithZone.length === 0) {
-      lines.push(`### ${zoneId}`);
-      lines.push(
-        "- *(0 ocorrências identificadas no conjunto de documentos do processo)*"
-      );
-      lines.push("");
-    } else {
-      const totalHits = docsWithZone.reduce(
-        (acc, d) => acc + d.impugnationZones[zoneId].length,
-        0
-      );
-      lines.push(
-        `### ${zoneId} (${totalHits} ocorrência(s) em ${docsWithZone.length} documento(s))`
-      );
-
-      for (const d of docsWithZone) {
-        const hits = d.impugnationZones[zoneId];
-        lines.push(`- **${d.fileName}** (${hits.length} ocorrência(s)):`);
-        for (const hit of hits) {
-          const sec = hit.section ? ` [${hit.section}]` : "";
-          lines.push(
-            `  - \`${hit.coord}\` [${hit.keyword}]${sec}: "${hit.snippet}"`
-          );
-        }
-      }
-      lines.push("");
-    }
-  }
+  // 2. Matriz Cruzada das 14 Zonas de Impugnação (tabela compacta + offload se > 40 hits)
+  const matrix = buildZoneMatrixSections(entries);
+  lines.push(...matrix.compactLines);
 
   // 3. Alertas Globais e Sinais de Alta Densidade
   lines.push(
@@ -193,7 +168,7 @@ export function generateCaseMasterIndexMarkdown(
   }
   lines.push("");
 
-  // 3.2 Sinais de Alta Densidade
+  // 3.2 Sinais de Alta Densidade (faixas contíguas PAG_xxx–PAG_yyy)
   const docsWithSignals = entries.filter((e) => e.pageSignals.length > 0);
   lines.push(
     "### 3.2. Sinais de Alta Densidade (Planilhas de Itens / Especificações Técnicas)"
@@ -205,22 +180,25 @@ export function generateCaseMasterIndexMarkdown(
   } else {
     for (const d of docsWithSignals) {
       lines.push(`- **${d.fileName}**:`);
-      for (const sig of d.pageSignals) {
-        const pageLabel =
-          sig.page !== undefined
-            ? `PAG_${String(sig.page).padStart(3, "0")} (${sig.coord_range})`
-            : sig.coord_range;
-        lines.push(
-          `  - **${pageLabel}** [${sig.signal_type}] — Termos: ${sig.matched_terms.join(
-            ", "
-          )}`
-        );
-      }
+      lines.push(...compactSequentialPageSignals(d.pageSignals));
     }
   }
   lines.push("");
 
-  return lines.join("\n").trim() + "\n";
+  const markdown = enforceMasterIndexByteCap(lines.join("\n").trim() + "\n");
+  return {
+    markdown,
+    totalZoneHits: matrix.totalZoneHits,
+    matrixOffloadMarkdown: matrix.offloadMarkdown,
+  };
+}
+
+export function generateCaseMasterIndexMarkdown(
+  caseDir: string,
+  entries: MasterIndexEntry[],
+  unpackedArchives?: UnpackedArchiveSummary[]
+): string {
+  return generateCaseMasterIndexWithOffload(caseDir, entries, unpackedArchives).markdown;
 }
 
 export function formatBootstrapCaseSyntheticResult(
