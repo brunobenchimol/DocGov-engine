@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { VERSION } from "../../constants/index.ts";
+import { PORTAL_USER_AGENT } from "../../config/user_agents.ts";
 import { createPncpIdentifierContractError } from "../../shared/errors/market.ts";
 import type { PncpIdentifier } from "../../types/index.ts";
 /**
@@ -121,7 +121,7 @@ export async function resolvePncpRedirectUrl(
           method: "HEAD",
           redirect: "manual",
           headers: {
-            "User-Agent": `docgov-engine/${VERSION}`,
+            "User-Agent": PORTAL_USER_AGENT,
           },
           signal: AbortSignal.timeout(timeoutMs),
         });
@@ -130,7 +130,7 @@ export async function resolvePncpRedirectUrl(
           method: "GET",
           redirect: "manual",
           headers: {
-            "User-Agent": `docgov-engine/${VERSION}`,
+            "User-Agent": PORTAL_USER_AGENT,
           },
           signal: AbortSignal.timeout(timeoutMs),
         });

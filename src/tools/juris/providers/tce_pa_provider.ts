@@ -10,6 +10,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import {
   executeLegacyHttp1Request,
   notifyJurisHttpObserver,
@@ -55,7 +56,7 @@ async function extractTcePaPdfFromUrl(
       method: "GET",
       signal: AbortSignal.timeout(budgetMs),
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; DocGovEngine/1.7)",
+        "User-Agent": PORTAL_USER_AGENT,
         Accept: "application/pdf,*/*",
       },
       // @ts-ignore — Bun TLS option

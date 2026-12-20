@@ -10,6 +10,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { BaseJurisdictionProvider, type LiveFetchContext } from "./base_provider.ts";
 import { normalizeTceSpId } from "./tce_sp_catalog.ts";
@@ -65,7 +66,7 @@ async function downloadAndExtractSumulaPdf(
       method: "GET",
       signal: AbortSignal.timeout(budgetMs),
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; DocGovEngine/1.7)",
+        "User-Agent": PORTAL_USER_AGENT,
         Accept: "application/pdf,*/*",
       },
       // @ts-ignore — Bun TLS option for legacy gov certificates

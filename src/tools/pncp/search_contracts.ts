@@ -4,6 +4,7 @@ import {
   renderPncpAccumulatedMarkdown,
   renderPncpWaveMarkdown,
 } from "./pncp_wave_renderer.ts";
+import { PORTAL_USER_AGENT } from "../../config/user_agents.ts";
 import { VERSION } from "../../constants/index.ts";
 import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts";
@@ -74,7 +75,7 @@ export async function searchPncpContracts(
 
   const headers = {
     Accept: "application/json, */*",
-    "User-Agent": `docgov-engine/${VERSION}`,
+    "User-Agent": PORTAL_USER_AGENT,
   };
 
   const currentCandidates: PncpSearchCandidate[] = [];

@@ -7,6 +7,7 @@ import {
   readFileSync,
 } from "node:fs";
 import { resolve, join, basename, extname } from "node:path";
+import { PORTAL_USER_AGENT } from "../../config/user_agents.ts";
 import { VERSION } from "../../constants/index.ts";
 import { writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import {
@@ -57,7 +58,7 @@ export async function fetchPncpContract(
   const timeoutMs = options.timeoutMs || 30000;
   const headers = {
     Accept: "application/json, */*",
-    "User-Agent": `docgov-engine/${VERSION}`,
+    "User-Agent": PORTAL_USER_AGENT,
   };
 
   // 1. Consulta Metadados da Contratação
@@ -163,7 +164,7 @@ export async function fetchPncpContract(
 
     try {
       const fileRes = await fetch(downloadUrl, {
-        headers: { Accept: "*/*", "User-Agent": `docgov-engine/${VERSION}` },
+        headers: { Accept: "*/*", "User-Agent": PORTAL_USER_AGENT },
         signal: AbortSignal.timeout(timeoutMs),
       });
 

@@ -21,11 +21,12 @@ import { dirname, join } from "node:path";
 import JSZip from "jszip";
 import { normalizeAcordaoItem, sanitizeStagingFilename, type StjAcordaoRecord } from "./stj_ckan_parsers.ts";
 import type { StjSqliteStore } from "./stj_sqlite_store.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import { notifyJurisHttpObserver } from "./http_observer.ts";
 
 const DEFAULT_LOCK_STALE_MS = 30_000;
 const DEFAULT_HEARTBEAT_MS = 10_000;
-const DEFAULT_USER_AGENT = "DocGov-Engine/1.7.14 (STJ-CKAN-Sync)";
+const DEFAULT_USER_AGENT = PORTAL_USER_AGENT;
 
 export interface StjLockPayload {
   pid: number;

@@ -6,6 +6,7 @@
 import http from "node:http";
 import https from "node:https";
 import type { CourtDiagnostic } from "../types.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import { notifyJurisHttpObserver } from "./http_observer.ts";
 
 export {
@@ -46,8 +47,7 @@ export interface ParsedAcordaoRef {
   rawIdOrKey: string;
 }
 
-const DEFAULT_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 DocGov-Engine/1.4.0";
+const DEFAULT_USER_AGENT = PORTAL_USER_AGENT;
 
 /**
  * Cliente HTTP compartilhado com timeout, TLS tolerante (ICP-Brasil), retry leve e medição de latência.

@@ -10,6 +10,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import { extractPdfPages, isPdfBuffer } from "../../../utils/pdf.ts";
 import { truncateCleanBoundary } from "../anatomical_markdown.ts";
 import { triageTcPrecedents, type TcTriageMode } from "../tc_precedent_triage.ts";
@@ -78,7 +79,7 @@ async function tryExtractTcePrPdf(
       method: "GET",
       signal: AbortSignal.timeout(budgetMs),
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; DocGovEngine/1.7)",
+        "User-Agent": PORTAL_USER_AGENT,
         Accept: "application/pdf,*/*",
       },
       // @ts-ignore — Bun TLS option

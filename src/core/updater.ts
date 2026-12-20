@@ -9,6 +9,7 @@ import {
 import { resolve, dirname } from "node:path";
 import { spawn } from "node:child_process";
 import { VERSION, GITHUB_REPO } from "../constants/index.ts";
+import { GITHUB_API_USER_AGENT } from "../config/user_agents.ts";
 import type {
   SelfUpdateOptions,
   SelfUpdateResult,
@@ -34,7 +35,7 @@ export async function fetchLatestReleaseInfo(
   const token = customToken || resolveGitHubToken();
 
   const headers: Record<string, string> = {
-    "User-Agent": `docgov-engine/${VERSION}`,
+    "User-Agent": GITHUB_API_USER_AGENT,
     Accept: "application/vnd.github+json",
   };
   if (token) {
@@ -96,7 +97,7 @@ export async function fetchLatestReleaseInfo(
     {
       redirect: "follow",
       headers: {
-        "User-Agent": `docgov-engine/${VERSION}`,
+        "User-Agent": GITHUB_API_USER_AGENT,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     }
@@ -265,7 +266,7 @@ export async function selfUpdate(
     try {
       const apiAssetRes = await fetch(latest.apiUrl, {
         headers: {
-          "User-Agent": `docgov-engine/${VERSION}`,
+          "User-Agent": GITHUB_API_USER_AGENT,
           Authorization: `Bearer ${latest.token}`,
           Accept: "application/octet-stream",
         },
@@ -283,7 +284,7 @@ export async function selfUpdate(
     const res = await fetch(latest.downloadUrl, {
       redirect: "follow",
       headers: {
-        "User-Agent": `docgov-engine/${VERSION}`,
+        "User-Agent": GITHUB_API_USER_AGENT,
         ...(latest.token ? { Authorization: `Bearer ${latest.token}` } : {}),
       },
     });
@@ -304,7 +305,7 @@ export async function selfUpdate(
     if (shaUrl) {
       try {
         const shaHeaders: Record<string, string> = {
-          "User-Agent": `docgov-engine/${VERSION}`,
+          "User-Agent": GITHUB_API_USER_AGENT,
         };
         if (latest.token) {
           shaHeaders["Authorization"] = `Bearer ${latest.token}`;

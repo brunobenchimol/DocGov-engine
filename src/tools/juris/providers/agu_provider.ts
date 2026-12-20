@@ -14,6 +14,7 @@ import {
   type LiveFetchContext,
   type LiveSearchContext,
 } from "./base_provider.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
 import { cleanHtmlAndNormalize } from "../anatomical_slicer.ts";
@@ -173,8 +174,7 @@ export class AguProvider extends BaseJurisdictionProvider {
     try {
       const resp = await fetch(url, {
         headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36 DocGov-Engine/1.7.8",
+          "User-Agent": PORTAL_USER_AGENT,
           Accept: "application/pdf,text/html,text/plain,*/*",
         },
         signal: AbortSignal.timeout(timeoutMs),

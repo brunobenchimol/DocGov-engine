@@ -11,6 +11,7 @@ import type {
   SearchJurisOptions,
   TcTriageResult,
 } from "../types.ts";
+import { PORTAL_USER_AGENT } from "../../../config/user_agents.ts";
 import { notifyJurisHttpObserver, sanitizeQueryForCourt } from "./http_client.ts";
 import { BaseJurisdictionProvider, type LiveFetchContext } from "./base_provider.ts";
 import { readJurisTtlCache, writeJurisTtlCache } from "./juris_ttl_cache.ts";
@@ -66,7 +67,7 @@ async function tryDownloadArquivoInteiroTeor(
       method: "GET",
       signal: AbortSignal.timeout(budgetMs),
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; DocGovEngine/1.7)",
+        "User-Agent": PORTAL_USER_AGENT,
         Accept: "application/pdf,text/html,*/*",
       },
       // @ts-ignore — Bun TLS option
