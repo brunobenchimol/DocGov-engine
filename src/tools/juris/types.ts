@@ -271,11 +271,18 @@ export interface TopicSectionSlice {
   rawText: string;
 }
 
+export interface AnatomicalSectionIndexEntry {
+  label: string;
+  startLine: number;
+  endLine: number;
+}
+
 export interface SlicedDossierResult {
   layers: AnatomicalLayers;
   topicsMatched: number;
   matchedSections: TopicSectionSlice[];
   truncatedLayers?: boolean;
+  sectionIndex?: AnatomicalSectionIndexEntry[];
   dossieMarkdown: string;
   fullMarkdown: string;
 }
@@ -312,6 +319,7 @@ export interface FetchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
   truncated_layers?: boolean;
   decision_year?: number | null;
   age_years?: number | null;
+  section_index_summary?: string;
   dossie_sliced_md: string;
   inteiro_teor_full_md: string;
   next_step_hint: string;

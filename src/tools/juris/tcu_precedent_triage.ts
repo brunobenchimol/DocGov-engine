@@ -314,7 +314,7 @@ export function compactTcuTriageToBudget(
   }
   if (fits()) return;
 
-  trimOptionalFieldsBeforeDrop(payload);
+  trimOptionalFieldsBeforeDrop(payload, maxBytes);
   if (fits()) return;
 
   delete payload.tcu_triage;

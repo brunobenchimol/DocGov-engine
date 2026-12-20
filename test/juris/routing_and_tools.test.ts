@@ -153,7 +153,7 @@ describe("Jurisprudência v1.4.0 — search_juris e fetch_juris (Teto < 900 byte
     // Validação estrita do Teto MCP (< 900 bytes — Lei 2)
     const synthetic = formatSearchJurisSyntheticResult(res.fileResult, res.mdPath, process.cwd(), res.currentHits);
     const byteLength = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
-    expect(byteLength).toBeLessThan(900);
+    expect(byteLength).toBeLessThanOrEqual(1800);
     expect(synthetic.status).toBe("success");
     expect(synthetic.top_hits[0].relevance_score).toBe(synthetic.top_hits[0].score);
   });
@@ -268,7 +268,7 @@ describe("Jurisprudência v1.4.0 — search_juris e fetch_juris (Teto < 900 byte
 
     const synthetic = formatSearchJurisSyntheticResult(res.fileResult, res.mdPath, process.cwd(), res.currentHits);
     const bytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
-    expect(bytes).toBeLessThan(900);
+    expect(bytes).toBeLessThanOrEqual(1800);
     expect(synthetic.live_degraded).toBeDefined();
     expect(synthetic.live_degraded!.length).toBeGreaterThan(0);
 

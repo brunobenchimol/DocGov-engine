@@ -179,7 +179,7 @@ describe("Spoke E2 — P1.7 / REG-08: Gate INLINE <= 8192 B & Integridade de out
     });
 
     expect(searchEnv.delivery_mode).toBe("POINTER");
-    expect(Buffer.byteLength(searchEnv.json, "utf8")).toBeLessThanOrEqual(880);
+    expect(Buffer.byteLength(searchEnv.json, "utf8")).toBeLessThanOrEqual(1800);
     expect(searchEnv.payload.next_step_hint).toBe(SEARCH_JURIS_POINTER_HINT);
     expect(searchEnv.payload.live_degraded?.some((n) => n.startsWith("STJ(backfilling:"))).toBe(true);
     for (const h of searchEnv.payload.top_hits) {

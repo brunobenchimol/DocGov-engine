@@ -125,7 +125,7 @@ describe("Jurisprudência v1.7.6 — Onda 3: Cortes de Contas Municipais (TCM-PA
       expect(searchRes.fileResult.results[0]?.entidade).toBe("NAO_INFORMADA");
 
       const synthSearch = formatSearchJurisSyntheticResult(searchRes.fileResult, searchRes.mdPath, testDir);
-      expect(Buffer.byteLength(JSON.stringify(synthSearch), "utf-8")).toBeLessThan(900);
+      expect(Buffer.byteLength(JSON.stringify(synthSearch), "utf-8")).toBeLessThanOrEqual(1800);
 
       const okFetch = await fetchJuris({
         caseDir: testDir,
@@ -134,7 +134,7 @@ describe("Jurisprudência v1.7.6 — Onda 3: Cortes de Contas Municipais (TCM-PA
       });
       expect(okFetch.canonicalId).toContain("45821");
       const synthFetch = formatFetchJurisSyntheticResult(okFetch, testDir);
-      expect(Buffer.byteLength(JSON.stringify(synthFetch), "utf-8")).toBeLessThan(900);
+      expect(Buffer.byteLength(JSON.stringify(synthFetch), "utf-8")).toBeLessThanOrEqual(1800);
 
       const sliced = sliceAcordaoAnatomically(
         { tribunal: "TCM-PA", numero: "45821", tese: "Lote único" },

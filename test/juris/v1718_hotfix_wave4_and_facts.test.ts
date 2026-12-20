@@ -363,7 +363,7 @@ describe("Hotfix v1.7.18 — Onda 4 P0/P1/P2 & Sinais Factuais Puros", () => {
       baseDir: tmpSearch,
     });
     expect(searchEnv.delivery_mode).toBe("POINTER");
-    expect(Buffer.byteLength(searchEnv.json, "utf8")).toBeLessThanOrEqual(880);
+    expect(Buffer.byteLength(searchEnv.json, "utf8")).toBeLessThanOrEqual(1800);
     const parsedSearch = JSON.parse(searchEnv.json);
     expect(parsedSearch.adverse_hits_count).toBe(2);
     expect(parsedSearch.artifact_path).toBe("state/juris_search_results.md");

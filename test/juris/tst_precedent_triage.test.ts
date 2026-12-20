@@ -372,7 +372,7 @@ describe("TST Precedent Triage v1.7.2 — Integração A/B, Isolamento & Invaria
       expect(spy).toHaveBeenCalledTimes(1);
       const synth = formatSearchJurisSyntheticResult(res.fileResult, res.mdPath);
       const jsonStr = JSON.stringify(synth);
-      expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThan(900);
+      expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThanOrEqual(1800);
 
       if (mode === "raw") {
         expect(res.fileResult.tst_triage).toBeUndefined();

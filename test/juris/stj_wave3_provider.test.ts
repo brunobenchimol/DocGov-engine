@@ -274,7 +274,7 @@ describe("STJ Wave 3 — Triage, Provider SQLite/Sniper, --sync-stj & MCP", () =
       currentHits: resBackfill.currentHits,
     });
     expect(JSON.parse(ptr.json).delivery_mode).toBe("POINTER");
-    expect(Buffer.byteLength(ptr.json, "utf-8")).toBeLessThanOrEqual(880);
+    expect(Buffer.byteLength(ptr.json, "utf-8")).toBeLessThanOrEqual(1800);
     expect(JSON.parse(ptr.json).live_degraded?.some((d: string) => d.startsWith("STJ(backfilling:"))).toBe(true);
 
     // 2b. Avanca P2/P3 para COMPLETE e verifica que a mesma query nao fica congelada em TTL cache

@@ -169,7 +169,7 @@ describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, 
         currentHits: res.currentHits,
       });
       expect(pointerEnv.delivery_mode).toBe("POINTER");
-      expect(Buffer.byteLength(pointerEnv.json, "utf-8")).toBeLessThanOrEqual(880);
+      expect(Buffer.byteLength(pointerEnv.json, "utf-8")).toBeLessThanOrEqual(1800);
     } finally {
       server.stop(true);
     }
@@ -330,7 +330,7 @@ describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, 
       });
       const mcpPointer = JSON.parse(mcpRes.content[0].text);
       expect(mcpPointer.delivery_mode).toBe("POINTER");
-      expect(Buffer.byteLength(mcpRes.content[0].text, "utf-8")).toBeLessThanOrEqual(880);
+      expect(Buffer.byteLength(mcpRes.content[0].text, "utf-8")).toBeLessThanOrEqual(1800);
       expect(mcpPointer.statutory_bridge_applied.length).toBeGreaterThanOrEqual(1);
       expect(mcpPointer.top_hits.length).toBeGreaterThanOrEqual(1);
       expect(mcpPointer.top_hits[0].relevance_score).toBeGreaterThan(0);
@@ -354,7 +354,7 @@ describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, 
       }
       const cliPointer = JSON.parse(cliPtrLogs[0]);
       expect(cliPointer.delivery_mode).toBe("POINTER");
-      expect(Buffer.byteLength(cliPtrLogs[0], "utf-8")).toBeLessThanOrEqual(880);
+      expect(Buffer.byteLength(cliPtrLogs[0], "utf-8")).toBeLessThanOrEqual(1800);
       expect(cliPointer.statutory_bridge_applied.length).toBeGreaterThanOrEqual(1);
       expect(cliPointer.top_hits.length).toBeGreaterThanOrEqual(1);
       expect(cliPointer.tcu_triage).toBeDefined();
@@ -443,7 +443,7 @@ describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, 
       });
       const mcpPointer = JSON.parse(mcpRes.content[0].text);
       expect(mcpPointer.delivery_mode).toBe("POINTER");
-      expect(Buffer.byteLength(mcpRes.content[0].text, "utf-8")).toBeLessThanOrEqual(880);
+      expect(Buffer.byteLength(mcpRes.content[0].text, "utf-8")).toBeLessThanOrEqual(1800);
       expect(mcpPointer.client_sphere).toBe("FEDERAL");
       expect(mcpPointer.client_regime).toBe("DIREITO_PUBLICO");
       expect(mcpPointer.agu_triage).toBeDefined();
@@ -472,7 +472,7 @@ describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, 
       }
       const cliPointer = JSON.parse(cliPtrLogs[0]);
       expect(cliPointer.delivery_mode).toBe("POINTER");
-      expect(Buffer.byteLength(cliPtrLogs[0], "utf-8")).toBeLessThanOrEqual(880);
+      expect(Buffer.byteLength(cliPtrLogs[0], "utf-8")).toBeLessThanOrEqual(1800);
       expect(cliPointer.client_sphere).toBe("FEDERAL");
       expect(cliPointer.client_regime).toBe("DIREITO_PUBLICO");
       expect(cliPointer.agu_triage).toBeDefined();

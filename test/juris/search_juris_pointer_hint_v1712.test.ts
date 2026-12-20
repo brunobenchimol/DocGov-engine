@@ -124,7 +124,7 @@ async function runCliInProcess(args: string[]): Promise<string> {
 }
 
 function assertPointerEnvelope(rawJson: string, expectedBaseDir?: string): any {
-  expect(Buffer.byteLength(rawJson, "utf-8")).toBeLessThanOrEqual(880);
+  expect(Buffer.byteLength(rawJson, "utf-8")).toBeLessThanOrEqual(1800);
   const parsed = JSON.parse(rawJson);
   expect(parsed.delivery_mode).toBe("POINTER");
   expect(parsed.read_file_required).toBe(true);

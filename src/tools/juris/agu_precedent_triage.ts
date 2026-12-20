@@ -318,7 +318,7 @@ export function compactAguTriageToBudget(
   }
   if (fits()) return;
 
-  trimOptionalFieldsBeforeDrop(payload);
+  trimOptionalFieldsBeforeDrop(payload, maxBytes);
   if (fits()) return;
 
   delete payload.agu_triage;

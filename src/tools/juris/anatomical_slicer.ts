@@ -19,7 +19,8 @@ import {
   evaluateAguRelationalEfficacy,
 } from "./agu_relational_evaluator.ts";
 import {
-  generateFullAnatomicalMarkdown,
+  DOSSIER_CAP_TOPIC_MAX_SLICES,
+  generateFullAnatomicalWithIndex,
   generateSlicedDossierMarkdown,
   truncateCleanBoundary,
 } from "./anatomical_markdown.ts";
@@ -91,6 +92,7 @@ export function sliceAcordaoAnatomically(
     topicFilter?: string;
     stance?: JurisStance;
     fullRelLink?: string;
+    sourceBanner?: string;
     client_sphere?: ClientSphere;
     client_regime?: ClientRegime;
   } = {}
@@ -357,7 +359,7 @@ export function sliceAcordaoAnatomically(
       dataSessao,
     },
     layer_1B_entity_regime: {
-      entidade,
+      entidade: entidadeForRegime,
       regimeLegal,
       isStateItEntity: isItEntity,
     },
@@ -382,17 +384,22 @@ export function sliceAcordaoAnatomically(
     ? options.topicFilter.toLowerCase().split(/[|,\s]+/).filter((t) => t.length > 2)
     : [];
 
-  const matchedSections: TopicSectionSlice[] = [];
+  const scoredSlices: Array<{ slice: TopicSectionSlice; score: number; idx: number }> = [];
   if (filterTerms.length > 0) {
-    for (const slice of allTopicSlices) {
+    for (let idx = 0; idx < allTopicSlices.length; idx++) {
+      const slice = allTopicSlices[idx];
       const lower = slice.rawText.toLowerCase();
-      if (filterTerms.some((term) => lower.includes(term))) {
-        matchedSections.push(slice);
-      }
+      const score = filterTerms.reduce((acc, term) => acc + (lower.includes(term) ? 1 : 0), 0);
+      if (score > 0) scoredSlices.push({ slice, score, idx });
     }
   }
+  const matchedSections: TopicSectionSlice[] = scoredSlices
+    .sort((a, b) => b.score - a.score || a.idx - b.idx)
+    .slice(0, DOSSIER_CAP_TOPIC_MAX_SLICES)
+    .sort((a, b) => a.idx - b.idx)
+    .map((x) => x.slice);
 
-  // Gera Markdown de Estágio 2 (Dossiê Fatiado)
+  // Gera Markdown de Estágio 3 (Inteiro Teor Estruturado) com índice single-pass (offset=0)
   const canonicalId = buildCanonicalJurisId({
     court,
     numero,
@@ -400,23 +407,33 @@ export function sliceAcordaoAnatomically(
     colegiado,
     especie: obj.especie || obj.tipo,
   });
+  const { fullMarkdown, sectionIndex } = generateFullAnatomicalWithIndex(
+    canonicalId,
+    layers,
+    relatorioRaw,
+    votoRaw,
+    acordaoRaw,
+    options.sourceBanner
+  );
+
+  // Gera Markdown de Estágio 2 (Dossiê Fatiado <= 10 KB UTF-8 com mini-índice)
   const dossieMarkdown = generateSlicedDossierMarkdown(
     canonicalId,
     layers,
     matchedSections,
     options.topicFilter,
-    options.fullRelLink
+    options.fullRelLink,
+    sectionIndex,
+    options.sourceBanner
   );
   const truncatedLayers = dossieMarkdown.includes(DOSSIER_TRUNCATION_MARKER);
-
-  // Gera Markdown de Estágio 3 (Inteiro Teor Estruturado)
-  const fullMarkdown = generateFullAnatomicalMarkdown(canonicalId, layers, relatorioRaw, votoRaw, acordaoRaw);
 
   return {
     layers,
     topicsMatched: matchedSections.length,
     matchedSections,
     truncatedLayers,
+    sectionIndex,
     dossieMarkdown,
     fullMarkdown,
   };

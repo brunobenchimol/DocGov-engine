@@ -24,6 +24,7 @@ import {
   computeDecisionYearAndAge,
   DOSSIER_TRUNCATION_MARKER,
 } from "./anatomical_metadata_helpers.ts";
+import { formatSectionIndexSummary } from "./anatomical_markdown.ts";
 import {
   formatStjCorpusIncompleteError,
   isStjCorpusIncompleteError,
@@ -121,12 +122,17 @@ export async function fetchJuris(
     `${court.toLowerCase()}_${l1a.numero}${l1a.ano !== undefined ? `_${l1a.ano}` : ""}`
   ).replace(/[^a-zA-Z0-9_-]/g, "_");
 
+  const sourceBanner = rawFetch?.cache_hit
+    ? `> **Fonte de Autenticação:** \`LIVE\` *(cache TTL 24h${rawFetch.fetched_at ? `, coletado em ${rawFetch.fetched_at}` : ""})*\n\n`
+    : `> **Fonte de Autenticação:** \`LIVE\`\n\n`;
+
   const fullRelLink = `juris_${cleanShortname}/inteiro_teor_anatomico.md`;
   const slicedResult = sliceAcordaoAnatomically(rawFetch!.rawTextOrJson, {
     court,
     topicFilter: options.topicFilter,
     stance: options.stance,
     fullRelLink,
+    sourceBanner,
     client_sphere: options.client_sphere,
     client_regime: options.client_regime,
   });
@@ -148,12 +154,8 @@ export async function fetchJuris(
   const dossiePath = join(stateDir, `dossie_juris_${cleanShortname}.md`);
   const fullPath = join(stateJurisDir, "inteiro_teor_anatomico.md");
 
-  const sourceBanner = rawFetch?.cache_hit
-    ? `> **Fonte de Autenticação:** \`LIVE\` *(cache TTL 24h${rawFetch.fetched_at ? `, coletado em ${rawFetch.fetched_at}` : ""})*\n\n`
-    : `> **Fonte de Autenticação:** \`LIVE\`\n\n`;
-
-  const dossieMarkdown = sourceBanner + slicedResult.dossieMarkdown;
-  const fullMarkdown = sourceBanner + slicedResult.fullMarkdown;
+  const dossieMarkdown = slicedResult.dossieMarkdown;
+  const fullMarkdown = slicedResult.fullMarkdown;
 
   if (!options.deferMarkdownWrite) {
     writeFileSafeSync(dossiePath, dossieMarkdown);
@@ -199,6 +201,9 @@ export function formatFetchJurisSyntheticResult(
     l.layer_1A_metadata.dataSessao
   );
 
+  const sectionIndexSummary = formatSectionIndexSummary(
+    result.slicedResult.sectionIndex
+  );
   const payload: FetchJurisSyntheticResult = {
     status: "success",
     engine_version: VERSION,
@@ -215,6 +220,7 @@ export function formatFetchJurisSyntheticResult(
     truncated_layers: truncatedLayers,
     decision_year,
     age_years,
+    ...(sectionIndexSummary ? { section_index_summary: sectionIndexSummary } : {}),
     dossie_sliced_md: relDossie,
     inteiro_teor_full_md: relFull,
     next_step_hint: `Consulte ${relDossie} para citação e ${relFull} para leitura integral.`,

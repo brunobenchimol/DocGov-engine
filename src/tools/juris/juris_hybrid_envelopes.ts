@@ -112,6 +112,7 @@ export async function buildFetchJurisHybridEnvelope(args: {
     targetBytes: number
   ) => {
     const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
+    // Tier 3 (podável primeiro): metadados cosméticos/longos
     if (byteSize() > targetBytes) {
       payload.relator = payload.relator.slice(0, 24);
       payload.colegiado = payload.colegiado.slice(0, 24);
@@ -119,16 +120,22 @@ export async function buildFetchJurisHybridEnvelope(args: {
     if (byteSize() > targetBytes) {
       payload.layers_extracted = ["1A-6A"];
     }
-    if (byteSize() > targetBytes) {
-      payload.dossie_sliced_md = basename(args.result.dossiePath);
-      payload.inteiro_teor_full_md = basename(args.result.fullPath);
-    }
-    if (byteSize() > targetBytes) {
-      delete (payload as any).dossie_sliced_md;
-    }
     if (byteSize() > targetBytes && typeof payload.outcome === "string" && payload.outcome.includes("/")) {
       // Nunca truncar palavra no meio: se composto ("A / B"), preservar o 1º enum completo
       payload.outcome = payload.outcome.split("/")[0].trim();
+    }
+    // Tier 2 (compactável): section_index_summary
+    if (byteSize() > targetBytes && payload.section_index_summary) {
+      const parts = payload.section_index_summary.split("|");
+      payload.section_index_summary = parts.slice(0, 4).join("|");
+    }
+    if (byteSize() > targetBytes && payload.section_index_summary) {
+      delete payload.section_index_summary;
+    }
+    // Encurta caminhos preservando nomes antes de descartar campos secundários
+    if (byteSize() > targetBytes) {
+      payload.dossie_sliced_md = basename(args.result.dossiePath);
+      payload.inteiro_teor_full_md = basename(args.result.fullPath);
     }
     if (byteSize() > targetBytes) {
       delete (payload as any).inteiro_teor_full_md;

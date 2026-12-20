@@ -269,6 +269,62 @@ export function extractOperativeCommands(params: {
   return [truncateCleanBoundary(enunciadoTese, 800).text];
 }
 
+export const DOSSIER_MAX_OPERATIVE_ITEMS = 8;
+export const DOSSIER_MAX_OPERATIVE_CHARS = 1800;
+export const DOSSIER_MAX_QUORUM_CHARS = 350;
+
+/**
+ * Aplica cap determinístico em itens da Camada 5A (máx. 8 itens 9.x e <= 1800 chars).
+ */
+export function capOperativeCommandsForDossier(
+  items: string[],
+  maxItems: number = DOSSIER_MAX_OPERATIVE_ITEMS,
+  maxChars: number = DOSSIER_MAX_OPERATIVE_CHARS
+): { items: string[]; truncated: boolean; shownChars: number; totalChars: number } {
+  const clean = items.map((s) => (s || "").trim()).filter(Boolean);
+  const totalChars = clean.reduce((acc, s) => acc + s.length, 0);
+  const selected: string[] = [];
+  let usedChars = 0;
+  let truncated = clean.length > maxItems;
+
+  for (let i = 0; i < Math.min(clean.length, maxItems); i++) {
+    const item = clean[i];
+    const remaining = maxChars - usedChars;
+    if (remaining <= 0) {
+      truncated = true;
+      break;
+    }
+    if (item.length <= remaining) {
+      selected.push(item);
+      usedChars += item.length;
+    } else if (selected.length === 0 || remaining >= 80) {
+      const cut = truncateCleanBoundary(item, remaining);
+      if (cut.text) {
+        selected.push(cut.text);
+        usedChars += cut.text.length;
+      }
+      truncated = true;
+      break;
+    } else {
+      truncated = true;
+      break;
+    }
+  }
+
+  return { items: selected, truncated, shownChars: usedChars, totalChars };
+}
+
+/**
+ * Aplica cap determinístico na Camada 6A (Quórum & Fecho <= 350 chars).
+ */
+export function capClosingQuorumText(
+  raw: string,
+  maxChars: number = DOSSIER_MAX_QUORUM_CHARS
+): string {
+  const cut = truncateCleanBoundary(raw || "", maxChars);
+  return cut.text;
+}
+
 /**
  * Extrai Camada 6 (Quórum & Votação) para cortes não-AGU detectando maioria/vencidos,
  * unanimidade e nominatas antes de cair em NAO_INFORMADO.
@@ -311,13 +367,13 @@ export function extractClosingQuorumNonAgu(params: {
   if (explicitQuorum) {
     const qClean = normalize(String(explicitQuorum));
     const baseVotos = nominata
-      ? nominata
+      ? capClosingQuorumText(nominata)
       : isMaioria
       ? "Votação por maioria do colegiado"
       : isUnanime
       ? "Votação unânime dos membros do colegiado"
       : "NAO_INFORMADO";
-    return { quorum: qClean, baseVotos };
+    return { quorum: capClosingQuorumText(qClean), baseVotos };
   }
 
   if (isMaioria) {
@@ -327,20 +383,20 @@ export function extractClosingQuorumNonAgu(params: {
       vencidoMatch ? vencidoMatch[1].trim() : "",
       nominata,
     ].filter(Boolean);
-    return { quorum: "Maioria", baseVotos: parts.join(" | ") };
+    return { quorum: "Maioria", baseVotos: capClosingQuorumText(parts.join(" | ")) };
   }
 
   if (isUnanime) {
     return {
       quorum: "Unânime",
-      baseVotos: nominata || "Votação unânime dos membros do colegiado",
+      baseVotos: nominata ? capClosingQuorumText(nominata) : "Votação unânime dos membros do colegiado",
     };
   }
 
   if (nominata) {
     return {
       quorum: "Colegiado (votação nominal registrada)",
-      baseVotos: nominata,
+      baseVotos: capClosingQuorumText(nominata),
     };
   }
 

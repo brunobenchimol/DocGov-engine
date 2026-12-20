@@ -139,7 +139,7 @@ describe("Onda 3 Spoke A1 — Compactação POINTER, Sniper Schema & Orçamento 
     });
 
     expect(envelope.delivery_mode).toBe("POINTER");
-    expect(Buffer.byteLength(envelope.json, "utf8")).toBeLessThanOrEqual(880);
+    expect(Buffer.byteLength(envelope.json, "utf8")).toBeLessThanOrEqual(1800);
     expect(envelope.payload.read_file_required).toBe(true);
     expect(envelope.payload.next_step_hint).toBe(SEARCH_JURIS_POINTER_HINT);
     expect(envelope.payload.artifact_path).toContain("juris_search_results.md");

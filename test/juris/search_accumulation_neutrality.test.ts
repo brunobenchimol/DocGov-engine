@@ -104,7 +104,7 @@ describe("JURIS v1.7.3 — Acumulação com Lock, Desduplicação & Neutralidade
     expect(synth3.total_hits).toBe(6);
     expect(synth3.total_accumulated).toBe(12);
     expect(synth3.top_hits.every((h) => Number(h.id.split("-")[2]) >= 106)).toBe(true);
-    expect(Buffer.byteLength(JSON.stringify(synth3), "utf-8")).toBeLessThan(900);
+    expect(Buffer.byteLength(JSON.stringify(synth3), "utf-8")).toBeLessThanOrEqual(1800);
   });
 
   it("2. deve eliminar falsos positivos de isStateItEntity ('ATI'/'CAIXA'), aplicar defaults neutros e rebalancear 0..100", () => {

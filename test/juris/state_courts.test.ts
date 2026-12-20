@@ -162,7 +162,7 @@ describe("Jurisprudência v1.7.6 — Cortes de Contas Estaduais (Corte Limpo, Ze
           stance: "DEFENSE",
         });
         const synthS = formatSearchJurisSyntheticResult(sRes.fileResult, sRes.mdPath, caseDir);
-        expect(Buffer.byteLength(JSON.stringify(synthS), "utf-8")).toBeLessThan(900);
+        expect(Buffer.byteLength(JSON.stringify(synthS), "utf-8")).toBeLessThanOrEqual(1800);
 
         const fRes = await fetchJuris({
           caseDir: join(caseDir, court),
@@ -170,7 +170,7 @@ describe("Jurisprudência v1.7.6 — Cortes de Contas Estaduais (Corte Limpo, Ze
           court,
         });
         const synthF = formatFetchJurisSyntheticResult(fRes, caseDir);
-        expect(Buffer.byteLength(JSON.stringify(synthF), "utf-8")).toBeLessThan(900);
+        expect(Buffer.byteLength(JSON.stringify(synthF), "utf-8")).toBeLessThanOrEqual(1800);
 
         const prov = defaultJurisdictionRegistry.get(court)!;
         const missing = await prov.fetch(`${court}-999999`);

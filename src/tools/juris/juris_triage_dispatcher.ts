@@ -398,7 +398,7 @@ export function compactSearchJurisSyntheticPayload(
       delete lastBlock.relational_summary;
       if (payload.client_sphere) delete lastBlock.client_sphere;
       if (payload.client_regime) delete lastBlock.client_regime;
-      trimOptionalFieldsBeforeDrop(payload);
+      trimOptionalFieldsBeforeDrop(payload, maxBytes);
       if (!fits()) delete payload[lastKey];
     }
   } else {
@@ -421,7 +421,7 @@ export function compactSearchJurisSyntheticPayload(
   payload.top_hits = [];
   if (fits()) return;
 
-  trimOptionalFieldsBeforeDrop(payload);
+  trimOptionalFieldsBeforeDrop(payload, maxBytes);
   preservePointerInvariants(payload);
   if (fits()) return;
 

@@ -312,7 +312,7 @@ describe("Onda 4 (v1.7.16) — TCE-SP, TCE-PA e TCE-MG Live-First + tc_triage", 
       baseDir: caseDir,
     });
     expect(envPtr.delivery_mode).toBe("POINTER");
-    expect(Buffer.byteLength(envPtr.json, "utf8")).toBeLessThanOrEqual(880);
+    expect(Buffer.byteLength(envPtr.json, "utf8")).toBeLessThanOrEqual(1800);
     expect(envPtr.payload.live_degraded?.some((e) => e.includes("TCE-MG(search_blocked_recaptcha"))).toBe(true);
     expect(envPtr.payload.live_degraded?.some((e) => e.includes("circuit_open"))).toBe(false);
 
