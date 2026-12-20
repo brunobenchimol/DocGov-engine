@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v1.7.18)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.0)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit` a partir da `v2.0.0`).
@@ -14,7 +14,7 @@
 | **Geração 7.17** | `v1.7.17` | Buffer de Estabilização Onda 4 JURIS (`TCE-PR`, `TCE-SP`, `TCE-PA`, `TCE-MG`, `TCM-PA`, `TCU`, `STJ` + `canonical_id`/`Relator`) & Faxina Documental (`ROADMAP`/`README`) | `[CONCLUÍDO]` |
 | **Geração 7.18** | `v1.7.18` | Hotfix Final Onda 4 JURIS (`P0.1`–`P2.6`: `TCE-PR`, `TCE-SP` acórdão PDF, `TCM-PA`, `STF`, `TCE-MG`) & Sinais Factuais Puros (`truncated_layers`, `decision_year`, `age_years`, `adverse_hits_count`) — **ponto limpo de rollback em `main @ 9ee84d5`** | `[CONCLUÍDO]` |
 | ~~**Geração 7.22**~~ | ~~`v1.7.22`~~ | Otimização de `cases/*/state/*.md` e visões Markdown dos conectores — **absorvida integralmente pela `v2.0.0`** | `[ABSORVIDO -> v2.0.0]` |
-| **Major `v2.0.0`** | `v2.0.0` | **Clean Cut Arquitetural (4 Domínios, Higiene Anti-`45,2 KB`, Testes Seletivos & `juris:probe`)** — binário único `--domain=<slug>`, 4 servidores MCP, corte de 4 acoplamentos, tetos em `state/` e manifesto de testes (ver [`docs/RFC_V2_ENGINE.md`](docs/RFC_V2_ENGINE.md)) | `[PLANEJADO]` |
+| **Major `v2.0.0`** | `v2.0.0` | **Clean Cut Arquitetural (4 Domínios, Higiene Anti-`45,2 KB`, Testes Seletivos & `juris:probe`)** — binário único `--domain=<slug>`, 4 servidores MCP, corte de 4 acoplamentos, tetos em `state/` e manifesto de testes (ver [`docs/RFC_V2_ENGINE.md`](docs/RFC_V2_ENGINE.md)) | `[EM ANDAMENTO]` |
 | **Série `v2.1.x+`** | `v2.1.x+` *(antigo Ciclo 3)* | **Entrega Pós-`v2.0.0` sobre Domínios Particionados:** Travas Legais Binárias do Pregoeiro (`Assert 38`), Governança & Auditoria de Prova de Conceito `PoC` Dual-Mode (`Assert 39`) e Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m, aproveitando folga `> 20k` chars) | `[PLANEJADO]` |
 | **Ciclo Contratual & Open Data** | `v2.2.x+` *(ex-`v1.8.x`)* | Ciclo Contratual (`docgov_audit_contract_lifecycle` — ACT, PCA Cross-Caso, `SICX`, TRD), Mutabilidade (Repactuação DEMO, Fato do Príncipe, Reequilíbrio) & Índices Oficiais (`fetch_official_economic_indices` — `BACEN`/`IBGE`) | `[PLANEJADO]` |
 | **Expansão Open Data** | `v2.3.x+` *(ex-`v1.9.x`)* | Integridade de Fornecedores (`fetch_supplier_integrity` — TCU/CGU) & Perfil Cadastral (`fetch_cnpj_profile` — cascata `BrasilAPI -> MinhaReceita -> ReceitaWS`) | `[PLANEJADO]` |

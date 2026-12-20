@@ -16,7 +16,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
   - Descompacta e ingere automaticamente arquivos compactados (\`.zip\`, \`.tar\`, \`.tar.gz\`, \`.tgz\`) presentes em \`uploadsDir\`, na raiz do caso ou em \`inputs/\`, com classificação \`libmagic msooxml\`, defesa Anti-Zip Slip e achatamento de pastas.
   - Resolve nomes legíveis: preserva nomes originais humanos, aceita \`fileRenameMap\` explícito ou realiza auto-batismo semântico de anexos opacos (\`media_*\` -> \`<TIPO>_<ORGAO>_<hash4>.<ext>\`) com inferência de extensão via magic bytes (\`PK\\x03\\x04\` para .docx e \`%PDF\` para .pdf).
   - Copia e inspeciona instantaneamente todos os arquivos \`.docx\` e \`.pdf\` (validando Magic Bytes \`%PDF-\`) em \`inputs/\`, detectando páginas escaneadas como imagem (\`scanned_pages_detected\`), gravando \`state/estrutura_<stem>.json\` (com \`outline_headings\`, \`page_signals\`, \`impugnation_zones\` Z1..Z14 e \`toc_map\`), \`state/visao_auditoria_<stem>.md\` (Bloco 1 Cartográfico + Radar Z1..Z14 e Bloco 2 paginado \`[PAG_XXX | LYYYY]\` ou \`[P...]\`), \`state/dossie_hotspots_<stem>.md\` (contexto expandido cirúrgico ±12 linhas) e o consolidado multipeça \`state/indice_mestre_caso.md\` (inventário, matriz cruzada Z1..Z14 e alertas globais).
-  - Retorna envelope JSON bimodal (\`delivery_mode: "INLINE"\` com \`inline_markdown\` se JSON final \`<= 8192 B\` ou \`"POINTER"\` compactado \`<= 1024 B\` com \`read_file_required: true\`) com status, contadores, \`artifact_path\`, \`master_index_path\`, \`ingested_files\` e referências.
+  - Retorna envelope JSON bimodal (\`delivery_mode: "INLINE"\` com \`inline_markdown\` se JSON final \`<= 8192 B\` ou \`"POINTER"\` compactado \`<= 2048 B\` com margem \`<= 1800 B\` e \`read_file_required: true\`) com status, contadores, \`artifact_path\`, \`master_index_path\`, \`ingested_files\` e referências.
 
 ### Passo 2: Mapeamento Estrutural, Cartografia PDF/DOCX e Cache Global (inspect_doc)
 - **Chamada:** \`inspect_doc({ filePath: "cases/<nome_caso>/inputs/edital_licitacao.pdf", outputPath: "cases/<nome_caso>/state/estrutura_edital.json", compact: true })\`
@@ -28,7 +28,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
     - **MODIFIED (75% a 99%):** Calcula deslocamento de linhas (*Auto-Offset*), gera automaticamente \`state/adapted_slots_manifest_<stem>.json\` e devolve \`status: "MODIFIED"\`.
     - **NEW (< 75%):** Devolve \`status: "NEW"\`.
   - Gera em \`state/\` o espelho linear \`visao_auditoria_<nome_base>.md\` (Bloco 1: Mapa Cartográfico + Radar das 14 Zonas e Bloco 2: Conteúdo Integral) e o dossiê executivo cirúrgico \`dossie_hotspots_<nome_base>.md\` (Bloco 1: Resumo Cartográfico e Bloco 2: Contexto expandido ±12 linhas de todas as ocorrências de Z1..Z14 e sinais técnicos/orçamentários).
-  - Retorna envelope JSON bimodal no MCP/CLI (\`INLINE <= 8192 B\` com \`inline_markdown\` e \`write-behind\` em \`enqueueWrite\`, ou \`POINTER <= 1024 B\` com \`await\` síncrono inclusive em \`dossie_hotspots\`) contendo \`toc_summary\`, \`template_match\`, \`artifact_path\`, \`audit_view_path\` e \`dossie_hotspots_path\`.
+  - Retorna envelope JSON bimodal no MCP/CLI (\`INLINE <= 8192 B\` com \`inline_markdown\` e \`write-behind\` em \`enqueueWrite\`, ou \`POINTER <= 2048 B\` com margem \`<= 1800 B\` e \`await\` síncrono inclusive em \`dossie_hotspots\`) contendo \`toc_summary\`, \`template_match\`, \`artifact_path\`, \`audit_view_path\` e \`dossie_hotspots_path\`.
 
 ### Passo 3: Parametrização do Template (build_docx_template)
 - **Chamada:** \`build_docx_template({ sourcePath: "cases/<nome_caso>/inputs/modelo_etp.docx", manifestPath: "cases/<nome_caso>/state/slots_manifest.json", outputPath: "cases/<nome_caso>/templates/template_etp.docx", saveToRegistry: true })\`
@@ -125,7 +125,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
   - Suporte nativo a resolução de links de redirect do Google Grounding (\`vertexaisearch.cloud.google.com/grounding-api-redirect/...\`).
   - Descompactação automática in-place de pacotes compactados (.zip, .tar, .tar.gz) via libmagic com defesa Anti-Zip Slip e descarte de lixo de sistema.
   - Catalogação estrutural leve em memória e geração exclusiva de \`state/indice_pncp_<shortname>.md\` e \`state/pncp_<shortname>_meta.json\` (sem poluição de auditoria em \`state/\`).
-  - Retorno bimodal conciso (Lei 2: \`INLINE <= 8192 B\` com \`inline_markdown\` integral ou \`POINTER <= 1024 B\` com \`read_file_required: true\`).
+  - Retorno bimodal conciso (Lei 2: \`INLINE <= 8192 B\` com \`inline_markdown\` integral ou \`POINTER <= 2048 B\`, margem \`<= 1800 B\`, com \`read_file_required: true\`).
 
 ### Passo 8: Busca Textual de Oportunidades & Benchmarking (search_pncp)
 - **Chamada:** \`search_pncp({ caseDir: "cases/<nome_caso>", query: "fábrica de software | sustentação de sistemas", status: "todas", uf: "DF", limit: 10 })\`
@@ -133,7 +133,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
   - Consulta multi-query paralela no endpoint oficial /api/search/ do PNCP.
   - Desduplicação por CNPJ/ANO/SEQUENCIAL e acumulação de buscas no caso.
   - Geração de painel executivo \`state/pncp_search_results.md\` com Objeto Completo e \`state/pncp_search_results.json\`.
-  - Retorno bimodal (\`INLINE <= 8192 B\` ou \`POINTER <= 1024 B\`) com top candidatos, \`artifact_path\` e \`next_step_hint\`.
+  - Retorno bimodal (\`INLINE <= 8192 B\` ou \`POINTER <= 2048 B\`, margem \`<= 1800 B\`) com top candidatos, \`artifact_path\` e \`next_step_hint\`.
 
 ### Passo 9: Pesquisa Multi-Query de Precedentes e Equivalência Normativa (search_juris)
 - **Chamada:** \`search_juris({ caseDir: "cases/<nome_caso>", query: "orçamento sigiloso | padronização", courts: ["TCU", "STJ", "STF", "TST", "AGU", "TCE-CE", "TCDF"], stance: "NEUTRAL", regime: "AUTO", triage_mode: "triaged", limit: 10, force_live?: false })\`
@@ -141,7 +141,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
   - Busca multi-query paralela em cortes de controle externo, tribunais superiores e órgãos consultivos federais (TCU, STJ, STF, TST, AGU, TCE-PA, TCM-PA, TCE-CE, TCDF, TCE-SP, TCE-MG, TCE-PR), com acumulação/desduplicação concorrente (mutex em memória + lockfile externo em \`%TEMP%/docgov_locks/\` + escrita segura) em \`state/juris_search_results.json\` e \`.md\`, \`total_hits\` (rodada) + \`total_accumulated\` + \`queries_history\`.
   - Triagem nativa em até 6 blocos (\`tst_triage\`, \`agu_triage\`, \`tcu_triage\`, \`stf_triage\`, \`stj_triage\`, \`tc_triage\`), roteamento distrital cumulativo no \`TCDF\` (\`uf: "DF"\` com \`sphere: "STATE" | "MUNICIPAL" | "ALL"\` nos Tribunais de Contas Estaduais, Distrital e Municipais) e \`STJ\` permanente em SQLite WAL/FTS5 com bootstrap automático P1, \`stj_corpus_status\` (\`COMPLETE | BACKFILLING | UNINITIALIZED\`), \`live_degraded\`, CLI \`--sync-stj\` e background sync MCP.
   - Defaults neutros (\`stance: "NEUTRAL"\`, \`regime: "AUTO"\`) com rebalanceamento \`0..100\` (\`lexical 0..65\`, \`quorum 0..20\`, \`recency 0..15\`) e \`Statutory Bridge\` condicional em consultas livres; ciclo global Live-First -> grava Cache TTL 24h (\`DOCGOV_JURIS_CACHE_DIR\`, \`juris_ttl_cache.ts\`) -> \`CACHE_TTL_FALLBACK\` (em falha live/\`5xx\`) -> \`LIVE_FAILED\`, sem catálogos estáticos congelados e sem \`autoTriggerKeywords\`.
-  - Retorno bimodal MCP/CLI (\`INLINE <= 8192 B\` ou \`POINTER <= 1024 B\`) com top precedentes da rodada atual, \`artifact_path\` e \`next_step_hint\`.
+  - Retorno bimodal MCP/CLI (\`INLINE <= 8192 B\` ou \`POINTER <= 2048 B\`, margem \`<= 1800 B\`) com top precedentes da rodada atual, \`artifact_path\` e \`next_step_hint\`.
 
 ### Passo 10: Trava Anti-Alucinação e Fatiamento Anatômico (fetch_juris)
 - **Chamada:** \`fetch_juris({ caseDir: "cases/<nome_caso>", acordaoIdOrUrl: "Acórdão 1234/2024-TCU-Plenário", stance: "NEUTRAL", topicFilter: "lote único", colegiado?: "1ª Turma", date_hint?: "2024", force_live?: false })\`
@@ -149,7 +149,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
   - Trava anti-alucinação estrita: valida existência real do julgado no tribunal ou mock server e barra precedentes fabricados com \`[ANTI_HALLUCINATION_BLOCK]\`; no \`STJ\`, aceita Modo Sniper (\`colegiado\` + \`date_hint\`) e preserva o erro tipado \`[STJ_CORPUS_INCOMPLETE]\` quando o corpus local for parcial; no \`TCDF\`, suporta extração opcional de PDF no \`e-TCDF\` (budget \`9s\`), declarando \`source: "LIVE"\` (com \`cache_hit: true\` quando servido do cache TTL 24h sob indisponibilidade live).
   - Fatiamento anatômico em 6 Macro-Partes / 10 Sub-Camadas em ordem sequencial estrita (\`1 -> 2 -> 3 -> 4 -> 5 -> 6\`), corte em fronteira limpa (\`truncateCleanBoundary\`) e links diretos ao inteiro teor.
   - Geração exclusiva em \`state/\`: \`state/dossie_juris_<shortname>.md\` e \`state/juris_<shortname>/inteiro_teor_anatomico.md\` (sem tocar em \`inputs/\`).
-  - Retorno bimodal MCP/CLI (Lei 2: \`INLINE <= 8192 B\` com \`write-behind\` ou \`POINTER <= 1024 B\` com \`await\` síncrono inclusive no inteiro teor).
+  - Retorno bimodal MCP/CLI (Lei 2: \`INLINE <= 8192 B\` com \`write-behind\` ou \`POINTER <= 2048 B\`, margem \`<= 1800 B\`, com \`await\` síncrono inclusive no inteiro teor).
 
 ### Passo 11: Auditoria de Execução Contratual, Reajuste, Aditivos, Cesta de Preços e PAS (docgov_audit_contract_execution)
 - **Chamada:** \`docgov_audit_contract_execution({ caseDir: "cases/<nome_caso>", contractJsonPath: "cases/<nome_caso>/state/contrato.json", format?: "both" })\`
@@ -174,10 +174,10 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
 ### Passo 15: Auditoria de Planilhas e Execução em Regime DEMO (docgov_audit_demo_regime)
 - **Chamada:** \`docgov_audit_demo_regime({ workspace_dir: "cases/<nome_caso>/state", demoJsonPath: "cases/<nome_caso>/state/demo_input.json", outputFormat?: "both" })\`
 - **Características:**
-  - Auditoria aritmética em centavos inteiros dos Módulos 1 a 6 (Anexo VII-D da IN SEGES 05/2017), Súmula 448 TST, Gross-Up, Lucro Real EFD (Acórdão TCU 1.214/2013), Simples Nacional Anexo IV (Art. 17 XII LC 123/2006), Anexo VI-B (m²), Decreto Federal nº 12.174/2024, expurgo de APT na 1ª prorrogação (Acórdão TCU 1.586/2018), Conta Vinculada (Anexo XII) vs. Fato Gerador e Repactuação Art. 135, compilando \`laudo_pericial_planilha_demo.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 1800B\`).
+  - Auditoria aritmética em centavos inteiros dos Módulos 1 a 6 (Anexo VII-D da IN SEGES 05/2017), Súmula 448 TST, Gross-Up, Lucro Real EFD (Acórdão TCU 1.214/2013), Simples Nacional Anexo IV (Art. 17 XII LC 123/2006), Anexo VI-B (m²), Decreto Federal nº 12.174/2024, expurgo de APT na 1ª prorrogação (Acórdão TCU 1.586/2018), Conta Vinculada (Anexo XII) vs. Fato Gerador e Repactuação Art. 135, compilando \`laudo_pericial_planilha_demo.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 2048 B\`, margem \`<= 1800 B\`).
 
 ### Passo 16: Auditoria de Obras e Serviços de Engenharia (docgov_audit_engineering_works)
 - **Chamada:** \`docgov_audit_engineering_works({ workspace_dir: "cases/<nome_caso>/state", engineeringJsonPath: "cases/<nome_caso>/state/engineering_input.json", outputFormat?: "both" })\`
 - **Características:**
-  - Auditoria determinística de BDI por quartis e fórmula algébrica (Acórdão TCU nº 2.622/2013), BDI Diferenciado (Súmula TCU nº 253), vedação de IRPJ/CSLL (Súmula TCU nº 254), bloqueio de bis in idem de Administração Local/Canteiro/Mobilização e medição proporcional, Curva ABC contra medianas SINAPI/SICRO (Decreto nº 7.983/2013), simetria tributária CPRB (Lei nº 14.973/2024), front-loading no cronograma, Matriz de Riscos em Contratação Integrada/Semi-Integrada e inexequibilidade 75%/85% + Jogo de Planilha, compilando \`laudo_pericial_obras_engenharia.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 1800B\`).
+  - Auditoria determinística de BDI por quartis e fórmula algébrica (Acórdão TCU nº 2.622/2013), BDI Diferenciado (Súmula TCU nº 253), vedação de IRPJ/CSLL (Súmula TCU nº 254), bloqueio de bis in idem de Administração Local/Canteiro/Mobilização e medição proporcional, Curva ABC contra medianas SINAPI/SICRO (Decreto nº 7.983/2013), simetria tributária CPRB (Lei nº 14.973/2024), front-loading no cronograma, Matriz de Riscos em Contratação Integrada/Semi-Integrada e inexequibilidade 75%/85% + Jogo de Planilha, compilando \`laudo_pericial_obras_engenharia.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 2048 B\`, margem \`<= 1800 B\`).
 `.trim();

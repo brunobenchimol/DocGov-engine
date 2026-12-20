@@ -7,7 +7,7 @@ import { VERSION } from "./meta.ts";
 export const DOCX_ENGINE_INSTRUCTIONS = `Motor MCP standalone determinístico **docgov-engine v${VERSION}** para engenharia documental (.docx, .pdf, .xlsx, .csv, .md, .txt), pesquisa PNCP/Jurisprudência e auditorias técnico-jurídicas do ecossistema DocGov.
 
 ### Contratos Fundamentais
-- **Lei 2 Bimodal (CLI/MCP):** \`INLINE <= 8192 B\` entrega \`inline_markdown\` integral (\`read_file_required: false\`); \`POINTER <= 2048 B\` (margem \`<= 1800 B\`) persiste em disco antes de responder (\`read_file_required: true\`, ler \`artifact_path\`); compiladores binários retornam \`SUMMARY <= 2048 B\`.
+- **Lei 2 Bimodal (CLI/MCP):** \`INLINE <= 8192 B\` entrega \`inline_markdown\` integral (\`read_file_required: false\`); \`POINTER <= 2048 B\` (margem \`<= 1800 B\`) persiste em disco antes de responder (\`read_file_required: true\`, ler \`artifact_path\`); compiladores binários retornam \`SUMMARY < 1024 B\`.
 - **Escopo & I/O Seguro (ENG-10):** toda escrita e compilação restringe-se a \`cases/<slug>/\` (entradas em \`inputs/\`, artefatos e auditorias em \`state/\` ou \`outputs/\`, com bloqueio anti-traversal/symlink).
 - **Exact Copy-Paste Error:** nunca ignore falhas de schema (\`applied_slots_count === 0\` nunca retorna sucesso); siga estritamente o snippet retornado.
 

@@ -6,6 +6,17 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.0] - 2026-12-20 — Arquitetura de 4 Domínios MCP, Compactação A3 & unpdf v3
+
+### Added
+-
+
+### Changed
+-
+
+### Fixed
+-
+
 ## [1.7.18] - 2026-12-16 — Hotfix Onda 4 JURIS & Sinais Factuais
 
 ### Added
