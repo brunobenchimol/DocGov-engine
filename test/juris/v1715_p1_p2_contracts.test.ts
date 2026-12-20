@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { DEFAULT_MCP_POINTER_MAX_BYTES } from "../../src/config/mcp_limits.ts";
 import { getEphemeralRootDir, resolveDeterministicEphemeralSlug, resolveEphemeralTargetDir } from "../../src/utils/ephemeral_scope.ts";
 import { buildFetchJurisHybridEnvelope, buildSearchJurisHybridEnvelope } from "../../src/tools/juris/juris_hybrid_envelopes.ts";
 import { buildLiveDegradedNotices } from "../../src/tools/juris/juris_search_store.ts";
@@ -239,7 +240,9 @@ describe("Spoke E2 — P1.7 / REG-08: Gate INLINE <= 8192 B & Integridade de out
       deferWrite: false,
     });
     expect(fetchEnv.delivery_mode).toBe("POINTER");
-    expect(Buffer.byteLength(fetchEnv.json, "utf8")).toBeLessThanOrEqual(1024);
+    expect(Buffer.byteLength(fetchEnv.json, "utf8")).toBeLessThanOrEqual(
+      DEFAULT_MCP_POINTER_MAX_BYTES
+    );
     expect(fetchEnv.payload.outcome).not.toBe("PROCEDENTE / DETERMINACA");
     expect(["PROCEDENTE / DETERMINACAO", "PROCEDENTE"]).toContain(fetchEnv.payload.outcome);
   });

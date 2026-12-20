@@ -17,6 +17,7 @@ import {
   isNamedEphemeralSubdir,
   maybeCleanupStaleEphemeralDirs,
 } from "../../src/utils/ephemeral_scope.ts";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../src/config/mcp_limits.ts";
 import { formatCompactMcpPath } from "../../src/utils/json.ts";
 import { inspectDocx, formatInspectDocSyntheticResult } from "../../src/tools/inspect.ts";
 import { buildDocxTemplate } from "../../src/tools/build_template.ts";
@@ -226,7 +227,9 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
     );
     expect(fjPayload.dossie_sliced_md).not.toContain("../");
     expect(fjPayload.inteiro_teor_full_md).not.toContain("../");
-    expect(Buffer.byteLength(JSON.stringify(fjPayload), "utf-8")).toBeLessThan(900);
+    expect(Buffer.byteLength(JSON.stringify(fjPayload), "utf-8")).toBeLessThan(
+      DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
+    );
 
     const extDoc = join(makeTempRoot("a05_insp"), "doc.docx");
     await createSampleRawDocx(extDoc);
