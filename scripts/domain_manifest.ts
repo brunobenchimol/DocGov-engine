@@ -70,18 +70,7 @@ export const FULL_RUN_TRIGGER_PATHS: readonly string[] = [
   ".github/workflows/",
 ];
 
-export const ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES: readonly CrossDomainEdgeAllowance[] = [
-  {
-    from: "src/tools/pncp/fetch_contract.ts",
-    to: "src/tools/inspect.ts",
-    reason: "Acoplamento residual market->docs agendado para lazy import na Onda A2",
-  },
-  {
-    from: "src/tools/audit.ts",
-    to: "src/tools/technical_note.ts",
-    reason: "Acoplamento residual audit->docs agendado para lazy import na Onda A2",
-  },
-];
+export const ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES: readonly CrossDomainEdgeAllowance[] = [];
 
 export const DOMAIN_MANIFEST: Record<DomainSlug, DomainEntry> = {
   docs: {
@@ -91,10 +80,12 @@ export const DOMAIN_MANIFEST: Record<DomainSlug, DomainEntry> = {
       "src/tools/bootstrap.ts",
       "src/tools/build_template.ts",
       "src/tools/fill_template.ts",
+      "src/tools/audit.ts",
       "src/tools/technical_note.ts",
       "src/tools/inspect/",
       "src/tools/bootstrap/",
       "src/tools/openxml/",
+      "src/tools/audit/",
       "src/core/budget_auditor.ts",
       "src/core/budget_pdf_scanner.ts",
       "src/core/cartography.ts",
@@ -140,8 +131,6 @@ export const DOMAIN_MANIFEST: Record<DomainSlug, DomainEntry> = {
   audit: {
     slug: "audit",
     srcPaths: [
-      "src/tools/audit.ts",
-      "src/tools/audit/",
       "src/arp/",
       "src/bidding/",
       "src/contracts/",

@@ -407,6 +407,7 @@ export async function handleCallToolRequest(request: {
         const resolvedCaseDir = resolveWorkspacePath(caseDir);
         const result = await fetchPncpContract(resolvedCaseDir, pncpIdOrUrl, {
           shortname,
+          inspectDocument: inspectDoc,
         });
         const envelope = await buildFetchPncpHybridEnvelope(result);
         return mcpTextResponse(envelope.json);

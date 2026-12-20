@@ -290,10 +290,24 @@ export interface PncpIdentifier {
   canonicalRef: string; // "${cnpj}/${ano}/${sequencial}"
 }
 
+export type PncpInspectDocumentResult = {
+  outline_headings?: Array<{ coord?: string; title: string }>;
+  toc_map?: { sections?: Array<{ coord?: string; title: string }> };
+  doc_type?: string;
+};
+
+export type PncpInspectDocumentFn = (
+  filePath: string,
+  outputPath?: string,
+  compact?: boolean,
+  options?: { skipAuditArtifacts?: boolean }
+) => Promise<PncpInspectDocumentResult>;
+
 export interface FetchPncpOptions {
   shortname?: string;
   baseUrl?: string;
   timeoutMs?: number;
+  inspectDocument?: PncpInspectDocumentFn;
 }
 
 export interface PncpDownloadedFileSummary {

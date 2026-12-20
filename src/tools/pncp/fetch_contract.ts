@@ -14,7 +14,6 @@ import {
   assertDocGovCaseScope,
 } from "../../utils/paths.ts";
 import { detectFileType, extractArchiveBuffer } from "../../utils/archives.ts";
-import { inspectDoc } from "../inspect.ts";
 import { toShortDocPath } from "../../utils/paths.ts";
 import {
   resolveAndParsePncpIdentifier,
@@ -275,6 +274,7 @@ export async function fetchPncpContract(
   let inspectedCount = 0;
   const failedInspections: Array<{ fileName: string; error: string }> = [];
 
+  const inspectDocument = options.inspectDocument;
   for (const fileName of allFilesInTargetDir) {
     const ext = extname(fileName).toLowerCase();
     const isDoc = [
@@ -287,10 +287,10 @@ export async function fetchPncpContract(
       ".txt",
     ].includes(ext);
 
-    if (isDoc) {
+    if (isDoc && inspectDocument) {
       const fullFilePath = resolve(targetDir, fileName);
       try {
-        const inMemoryInspection = await inspectDoc(
+        const inMemoryInspection = await inspectDocument(
           fullFilePath,
           undefined,
           true,
@@ -337,6 +337,16 @@ export async function fetchPncpContract(
       } catch (insErr: any) {
         failedInspections.push({ fileName, error: insErr.message });
       }
+    } else if (!inspectDocument && !downloadedFiles.some((f) => f.savedAs === fileName)) {
+      downloadedFiles.push({
+        originalTitle: fileName,
+        savedAs: fileName,
+        detectedType: ext.replace(/^\./, "") || "file",
+        size: readFileSync(resolve(targetDir, fileName)).length,
+        wasArchive: false,
+        headingsPreview: [],
+        sectionsCount: 0,
+      });
     }
   }
 
@@ -389,6 +399,9 @@ export async function fetchPncpContract(
   mdContent += `- **Objeto:** ${objeto}\n\n`;
 
   mdContent += `## 2. Inventário de Arquivos Disponíveis em \`inputs/pncp_${shortname}/\`\n\n`;
+  if (!inspectDocument) {
+    mdContent += `> Nota: pré-inspeção estrutural omitida (perfil isolado \`--domain=market\` ou \`inspectDocument\` não injetado). Use \`inspect_doc\` (domínio \`docs\`) para extrair sumário e seções.\n\n`;
+  }
   mdContent += `| Arquivo | Formato | Tamanho (KB) | Status | Tópicos / Seções Identificados |\n`;
   mdContent += `| :--- | :---: | :---: | :---: | :--- |\n`;
 

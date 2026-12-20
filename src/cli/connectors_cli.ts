@@ -172,7 +172,11 @@ export async function handleConnectorsCli(args: string[]): Promise<boolean> {
     }
 
     try {
-      const res = await fetchPncpContract(caseDir, pncpIdOrUrl, { shortname });
+      const { inspectDoc } = await import("../tools/inspect.ts");
+      const res = await fetchPncpContract(caseDir, pncpIdOrUrl, {
+        shortname,
+        inspectDocument: inspectDoc,
+      });
       const envelope = await buildFetchPncpHybridEnvelope(res);
       console.log(envelope.json);
     } catch (err: any) {
