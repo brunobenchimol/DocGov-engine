@@ -9,7 +9,7 @@ export const DEMO_REGIME_TOOL_DEFINITION = {
   description:
     "Auditoria em centavos de planilhas DEMO (Módulos 1–6 IN 05/2017, CCT, RAT×FAP, APT, Gross-Up, EFD), m², Dec. 12.174/2024 e execução.\n" +
     "- Quando usar: Auditar planilhas de mão de obra exclusiva e sua execução.\n" +
-    "- Próximo Passo: Use inline_markdown ou read_file; <=8KB/<=880B.",
+    "- Próximo Passo: Use inline_markdown ou read_file; <=8KB/<=1800B.",
   inputSchema: {
     type: "object",
     properties: {
@@ -100,7 +100,7 @@ export const AUDIT_GEN5_TOOL_DEFINITIONS = [
     description:
       "Auditoria contratual: aditivos (25%/50%), batimento quadripartite (ARP), reajustes (12m), PAS (LINDB Art. 22, glosa ANS), IN 65/2021 e álea.\n" +
       "- Quando usar: Fiscalizar aditivos, sobrepreço, reajustes, PAS ou reequilíbrio.\n" +
-      "- Próximo Passo: Use inline_markdown ou read_file; <=8KB/<=880B.",
+      "- Próximo Passo: Use inline_markdown ou read_file; <=8KB/<=1800B.",
     inputSchema: {
       type: "object",
       properties: {
@@ -140,7 +140,7 @@ export const AUDIT_GEN5_TOOL_DEFINITIONS = [
     description:
       "Governança de ARP e adesões (caronas): livro-razão 50%/200%, compatibilidade federativa/TIC, vigência (12+12m) e notas DOCX/PDF.\n" +
       "- Quando usar: Instruir ou auditar adesões a ARP (Gerenciador/Carona).\n" +
-      "- Próximo Passo: Use inline_markdown ou read_file em artifact_path; <=8KB/<=880B.",
+      "- Próximo Passo: Use inline_markdown ou read_file em artifact_path; <=8KB/<=1800B.",
     inputSchema: {
       type: "object",
       properties: {
@@ -178,7 +178,7 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
     description:
       "Julga propostas TIC (UST/HST/PF/SQUAD), inexequibilidade 75%/85%, ACT (Súm. 263), ILG/ILC/ISG, conluio, perícia 7 vetores e recursos.\n" +
       "- Quando usar: Julgar propostas, ACT e recursos TIC sem DEMO.\n" +
-      "- Próximo Passo: Use inline_markdown ou read_file em artifact_path; <=8KB/<=880B.",
+      "- Próximo Passo: Use inline_markdown ou read_file em artifact_path; <=8KB/<=1800B.",
     inputSchema: {
       type: "object",
       properties: {
@@ -217,7 +217,7 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
     description:
       "Audita Contratação Direta: Inexigibilidade (Súm. 255, 3 NFs), Dispensa (anti-fracionamento UG/CATMAT) e Oportunidade Estatal (Art. 28 §3º II).\n" +
       "- Quando usar: Auditar processos de inexigibilidade, dispensa ou estatal.\n" +
-      "- Próximo Passo: Use inline_markdown ou read_file em artifact_path; <=8KB/<=880B.",
+      "- Próximo Passo: Use inline_markdown ou read_file em artifact_path; <=8KB/<=1800B.",
     inputSchema: {
       type: "object",
       properties: {

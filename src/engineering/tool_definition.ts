@@ -8,7 +8,7 @@ export const ENGINEERING_WORKS_TOOL_DEFINITION = {
   description:
     "Auditoria de obras/engenharia: BDI (Ac. TCU 2.622/2013), Curva ABC SINAPI/SICRO, CPRB, front-loading, Matriz de Riscos e inexequibilidade 75%/85%.\n" +
     "- Quando usar: Auditar orçamentos, BDI e cronogramas de engenharia.\n" +
-    "- Próximo Passo: Use inline_markdown ou read_file; <=8KB/<=880B.",
+    "- Próximo Passo: Use inline_markdown ou read_file; <=8KB/<=1800B.",
   inputSchema: {
     type: "object",
     properties: {
