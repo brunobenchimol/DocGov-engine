@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import { safeReadJsonFile } from "../utils/json.ts";
 import { normalizeSlotsManifest, countManifestRules } from "../core/manifest.ts";
-import { createSlotsManifestContractError } from "../contracts/errors.ts";
+import { createSlotsManifestContractError } from "../shared/errors/docs.ts";
 import {
   getAllElements,
   getDirectChildElements,

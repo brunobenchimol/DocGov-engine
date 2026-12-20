@@ -1,7 +1,7 @@
 import {
   EXACT_COPY_PASTE_JURIS_SEARCH_SNIPPET,
   EXACT_COPY_PASTE_JURIS_FETCH_SNIPPET,
-} from "../../contracts/errors.ts";
+} from "../../shared/errors/juris.ts";
 
 export function buildSpecJurisToolsSection(): string {
   return `### 2.9. search_juris

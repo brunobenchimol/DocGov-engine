@@ -1,5 +1,5 @@
 import type { ParagraphNumberingInfo } from "../../types/index.ts";
-import { createSlotsManifestContractError } from "../../contracts/errors.ts";
+import { createSlotsManifestContractError } from "../../shared/errors/docs.ts";
 
 /**
  * Sanitiza strings XML removendo UTF-8 BOM (\uFEFF) e quaisquer espaços, quebras de linha

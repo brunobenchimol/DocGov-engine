@@ -1,7 +1,7 @@
 import {
   EXACT_COPY_PASTE_PNCP_ID_SNIPPET,
   EXACT_COPY_PASTE_PNCP_SEARCH_SNIPPET,
-} from "../../contracts/errors.ts";
+} from "../../shared/errors/market.ts";
 
 export function buildSpecPncpToolsSection(): string {
   return `### 2.7. fetch_pncp

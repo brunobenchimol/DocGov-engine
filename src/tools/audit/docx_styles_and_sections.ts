@@ -3,7 +3,7 @@ import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import {
   createRiskMatrixContractError,
   createComplianceChecklistContractError,
-} from "../../contracts/errors.ts";
+} from "../../shared/errors/audit.ts";
 import { sanitizeXmlString } from "../../utils/xml.ts";
 import type {
   AuditReportData,

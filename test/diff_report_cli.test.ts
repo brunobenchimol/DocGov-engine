@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
 import { runCli } from "../src/cli/index.ts";
-import { EXACT_COPY_PASTE_TECHNICAL_NOTE_SNIPPET } from "../src/contracts/errors.ts";
+import { EXACT_COPY_PASTE_TECHNICAL_NOTE_SNIPPET } from "../src/shared/errors/docs.ts";
 
 describe("Orquestrador Multi-Arquivo e Flags CLI (Marco 6.2 — v1.3.0)", () => {
   const tmpDir = resolve("./test/fixtures/tmp_diff_cli_test");

@@ -10,7 +10,7 @@ import { writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import {
   createJurisCourtUnresolvedError,
   createJurisFetchContractError,
-} from "../../contracts/errors.ts";
+} from "../../shared/errors/juris.ts";
 import { resolveEphemeralTargetDir } from "../../utils/ephemeral_scope.ts";
 import { formatCompactMcpPath } from "../../utils/json.ts";
 import { defaultJurisdictionRegistry } from "./provider_registry.ts";

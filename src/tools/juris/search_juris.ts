@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "../../constants/index.ts";
-import { createJurisSearchContractError } from "../../contracts/errors.ts";
+import { createJurisSearchContractError } from "../../shared/errors/juris.ts";
 import { resolveEphemeralTargetDir } from "../../utils/ephemeral_scope.ts";
 import { formatCompactMcpPath } from "../../utils/json.ts";
 import {

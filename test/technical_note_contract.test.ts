@@ -3,7 +3,7 @@ import {
   EXACT_COPY_PASTE_TECHNICAL_NOTE_SNIPPET,
   createTechnicalNoteContractError,
   validateTechnicalNoteData,
-} from "../src/contracts/errors.ts";
+} from "../src/shared/errors/docs.ts";
 
 describe("Contrato Canônico de Evolução de Cláusulas e Fail-Fast (Marco 6.1 — v1.3.0)", () => {
   it("deve validar com sucesso payload canônico válido de Nota Técnica", () => {

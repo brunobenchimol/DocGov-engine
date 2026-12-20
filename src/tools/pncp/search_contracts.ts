@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
 import { VERSION } from "../../constants/index.ts";
 import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts";
-import { createPncpSearchContractError } from "../../contracts/errors.ts";
+import { createPncpSearchContractError } from "../../shared/errors/market.ts";
 import { resolveWorkspacePath } from "../../utils/paths.ts";
 import { resolveEphemeralTargetDir } from "../../utils/ephemeral_scope.ts";
 import { toShortDocPath } from "../inspect.ts";

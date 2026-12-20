@@ -1,5 +1,5 @@
 import { VERSION } from "../../constants/index.ts";
-import { EXACT_COPY_PASTE_ENGINEERING_WORKS_SNIPPET } from "../../contracts/errors.ts";
+import { EXACT_COPY_PASTE_ENGINEERING_WORKS_SNIPPET } from "../../shared/errors/audit.ts";
 
 export function buildSpecAuditGen6Section(): string {
   return `### 2.13. docgov_evaluate_bidding_proposals (CLI: evaluate-proposals)

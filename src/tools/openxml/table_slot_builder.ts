@@ -9,7 +9,7 @@ import {
   extractCellText,
   normalizeTag,
 } from "../../utils/xml.ts";
-import { createSlotsManifestContractError } from "../../contracts/errors.ts";
+import { createSlotsManifestContractError } from "../../shared/errors/docs.ts";
 import type {
   SlotsManifest,
   BuildDocxTemplateBreakdown,

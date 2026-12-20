@@ -5,7 +5,7 @@ import {
   EXACT_COPY_PASTE_RISK_MATRIX_SNIPPET,
   EXACT_COPY_PASTE_COMPLIANCE_CHECKLIST_SNIPPET,
   EXACT_COPY_PASTE_TECHNICAL_NOTE_SNIPPET,
-} from "../../contracts/errors.ts";
+} from "../../shared/errors/index.ts";
 
 export function buildSpecDocxToolsSection(): string {
   return `### 2.1. bootstrap_case

@@ -17,7 +17,7 @@ import {
   createJurisFetchContractError,
   EXACT_COPY_PASTE_JURIS_SEARCH_SNIPPET,
   EXACT_COPY_PASTE_JURIS_FETCH_SNIPPET,
-} from "../../src/contracts/errors.ts";
+} from "../../src/shared/errors/juris.ts";
 import {
   compileDefenseCounterReasoningDocx,
   compileAttackChallengeDocx,

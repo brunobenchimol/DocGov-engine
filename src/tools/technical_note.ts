@@ -3,7 +3,7 @@ import { resolve, dirname, relative, basename } from "node:path";
 import JSZip from "jszip";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import { safeReadJsonFile } from "../utils/json.ts";
-import { validateTechnicalNoteData } from "../contracts/errors.ts";
+import { validateTechnicalNoteData } from "../shared/errors/docs.ts";
 import {
   convertDocxToPdf,
   resolveOutputPaths,

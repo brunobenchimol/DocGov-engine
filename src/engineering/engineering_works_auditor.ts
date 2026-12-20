@@ -9,7 +9,7 @@ import { basename, dirname, join } from "node:path";
 import { VERSION } from "../constants/index.ts";
 import { writeFileSafeSync } from "../utils/fs_safe_io.ts";
 import { buildHybridMcpEnvelope } from "../utils/mcp_hybrid_output.ts";
-import { createEngineeringWorksContractError } from "../contracts/errors.ts";
+import { createEngineeringWorksContractError } from "../shared/errors/audit.ts";
 import { evaluateProposalInexequibility } from "../bidding/inexequibility_evaluator.ts";
 import type { UnitPriceItemInput } from "../bidding/types.ts";
 import {

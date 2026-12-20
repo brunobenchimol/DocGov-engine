@@ -10,7 +10,7 @@ export * from "./config/mcp_limits.ts";
 export * from "./types/index.ts";
 
 // 3. Contratos e Padrão Exact Copy-Paste Error
-export * from "./contracts/errors.ts";
+export * from "./shared/errors/index.ts";
 
 // 4. Utilitários (XML/DOM, JSON Resiliente, Nomenclatura Semântica e PDF Nativo/Exportador)
 export * from "./utils/xml.ts";

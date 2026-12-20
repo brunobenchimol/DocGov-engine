@@ -1,5 +1,5 @@
 import type { SlotsManifest } from "../types/index.ts";
-import { createSlotsManifestContractError } from "../contracts/errors.ts";
+import { createSlotsManifestContractError } from "../shared/errors/docs.ts";
 import {
   sanitizeTemplateTagExpression,
   validateTemplateTagSyntax,

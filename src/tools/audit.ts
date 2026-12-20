@@ -5,7 +5,7 @@ import {
   createAuditReportContractError,
   createRiskMatrixContractError,
   createComplianceChecklistContractError,
-} from "../contracts/errors.ts";
+} from "../shared/errors/audit.ts";
 import {
   convertDocxToPdf,
   resolveOutputPaths,

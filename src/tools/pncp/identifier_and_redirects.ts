@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { VERSION } from "../../constants/index.ts";
-import { createPncpIdentifierContractError } from "../../contracts/errors.ts";
+import { createPncpIdentifierContractError } from "../../shared/errors/market.ts";
 import type { PncpIdentifier } from "../../types/index.ts";
 /**
  * Faz o parsing universal de identificadores PNCP nos 3 formatos canônicos aceitos:
