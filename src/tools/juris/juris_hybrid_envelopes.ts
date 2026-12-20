@@ -5,7 +5,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import {
-  DEFAULT_MCP_POINTER_MAX_BYTES,
   DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
   getMcpInlineMaxBytes,
 } from "../../config/mcp_limits.ts";
@@ -143,7 +142,7 @@ export async function buildFetchJurisHybridEnvelope(args: {
     markdownContent: dossieMd,
     writeMode: "write_behind",
     deferWrite: args.deferWrite !== false,
-    pointerSafeMarginBytes: DEFAULT_MCP_POINTER_MAX_BYTES,
+    pointerSafeMarginBytes: DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
     companionWrites: [{ filePath: args.result.fullPath, content: fullMd }],
     compactForPointer: compactFetchForPointer,
   });
@@ -160,7 +159,7 @@ export async function buildFetchJurisHybridEnvelope(args: {
       writeMode: "write_behind",
       deferWrite: false,
       forcePointer: true,
-      pointerSafeMarginBytes: DEFAULT_MCP_POINTER_MAX_BYTES,
+      pointerSafeMarginBytes: DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
       companionWrites: [{ filePath: args.result.fullPath, content: fullMd }],
       compactForPointer: compactFetchForPointer,
     });

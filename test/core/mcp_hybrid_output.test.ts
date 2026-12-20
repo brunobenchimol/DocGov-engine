@@ -189,13 +189,13 @@ describe("MCP Híbrido 8 KB & Lei 2 Bimodal (mcp_limits + mcp_hybrid_output)", (
     expect(Buffer.byteLength(res.json, "utf8")).toBeLessThan(1024);
   });
 
-  test("4. Modo POINTER preserva sentinela [+N_TAGS_NO_DOSSIE] e respeita <= 880 B no JSON final", async () => {
+  test("4. Modo POINTER preserva sentinela [+N_TAGS_NO_DOSSIE] e respeita <= 1800 B no JSON final", async () => {
     process.env.MCP_INLINE_MAX_BYTES = "512";
     const dir = makeTempDir("tags_overflow");
     const mdPath = join(dir, "dossie_estresse.md");
 
     const manyTags = Array.from(
-      { length: 24 },
+      { length: 55 },
       (_, idx) => `[BLOCKING_TAG_EXCEEDED_VERY_LONG_RULE_${idx + 1}]`
     );
 
@@ -218,7 +218,7 @@ describe("MCP Híbrido 8 KB & Lei 2 Bimodal (mcp_limits + mcp_hybrid_output)", (
     expect(res.payload.read_file_required).toBe(true);
     expect(res.payload.artifact_path).toBe("state/dossie_estresse.md");
     expect(res.payload.md_path).toBe("state/dossie_estresse.md");
-    expect(Buffer.byteLength(res.json, "utf8")).toBeLessThanOrEqual(880);
+    expect(Buffer.byteLength(res.json, "utf8")).toBeLessThanOrEqual(1800);
     expect(
       res.payload.blocking_tags.some((t: string) => /^\[\+\d+_TAGS_NO_DOSSIE\]$/.test(t))
     ).toBe(true);

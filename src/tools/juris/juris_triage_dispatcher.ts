@@ -3,6 +3,7 @@
 // src/tools/juris/juris_triage_dispatcher.ts
 // ============================================================================
 
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import {
   SEARCH_JURIS_POINTER_HINT, compactBridgeLabel, compactLiveDegradedEntries,
   compactPayloadOverheadStage, isRealFailureDegradedEntry, isSearchBlockedDegradedEntry, isStjCorpusDegradedEntry,
@@ -341,7 +342,7 @@ function compactSingleGenericBlock(
 export function compactSearchJurisSyntheticPayload(
   payload: SearchJurisSyntheticResult,
   relMd: string,
-  maxBytes: number = 880
+  maxBytes: number = DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
 ): void {
   preservePointerInvariants(payload);
   const fits = () => jsonUtf8Bytes(payload) <= maxBytes;
@@ -446,8 +447,5 @@ export function compactSearchJurisSyntheticPayload(
     } else {
       delete payload.live_degraded;
     }
-  }
-  if (!fits() && payload.adverse_hits_count === 0) {
-    delete (payload as any).adverse_hits_count;
   }
 }

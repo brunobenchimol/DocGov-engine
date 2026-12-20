@@ -32,6 +32,8 @@ export interface BuildHybridMcpEnvelopeOptions<T extends Record<string, any>> {
   writeMode: McpWriteMode;
   deferWrite?: boolean;
   companionWrites?: CompanionWriteItem[];
+  /** Arquivos de offload que devem ser gravados de forma síncrona mesmo em modo INLINE. */
+  syncCompanionWrites?: CompanionWriteItem[];
   pointerSafeMarginBytes?: number;
   forcePointer?: boolean;
   compactForPointer?: (
@@ -124,6 +126,13 @@ export async function buildHybridMcpEnvelope<T extends Record<string, any>>(
   const maxInlineBytes = getMcpInlineMaxBytes();
 
   if (!options.forcePointer && inlineBytes <= maxInlineBytes) {
+    if (options.syncCompanionWrites && options.syncCompanionWrites.length > 0) {
+      await Promise.all(
+        options.syncCompanionWrites.map((item) =>
+          enqueueWrite(item.filePath, normalizeMarkdownForMcp(item.content))
+        )
+      );
+    }
     if (options.writeMode === "write_behind") {
       if (options.deferWrite !== false) {
         dispatchWriteBehind(options.artifactPath, normalized);
@@ -149,11 +158,21 @@ export async function buildHybridMcpEnvelope<T extends Record<string, any>>(
   }
 
   // Modo POINTER (> MCP_INLINE_MAX_BYTES): gravação síncrona obrigatória antes do retorno
+  const allPointerCompanions = [
+    ...(options.companionWrites || []),
+    ...(options.syncCompanionWrites || []),
+  ];
   if (options.writeMode === "write_behind") {
     await awaitAllQueuedWrites(
       options.artifactPath,
       normalized,
-      options.companionWrites
+      allPointerCompanions
+    );
+  } else if (options.syncCompanionWrites && options.syncCompanionWrites.length > 0) {
+    await Promise.all(
+      options.syncCompanionWrites.map((item) =>
+        enqueueWrite(item.filePath, normalizeMarkdownForMcp(item.content))
+      )
     );
   }
 
@@ -173,6 +192,7 @@ export async function buildHybridMcpEnvelope<T extends Record<string, any>>(
     options.pointerSafeMarginBytes ?? DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
   );
 
+  // Prioridade explícita de poda em POINTER (Tier 1 intocável / Tier 2 compactável / Tier 3 podável primeiro)
   if (options.compactForPointer) {
     options.compactForPointer(pointerPayload, targetBytes);
   }

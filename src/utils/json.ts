@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { writeFileSafeSync } from "./fs_safe_io.ts";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../config/mcp_limits.ts";
 
 // ============================================================================
 // Utilitários Resilientes de JSON (safeReadJsonFile, unflattenDotKeys)
@@ -298,7 +299,7 @@ export function serializeCompactSyntheticResult(
 
 export function fitBlockingTagsToBudget(
   payload: { blocking_tags: string[] },
-  maxBytes: number = 880
+  maxBytes: number = DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
 ): void {
   const minSizeOf = () => Buffer.byteLength(JSON.stringify(payload), "utf-8");
   if (minSizeOf() <= maxBytes || payload.blocking_tags.length <= 1) return;

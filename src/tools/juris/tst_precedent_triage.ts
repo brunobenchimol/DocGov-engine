@@ -3,6 +3,7 @@
 // docgov-engine v1.7.6 — src/tools/juris/tst_precedent_triage.ts (< 260L, 0 I/O)
 // ============================================================================
 
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import type { RawJurisSearchResult, SearchJurisSyntheticResult } from "./types.ts";
 import { matchesTstNormativeAlias } from "./providers/tst_catalog.ts";
 import {
@@ -198,7 +199,7 @@ export function mergeTstTriageResults(results: TstTriageResult[], mode: "triaged
 export function compactTstTriageToBudget(
   payload: SearchJurisSyntheticResult,
   relMd: string,
-  maxBytes: number = 880
+  maxBytes: number = DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
 ): void {
   if (!payload.tst_triage) return;
   const fullBuckets = payload.tst_triage.buckets;

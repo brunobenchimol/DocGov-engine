@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { basename } from "node:path";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import type { RawJurisSearchResult, SearchJurisSyntheticResult } from "./types.ts";
 import type { TriageBucketItem } from "./triage_types.ts";
 import { truncateCleanWithEllipsis } from "./anatomical_metadata_helpers.ts";
@@ -397,7 +398,7 @@ export function compactPayloadOverheadStage(
 
 export function trimOptionalFieldsBeforeDrop(
   payload: SearchJurisSyntheticResult,
-  maxBytes: number = 880
+  maxBytes: number = DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
 ): void {
   if (isPointerEnvelope(payload)) {
     payload.next_step_hint = SEARCH_JURIS_POINTER_HINT;
@@ -421,7 +422,4 @@ export function trimOptionalFieldsBeforeDrop(
   if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).queries_executed;
   if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).stance;
   if (jsonUtf8Bytes(payload) > maxBytes) delete (payload as any).regime;
-  if (jsonUtf8Bytes(payload) > maxBytes && payload.adverse_hits_count === 0) {
-    delete (payload as any).adverse_hits_count;
-  }
 }

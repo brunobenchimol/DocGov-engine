@@ -3,8 +3,8 @@
 // ============================================================================
 
 export const DEFAULT_MCP_INLINE_MAX_BYTES = 8192;
-export const DEFAULT_MCP_POINTER_MAX_BYTES = 1024;
-export const DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES = 880;
+export const DEFAULT_MCP_POINTER_MAX_BYTES = 2048;
+export const DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES = 1800;
 
 export const MCP_INLINE_HINT =
   "INLINE_INTEGRAL: usar inline_markdown; nao chamar read_file.";

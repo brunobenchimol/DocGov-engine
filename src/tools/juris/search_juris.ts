@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "../../constants/index.ts";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import { createJurisSearchContractError } from "../../shared/errors/juris.ts";
 import { resolveEphemeralTargetDir } from "../../utils/ephemeral_scope.ts";
 import { formatCompactMcpPath } from "../../utils/json.ts";
@@ -279,6 +280,6 @@ export function formatSearchJurisSyntheticResult(
     return payload;
   }
 
-  compactSearchJurisSyntheticPayload(payload, relMd, 880);
+  compactSearchJurisSyntheticPayload(payload, relMd, DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES);
   return payload;
 }

@@ -6,6 +6,7 @@
 import { mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { VERSION } from "../../constants/index.ts";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import { writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import {
   createJurisCourtUnresolvedError,
@@ -223,12 +224,12 @@ export function formatFetchJurisSyntheticResult(
     return payload;
   }
 
-  // Garante teto de 900 bytes (Lei 2) sem truncar enums de outcome no meio da palavra
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
+  // Garante teto preventivo POINTER (Lei 2 Bimodal) sem truncar enums de outcome no meio da palavra
+  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
     payload.next_step_hint = `Consulte ${relDossie}`;
   }
 
-  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= 880) {
+  if (Buffer.byteLength(JSON.stringify(payload), "utf-8") >= DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
     payload.relator = payload.relator.slice(0, 28);
     payload.colegiado = payload.colegiado.slice(0, 28);
     payload.layers_extracted = ["1A-6A"];

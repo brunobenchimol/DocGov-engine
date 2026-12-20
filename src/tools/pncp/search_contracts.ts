@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
 import { VERSION } from "../../constants/index.ts";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import { createPncpSearchContractError } from "../../shared/errors/market.ts";
 import { resolveWorkspacePath } from "../../utils/paths.ts";
@@ -429,22 +430,22 @@ export function formatSearchPncpSyntheticResult(
   };
 
   let synthetic = buildSynthetic(candidateLimit, maxObjetoLen);
-  let jsonLen = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
+  let jsonLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
 
-  // Se exceder a margem preventiva de 880 bytes, poda progressivamente
-  if (jsonLen >= 880 && candidateLimit > 2) {
+  // Se exceder a margem preventiva POINTER (1800 B), poda progressivamente
+  if (jsonLen >= DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES && candidateLimit > 2) {
     candidateLimit = 2;
     synthetic = buildSynthetic(candidateLimit, maxObjetoLen);
-    jsonLen = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
+    jsonLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
   }
 
-  if (jsonLen >= 880) {
+  if (jsonLen >= DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
     maxObjetoLen = 45;
     synthetic = buildSynthetic(candidateLimit, maxObjetoLen);
-    jsonLen = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
+    jsonLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
   }
 
-  if (jsonLen >= 880 && candidateLimit > 1) {
+  if (jsonLen >= DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES && candidateLimit > 1) {
     candidateLimit = 1;
     synthetic = buildSynthetic(candidateLimit, maxObjetoLen);
   }
