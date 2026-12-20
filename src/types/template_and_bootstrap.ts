@@ -210,6 +210,7 @@ export interface InspectDocSyntheticResult extends McpDeliveryEnvelopeFields {
   paragraphs: number;
   template_match?: TemplateMatchResult;
   audit_view_path?: string;
+  full_content_path?: string;
   dossie_path?: string;
   scanned_pages?: number[];
   hybrid_scan_pages_count?: number;

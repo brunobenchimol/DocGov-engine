@@ -30,6 +30,7 @@ import {
   isValidDocGovCaseScope,
 } from "../utils/paths.ts";
 import { resolveInspectOutputDir } from "../utils/ephemeral_scope.ts";
+import { splitAuditViewIfNeeded } from "./inspect/audit_view_split.ts";
 import type {
   DocxInspectionResult,
   TemplateMatchResult,
@@ -413,22 +414,31 @@ export async function inspectDocx(
   rawResult.template_match = template_match;
 
   let transientAuditMd: string | undefined;
+  let transientFullContentMd: string | undefined;
   if (!options.skipAuditArtifacts) {
-    const auditViewPath = resolve(
-      outDir,
-      `visao_auditoria_${baseStem.normalize("NFC")}.md`
-    );
+    const stemNfc = baseStem.normalize("NFC");
+    const auditViewPath = resolve(outDir, `visao_auditoria_${stemNfc}.md`);
 
-    let auditMd = generateLinearAuditViewMarkdown(
+    let rawAuditMd = generateLinearAuditViewMarkdown(
       basename(resolvedDocx).normalize("NFC"),
       rawResult
     );
     if (budgetAudit.has_budget_table) {
-      auditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      rawAuditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
     }
-    writeOrDeferMarkdownArtifact(auditViewPath, auditMd, options.deferMarkdownWrite);
+    const splitRes = splitAuditViewIfNeeded({
+      auditViewPath,
+      stem: stemNfc,
+      auditMd: rawAuditMd,
+    });
+    writeOrDeferMarkdownArtifact(auditViewPath, splitRes.auditMd, options.deferMarkdownWrite);
     rawResult.audit_view_path = auditViewPath;
-    transientAuditMd = auditMd;
+    transientAuditMd = splitRes.auditMd;
+    if (splitRes.split && splitRes.fullContentPath && splitRes.fullContentMd !== undefined) {
+      writeOrDeferMarkdownArtifact(splitRes.fullContentPath, splitRes.fullContentMd, false);
+      rawResult.full_content_path = splitRes.fullContentPath;
+      transientFullContentMd = splitRes.fullContentMd;
+    }
   }
 
   await applyStructuralDiffIfRequested(
@@ -441,7 +451,7 @@ export async function inspectDocx(
 
   const finalResult = compact ? compactInspectionResult(rawResult) : rawResult;
   if (transientAuditMd !== undefined) {
-    attachTransientInspectMarkdown(finalResult, transientAuditMd);
+    attachTransientInspectMarkdown(finalResult, transientAuditMd, undefined, transientFullContentMd);
   }
 
   if (targetOutputPath) {

@@ -31,6 +31,11 @@ import {
   buildTocMap,
   generatePdfLinearAuditViewMarkdown,
 } from "./audit_view_formatter.ts";
+import {
+  HOTSPOTS_DOSSIER_MAX_BYTES,
+  capMarkdownArtifactToBytes,
+  splitAuditViewIfNeeded,
+} from "./audit_view_split.ts";
 export { inspectTextOrMarkdownDocument } from "./text_markdown_pipeline.ts";
 import {
   attachTransientInspectMarkdown,
@@ -101,17 +106,29 @@ export async function inspectSpreadsheetDocument(
 
   let transientAuditMd: string | undefined;
   let transientDossieMd: string | undefined;
+  let transientFullContentPath: string | undefined;
+  let transientFullContentMd: string | undefined;
   if (!options.skipAuditArtifacts) {
-    let auditMd = generateSpreadsheetLinearAuditViewMarkdown(
+    let rawAuditMd = generateSpreadsheetLinearAuditViewMarkdown(
       basename(resolvedDocx),
       extraction,
       xlsxForensicMeta
     );
     if (budgetAudit.has_budget_table) {
-      auditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      rawAuditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
     }
-    writeOrDeferMarkdownArtifact(auditViewPath, auditMd, options.deferMarkdownWrite);
-    transientAuditMd = auditMd;
+    const splitRes = splitAuditViewIfNeeded({
+      auditViewPath,
+      stem: baseStem,
+      auditMd: rawAuditMd,
+    });
+    writeOrDeferMarkdownArtifact(auditViewPath, splitRes.auditMd, options.deferMarkdownWrite);
+    transientAuditMd = splitRes.auditMd;
+    if (splitRes.split && splitRes.fullContentPath && splitRes.fullContentMd !== undefined) {
+      writeOrDeferMarkdownArtifact(splitRes.fullContentPath, splitRes.fullContentMd, false);
+      transientFullContentPath = splitRes.fullContentPath;
+      transientFullContentMd = splitRes.fullContentMd;
+    }
 
     let dossieMd = generateSpreadsheetHotspotsDossierMarkdown(
       basename(resolvedDocx),
@@ -121,6 +138,7 @@ export async function inspectSpreadsheetDocument(
       dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
       writeFileSync(budgetAuditPath, JSON.stringify(budgetAudit, null, 2), "utf-8");
     }
+    dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
     writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);
     transientDossieMd = dossieMd;
   }
@@ -147,6 +165,7 @@ export async function inspectSpreadsheetDocument(
     line_count: extraction.totalRows,
     ...(options.skipAuditArtifacts ? {} : {
       audit_view_path: auditViewPath,
+      ...(transientFullContentPath ? { full_content_path: transientFullContentPath } : {}),
       dossie_hotspots_path: dossieHotspotsPath,
     }),
     headers: [],
@@ -159,7 +178,7 @@ export async function inspectSpreadsheetDocument(
   };
 
   if (transientAuditMd !== undefined || transientDossieMd !== undefined) {
-    attachTransientInspectMarkdown(result, transientAuditMd, transientDossieMd);
+    attachTransientInspectMarkdown(result, transientAuditMd, transientDossieMd, transientFullContentMd);
   }
   if (targetOutputPath) {
     writeFileSync(targetOutputPath, JSON.stringify(result, null, 2), "utf-8");
@@ -250,19 +269,31 @@ export async function inspectPdfDocument(
 
   let transientPdfAuditMd: string | undefined;
   let transientPdfDossieMd: string | undefined;
+  let transientPdfFullContentPath: string | undefined;
+  let transientPdfFullContentMd: string | undefined;
   if (!options.skipAuditArtifacts) {
     auditViewPath = resolve(outDir, `visao_auditoria_${baseStem}.md`);
-    let auditMd = generatePdfLinearAuditViewMarkdown(
+    let rawAuditMd = generatePdfLinearAuditViewMarkdown(
       basename(resolvedDocx),
       extraction,
       cartography,
       extractedImagesManifest
     );
     if (budgetAudit.has_budget_table) {
-      auditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      rawAuditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
     }
-    writeOrDeferMarkdownArtifact(auditViewPath, auditMd, options.deferMarkdownWrite);
-    transientPdfAuditMd = auditMd;
+    const splitRes = splitAuditViewIfNeeded({
+      auditViewPath,
+      stem: baseStem,
+      auditMd: rawAuditMd,
+    });
+    writeOrDeferMarkdownArtifact(auditViewPath, splitRes.auditMd, options.deferMarkdownWrite);
+    transientPdfAuditMd = splitRes.auditMd;
+    if (splitRes.split && splitRes.fullContentPath && splitRes.fullContentMd !== undefined) {
+      writeOrDeferMarkdownArtifact(splitRes.fullContentPath, splitRes.fullContentMd, false);
+      transientPdfFullContentPath = splitRes.fullContentPath;
+      transientPdfFullContentMd = splitRes.fullContentMd;
+    }
 
     dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
     let dossieMd = generateHotspotsDossierMarkdown(
@@ -274,6 +305,7 @@ export async function inspectPdfDocument(
     if (budgetAudit.has_budget_table) {
       dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
     }
+    dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
     writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);
     transientPdfDossieMd = dossieMd;
   }
@@ -302,6 +334,7 @@ export async function inspectPdfDocument(
     impugnation_zones: cartography.impugnation_zones,
     toc_map,
     ...(auditViewPath ? { audit_view_path: auditViewPath } : {}),
+    ...(transientPdfFullContentPath ? { full_content_path: transientPdfFullContentPath } : {}),
     ...(dossieHotspotsPath ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
     ...(extraction.scanned_pages_detected
       ? { scanned_pages_detected: extraction.scanned_pages_detected }
@@ -341,7 +374,8 @@ export async function inspectPdfDocument(
     attachTransientInspectMarkdown(
       pdfResult,
       transientPdfAuditMd,
-      transientPdfDossieMd
+      transientPdfDossieMd,
+      transientPdfFullContentMd
     );
   }
   if (targetOutputPath) {

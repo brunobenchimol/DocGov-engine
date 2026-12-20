@@ -205,6 +205,9 @@ export function formatInspectDocSyntheticResult(
     paragraphs: inspection.paragraphs?.length ?? 0,
     ...(conciseMatch ? { template_match: conciseMatch } : {}),
     ...(relAuditPath ? { audit_view_path: relAuditPath } : {}),
+    ...(inspection.full_content_path
+      ? { full_content_path: formatCompactMcpPath(inspection.full_content_path) }
+      : {}),
     ...(relDossiePath ? { dossie_path: relDossiePath } : {}),
     ...(inspection.budget_audit && inspection.budget_audit.has_budget_table
       ? {

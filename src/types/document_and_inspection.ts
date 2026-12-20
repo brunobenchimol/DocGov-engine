@@ -268,6 +268,7 @@ export interface DocxInspectionResult {
   structure_fingerprint?: StructureFingerprint;
   template_match?: TemplateMatchResult;
   audit_view_path?: string;
+  full_content_path?: string;
   dossie_hotspots_path?: string;
   scanned_pages_detected?: number[];
   hybrid_scan_pages?: number[];

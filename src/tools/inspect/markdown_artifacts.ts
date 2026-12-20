@@ -21,11 +21,13 @@ import { toShortDocPath } from "../../utils/paths.ts";
 
 const TRANSIENT_AUDIT_MD = Symbol("docgov_transient_audit_md");
 const TRANSIENT_DOSSIE_MD = Symbol("docgov_transient_dossie_md");
+const TRANSIENT_FULL_CONTENT_MD = Symbol("docgov_transient_full_content_md");
 
 export function attachTransientInspectMarkdown(
   target: DocxInspectionResult,
   auditMd?: string,
-  dossieMd?: string
+  dossieMd?: string,
+  fullContentMd?: string
 ): void {
   if (auditMd !== undefined) {
     Object.defineProperty(target, TRANSIENT_AUDIT_MD, {
@@ -43,15 +45,25 @@ export function attachTransientInspectMarkdown(
       writable: true,
     });
   }
+  if (fullContentMd !== undefined) {
+    Object.defineProperty(target, TRANSIENT_FULL_CONTENT_MD, {
+      value: fullContentMd,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+  }
 }
 
 export function readTransientInspectMarkdown(target: InspectResult): {
   auditMd?: string;
   dossieMd?: string;
+  fullContentMd?: string;
 } {
   return {
     auditMd: (target as any)?.[TRANSIENT_AUDIT_MD],
     dossieMd: (target as any)?.[TRANSIENT_DOSSIE_MD],
+    fullContentMd: (target as any)?.[TRANSIENT_FULL_CONTENT_MD],
   };
 }
 
@@ -89,6 +101,7 @@ export async function buildInspectHybridEnvelope(args: {
   }
 
   const companionWrites: CompanionWriteItem[] = [];
+  const syncCompanionWrites: CompanionWriteItem[] = [];
   if (args.inspection.dossie_hotspots_path) {
     let dossieMd = transient.dossieMd;
     if (dossieMd === undefined && existsSync(args.inspection.dossie_hotspots_path)) {
@@ -98,6 +111,19 @@ export async function buildInspectHybridEnvelope(args: {
       companionWrites.push({
         filePath: args.inspection.dossie_hotspots_path,
         content: dossieMd,
+      });
+    }
+  }
+  // Zero race condition (Adendo A3): offload conteudo_integral_<stem>.md é sempre síncrono
+  if (args.inspection.full_content_path) {
+    let fullContentMd = transient.fullContentMd;
+    if (fullContentMd === undefined && existsSync(args.inspection.full_content_path)) {
+      fullContentMd = readFileSync(args.inspection.full_content_path, "utf8");
+    }
+    if (fullContentMd !== undefined) {
+      syncCompanionWrites.push({
+        filePath: args.inspection.full_content_path,
+        content: fullContentMd,
       });
     }
   }
@@ -113,6 +139,7 @@ export async function buildInspectHybridEnvelope(args: {
     writeMode: "write_behind",
     deferWrite: args.deferWrite !== false,
     companionWrites,
+    syncCompanionWrites,
     compactForPointer: (payload, targetBytes) => {
       const sizeOf = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
       while (

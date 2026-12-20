@@ -347,7 +347,7 @@ export function generateTextLinearAuditViewMarkdown(
   md += `> ℹ️ **AVISO DE INGESTÃO:** Documento de ${
     isMarkdown ? "Markdown (.md)" : "Texto Puro (.txt)"
   } inspecionado com sucesso. Para máxima fidelidade visual, metadados OpenXML e parametrização de templates, recomenda-se que as minutas originais em formato binário (.docx / .pdf) estejam presentes na pasta .user_uploaded ou inputs/.\n\n`;
-  md += renderCartographyMarkdownBlock(cartography);
+  md += renderCartographyMarkdownBlock(cartography).join("\n");
   md += "\n\n---\n\n## Bloco 2: Leitura Sequencial Integral\n\n";
 
   for (const p of paragraphs) {

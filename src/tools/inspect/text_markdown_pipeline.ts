@@ -24,6 +24,11 @@ import {
   attachTransientInspectMarkdown,
   writeOrDeferMarkdownArtifact,
 } from "./markdown_artifacts.ts";
+import {
+  HOTSPOTS_DOSSIER_MAX_BYTES,
+  capMarkdownArtifactToBytes,
+  splitAuditViewIfNeeded,
+} from "./audit_view_split.ts";
 
 export async function inspectTextOrMarkdownDocument(
   resolvedDocx: string,
@@ -111,19 +116,31 @@ export async function inspectTextOrMarkdownDocument(
 
   let transientTextAuditMd: string | undefined;
   let transientTextDossieMd: string | undefined;
+  let transientTextFullContentPath: string | undefined;
+  let transientTextFullContentMd: string | undefined;
   if (!options.skipAuditArtifacts) {
-    const auditMd = generateTextLinearAuditViewMarkdown(
+    const rawAuditMd = generateTextLinearAuditViewMarkdown(
       basename(resolvedDocx),
       paragraphs,
       cartography,
       isMd
     );
+    const splitRes = splitAuditViewIfNeeded({
+      auditViewPath,
+      stem: baseStem,
+      auditMd: rawAuditMd,
+    });
     writeOrDeferMarkdownArtifact(
       auditViewPath,
-      auditMd,
+      splitRes.auditMd,
       options.deferMarkdownWrite
     );
-    transientTextAuditMd = auditMd;
+    transientTextAuditMd = splitRes.auditMd;
+    if (splitRes.split && splitRes.fullContentPath && splitRes.fullContentMd !== undefined) {
+      writeOrDeferMarkdownArtifact(splitRes.fullContentPath, splitRes.fullContentMd, false);
+      transientTextFullContentPath = splitRes.fullContentPath;
+      transientTextFullContentMd = splitRes.fullContentMd;
+    }
   }
 
   const textLines: IndexedLineEntry[] = paragraphs.map((p) => ({
@@ -140,10 +157,13 @@ export async function inspectTextOrMarkdownDocument(
   };
 
   if (!options.skipAuditArtifacts) {
-    const dossieMd = generateHotspotsDossierMarkdown(
-      basename(resolvedDocx),
-      fakeExtraction,
-      cartography
+    const dossieMd = capMarkdownArtifactToBytes(
+      generateHotspotsDossierMarkdown(
+        basename(resolvedDocx),
+        fakeExtraction,
+        cartography
+      ),
+      HOTSPOTS_DOSSIER_MAX_BYTES
     );
     writeOrDeferMarkdownArtifact(
       dossieHotspotsPath,
@@ -162,6 +182,9 @@ export async function inspectTextOrMarkdownDocument(
       ? {}
       : {
           audit_view_path: auditViewPath,
+          ...(transientTextFullContentPath
+            ? { full_content_path: transientTextFullContentPath }
+            : {}),
           dossie_hotspots_path: dossieHotspotsPath,
         }),
     cartography,
@@ -176,7 +199,8 @@ export async function inspectTextOrMarkdownDocument(
     attachTransientInspectMarkdown(
       textResult,
       transientTextAuditMd,
-      transientTextDossieMd
+      transientTextDossieMd,
+      transientTextFullContentMd
     );
   }
   if (targetOutputPath) {
