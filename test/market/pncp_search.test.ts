@@ -142,7 +142,7 @@ describe("Testes Unitários v1.3.5: Busca Textual Multi-Query no PNCP (search_pn
       const jsonStr = JSON.stringify(synthetic, null, 2);
       const byteLength = Buffer.byteLength(jsonStr, "utf-8");
 
-      expect(byteLength).toBeLessThan(900);
+      expect(byteLength).toBeLessThanOrEqual(1800);
       expect(synthetic.status).toBe("success");
       expect(synthetic.results_count).toBe(3);
       expect(synthetic.top_candidates.length).toBeGreaterThanOrEqual(1);

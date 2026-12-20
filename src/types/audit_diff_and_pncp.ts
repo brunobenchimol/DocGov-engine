@@ -389,6 +389,8 @@ export interface SearchPncpResult {
   candidates: PncpSearchCandidate[];
   resultsJsonPath: string;
   resultsMdPath: string;
+  waveNumber?: number;
+  waveMdPath?: string;
 }
 
 export interface SearchPncpSyntheticCandidate {
@@ -406,6 +408,8 @@ export interface SearchPncpSyntheticResult extends McpDeliveryEnvelopeFields {
   total_accumulated: number;
   results_md_path: string;
   results_json_path: string;
+  wave_number?: number;
+  companion_results_path?: string;
   top_candidates: SearchPncpSyntheticCandidate[];
   next_step_hint: string;
 }

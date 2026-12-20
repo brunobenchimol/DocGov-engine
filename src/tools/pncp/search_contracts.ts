@@ -1,5 +1,9 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { resolve, join, basename } from "node:path";
+import {
+  renderPncpAccumulatedMarkdown,
+  renderPncpWaveMarkdown,
+} from "./pncp_wave_renderer.ts";
 import { VERSION } from "../../constants/index.ts";
 import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
 import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts";
@@ -305,17 +309,42 @@ export async function searchPncpContracts(
     "pncp_search",
     async () => {
       let accumulatedCandidates: PncpSearchCandidate[] = [];
+      let prevWaveNumber = 0;
       if (existsSync(resultsJsonPath)) {
         try {
           const existing = JSON.parse(readFileSync(resultsJsonPath, "utf-8"));
           if (Array.isArray(existing.candidates)) {
             accumulatedCandidates = existing.candidates;
           }
+          if (typeof existing.wave_number === "number" && existing.wave_number > 0) {
+            prevWaveNumber = existing.wave_number;
+          }
         } catch {}
       }
 
+      let maxExistingWave = 0;
+      try {
+        for (const f of readdirSync(stateDir)) {
+          const m = f.match(/^pncp_search_wave_(\d+)\.md$/);
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (n > maxExistingWave) maxExistingWave = n;
+          }
+        }
+      } catch {}
+      const waveNumber = Math.max(prevWaveNumber, maxExistingWave) + 1;
+      const waveMdPath = resolve(
+        stateDir,
+        `pncp_search_wave_${String(waveNumber).padStart(2, "0")}.md`
+      );
+
+      const prevIds = new Set(accumulatedCandidates.map((c) => c.pncp_id));
+      let newCandidatesCount = 0;
       const mergedMap = new Map<string, PncpSearchCandidate>();
       for (const c of currentCandidates) {
+        if (!prevIds.has(c.pncp_id) && !mergedMap.has(c.pncp_id)) {
+          newCandidatesCount++;
+        }
         mergedMap.set(c.pncp_id, c);
       }
       for (const c of accumulatedCandidates) {
@@ -326,47 +355,35 @@ export async function searchPncpContracts(
 
       const consolidated = Array.from(mergedMap.values());
 
-      // 4. Gravação de state/pncp_search_results.json
+      // 4. Companion acumulado: state/pncp_search_results.{json,md}
       const jsonOutput = {
         updated_at: new Date().toISOString(),
+        wave_number: waveNumber,
         last_queries: rawQueries,
         total_candidates: consolidated.length,
-        new_candidates_count: currentCandidates.length,
+        new_candidates_count: newCandidatesCount,
         candidates: consolidated,
       };
       writeFileSafeSync(resultsJsonPath, JSON.stringify(jsonOutput, null, 2));
 
-      // 5. Gravação de state/pncp_search_results.md (Tabela Completa com Objeto Integral)
-      let mdContent = `# Resultados da Busca PNCP — Painel de Oportunidades & Referências\n\n`;
-      mdContent += `> Consolidação de editais e contratações públicas para pesquisa de mercado e benchmarking técnico (IN SEGES/ME nº 65/2021).\n`;
-      mdContent += `> Consultas executadas: \`${rawQueries.join(" | ")}\` | Total acumulado no caso: **${consolidated.length}** referências.\n\n`;
-
-      mdContent += `| ID Canônico PNCP | Órgão / UF | Modalidade | Valor Estimado | Publicação | Objeto Completo |\n`;
-      mdContent += `| :--- | :--- | :---: | :---: | :---: | :--- |\n`;
-
-      for (const c of consolidated) {
-        const orgaoUf = `${c.orgao_nome}${c.uf ? ` (${c.uf})` : ""}`;
-        const valorStr =
-          c.valor_global !== null && c.valor_global !== undefined
-            ? `R$ ${Number(c.valor_global).toLocaleString("pt-BR", {
-                minimumFractionDigits: 2,
-              })}`
-            : "—";
-        const dataPub = c.data_publicacao ? c.data_publicacao.slice(0, 10) : "—";
-        const safeObjeto = (c.objeto || "Não informado")
-          .replace(/\r?\n/g, " ")
-          .replace(/\|/g, "\\|");
-        const displayObjeto =
-          c.titulo && c.titulo !== c.objeto
-            ? `**${c.titulo.replace(/\r?\n/g, " ").replace(/\|/g, "\\|")}**<br>${safeObjeto}`
-            : safeObjeto;
-        mdContent += `| \`${c.pncp_id}\` | ${orgaoUf} | ${c.modalidade} | ${valorStr} | ${dataPub} | ${displayObjeto} |\n`;
-      }
-
-      mdContent += `\n---\n*Para baixar os arquivos e anexos de qualquer referência acima, utilize a ferramenta \`fetch_pncp\` informando o \`pncp_id\` desejado.*\n`;
+      const mdContent = renderPncpAccumulatedMarkdown({
+        rawQueries,
+        consolidated,
+      });
       writeFileSafeSync(resultsMdPath, mdContent);
 
-      return { consolidated, mdContent };
+      // 5. Artefato delta da onda atual: state/pncp_search_wave_NN.md (gravação síncrona)
+      const waveMdContent = renderPncpWaveMarkdown({
+        rawQueries,
+        waveNumber,
+        currentCandidates,
+        newCandidatesCount,
+        totalAccumulated: consolidated.length,
+        companionMdName: basename(resultsMdPath),
+      });
+      writeFileSafeSync(waveMdPath, waveMdContent);
+
+      return { consolidated, mdContent, waveNumber, waveMdPath, waveMdContent };
     }
   );
 
@@ -379,9 +396,16 @@ export async function searchPncpContracts(
     candidates: currentCandidates,
     resultsJsonPath,
     resultsMdPath,
+    waveNumber: allConsolidated.waveNumber,
+    waveMdPath: allConsolidated.waveMdPath,
   };
   Object.defineProperty(searchResult, "_resultsMarkdown", {
     value: allConsolidated.mdContent,
+    enumerable: false,
+    configurable: true,
+  });
+  Object.defineProperty(searchResult, "_waveMarkdown", {
+    value: allConsolidated.waveMdContent,
     enumerable: false,
     configurable: true,
   });

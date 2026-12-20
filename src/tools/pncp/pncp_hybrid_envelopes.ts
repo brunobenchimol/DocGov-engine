@@ -4,6 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
+import { toShortDocPath } from "../../utils/paths.ts";
 import {
   buildHybridMcpEnvelope,
   type BuiltMcpEnvelope,
@@ -45,15 +46,28 @@ export async function buildSearchPncpHybridEnvelope(
   result: SearchPncpResult
 ): Promise<BuiltMcpEnvelope<SearchPncpSyntheticResult>> {
   const synthetic = formatSearchPncpSyntheticResult(result);
+  const primaryPath = result.waveMdPath ?? result.resultsMdPath;
+  const displayPrimaryPath = result.waveMdPath
+    ? toShortDocPath(result.waveMdPath)
+    : synthetic.results_md_path;
+
+  if (result.waveMdPath) {
+    synthetic.companion_results_path = synthetic.results_md_path;
+    if (typeof result.waveNumber === "number") {
+      synthetic.wave_number = result.waveNumber;
+    }
+  }
+
   const mdContent: string =
-    (result as any)._resultsMarkdown ??
-    (existsSync(result.resultsMdPath)
-      ? readFileSync(result.resultsMdPath, "utf8")
-      : "");
+    (result.waveMdPath
+      ? (result as any)._waveMarkdown
+      : (result as any)._resultsMarkdown) ??
+    (existsSync(primaryPath) ? readFileSync(primaryPath, "utf8") : "");
+
   return await buildHybridMcpEnvelope({
     basePayload: synthetic,
-    artifactPath: result.resultsMdPath,
-    displayArtifactPath: synthetic.results_md_path,
+    artifactPath: primaryPath,
+    displayArtifactPath: displayPrimaryPath,
     markdownContent: mdContent,
     writeMode: "sync",
     compactForPointer: (payload, targetBytes) => {
