@@ -16,14 +16,9 @@ export { detectTableSubtablesAndCheckboxes } from "./subtable_checkbox_detector.
 // Utilitários de Formato e Magic Bytes
 // ============================================================================
 
-export function isZipBuffer(buf: Buffer): boolean {
-  if (!buf || buf.length < 4) return false;
-  return (
-    buf[0] === 0x50 &&
-    buf[1] === 0x4b &&
-    (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07)
-  );
-}
+import { isZipBuffer } from "../../utils/archives/magic_detector.ts";
+
+export { isZipBuffer };
 
 export function isTextOrMarkdownFile(filePath: string, buf: Buffer): boolean {
   const lower = filePath.toLowerCase();

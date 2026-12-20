@@ -21,6 +21,8 @@ export * from "./utils/pdf_exporter.ts";
 export * from "./utils/paths.ts";
 export * from "./utils/text.ts";
 export * from "./utils/archives.ts";
+export { isPdfBuffer } from "./utils/pdf.ts";
+export { isZipBuffer } from "./utils/archives.ts";
 export * from "./utils/fs_safe_io.ts";
 export * from "./utils/mcp_hybrid_output.ts";
 
@@ -49,6 +51,7 @@ export * from "./contracts/tripartite_matcher.ts";
 export * from "./contracts/readjustment_auditor.ts";
 export * from "./contracts/audit_contract_execution.ts";
 export * from "./arp/types.ts";
+export type { FederativeSphere, LegalRegime } from "./contracts/types.ts";
 export * from "./arp/ledger_engine.ts";
 export * from "./arp/compatibility_matrix.ts";
 export * from "./arp/arp_compiler.ts";
