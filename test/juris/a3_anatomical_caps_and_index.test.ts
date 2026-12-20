@@ -20,7 +20,7 @@ import { sliceAcordaoAnatomically } from "../../src/tools/juris/anatomical_slice
 import { DOSSIER_TRUNCATION_MARKER } from "../../src/tools/juris/anatomical_metadata_helpers.ts";
 import { writeFileSafeSync } from "../../src/utils/fs_safe_io.ts";
 import { fetchJuris } from "../../src/tools/juris/fetch_juris.ts";
-import { JurisdictionProviderRegistry } from "../../src/tools/juris/provider_registry.ts";
+import { defaultJurisdictionRegistry } from "../../src/tools/juris/provider_registry.ts";
 
 describe("Onda A3 — Dossiê Anatômico (Caps 1B..6A, Hard-Cap 10 KB, Bug #1 offset=0 & Bug #3a amicus)", () => {
   const tempDirs: string[] = [];
@@ -181,33 +181,38 @@ describe("Onda A3 — Dossiê Anatômico (Caps 1B..6A, Hard-Cap 10 KB, Bug #1 of
       expect(linesNoBanner[entry.startLine - 1]).toBe(`## ${entry.label}`);
     }
 
-    // Testa fluxo completo de fetchJuris com provider stub
-    const reg = new JurisdictionProviderRegistry();
-    reg.register({
-      courtId: "TCU",
-      async search() { return []; },
-      async fetch() {
-        return {
-          id: "1234/2024",
-          court: "TCU",
-          exists: true,
-          source: "LIVE",
-          cache_hit: true,
-          fetched_at: "2026-12-20T12:00:00Z",
-          rawTextOrJson: fakeDoc,
-        };
-      },
-    });
-    const fetchRes = await fetchJuris(
-      { caseDir: join(dir, "cases", "caso_idx"), court: "TCU", id: "1234/2024" },
-      reg
-    );
-    const persistedFullLines = readFileSync(fetchRes.fullPath, "utf8").split("\n");
-    for (const entry of fetchRes.slicedResult.sectionIndex!) {
-      expect(persistedFullLines[entry.startLine - 1]).toBe(`## ${entry.label}`);
+    // Testa fluxo completo de fetchJuris com provider stub isolado (sem rede externa)
+    const originalTcu = defaultJurisdictionRegistry.get("TCU");
+    try {
+      defaultJurisdictionRegistry.register({
+        courtId: "TCU",
+        async search() { return []; },
+        async fetch() {
+          return {
+            id: "1234/2024",
+            court: "TCU",
+            exists: true,
+            source: "LIVE",
+            cache_hit: true,
+            fetched_at: "2026-12-20T12:00:00Z",
+            rawTextOrJson: fakeDoc,
+          };
+        },
+      });
+      const fetchRes = await fetchJuris({
+        caseDir: join(dir, "cases", "caso_idx"),
+        court: "TCU",
+        acordaoIdOrUrl: "1234/2024",
+      });
+      const persistedFullLines = readFileSync(fetchRes.fullPath, "utf8").split("\n");
+      for (const entry of fetchRes.slicedResult.sectionIndex!) {
+        expect(persistedFullLines[entry.startLine - 1]).toBe(`## ${entry.label}`);
+      }
+      expect(Buffer.byteLength(readFileSync(fetchRes.dossiePath, "utf8"), "utf8")).toBeLessThanOrEqual(
+        DOSSIER_MAX_BYTES
+      );
+    } finally {
+      if (originalTcu) defaultJurisdictionRegistry.register(originalTcu);
     }
-    expect(Buffer.byteLength(readFileSync(fetchRes.dossiePath, "utf8"), "utf8")).toBeLessThanOrEqual(
-      DOSSIER_MAX_BYTES
-    );
   });
 });
