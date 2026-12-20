@@ -208,6 +208,9 @@ export async function searchJuris(
     jsonPath: persisted.jsonPath,
     mdPath: persisted.mdPath,
     mdContent: persisted.mdContent,
+    waveNumber: persisted.waveNumber,
+    waveMdPath: persisted.waveMdPath,
+    waveMdContent: persisted.waveMdContent,
   };
 }
 

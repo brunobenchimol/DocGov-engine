@@ -270,6 +270,8 @@ describe("STJ Wave 3 — Triage, Provider SQLite/Sniper, --sync-stj & MCP", () =
       fileResult: resBackfill.fileResult,
       mdPath: resBackfill.mdPath,
       mdContent: `${resBackfill.mdContent}\n${"x".repeat(9000)}`,
+      waveMdPath: resBackfill.waveMdPath,
+      waveMdContent: `${resBackfill.waveMdContent}\n${"x".repeat(9000)}`,
       baseDir: caseDir,
       currentHits: resBackfill.currentHits,
     });

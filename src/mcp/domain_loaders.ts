@@ -343,6 +343,9 @@ async function dispatchJurisTool(
       fileResult: res.fileResult,
       mdPath: res.mdPath,
       mdContent: res.mdContent,
+      waveNumber: res.waveNumber,
+      waveMdPath: res.waveMdPath,
+      waveMdContent: res.waveMdContent,
       baseDir: process.cwd(),
       currentHits: res.currentHits,
     });

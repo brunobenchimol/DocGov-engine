@@ -2,8 +2,8 @@
 // Persistência Concorrente, Lock e Acumulação de search_juris (docgov-engine)
 // ============================================================================
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { withDirectoryLock, writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import type {
   CourtDiagnostic,
@@ -13,7 +13,10 @@ import type {
   SearchJurisFileResult,
   StjCorpusStatus,
 } from "./types.ts";
-import { generateJurisSearchMarkdown } from "./juris_search_renderer.ts";
+import {
+  generateJurisSearchMarkdown,
+  generateJurisSearchWaveMarkdown,
+} from "./juris_search_renderer.ts";
 
 export { writeFileSafeSync as writeFileAtomicSync };
 
@@ -43,6 +46,9 @@ export async function persistAccumulatedJurisSearch(params: {
   jsonPath: string;
   mdPath: string;
   mdContent: string;
+  waveNumber: number;
+  waveMdPath: string;
+  waveMdContent: string;
 }> {
   const { targetDir, isEphemeral, currentRound, currentHits } = params;
 
@@ -146,6 +152,22 @@ export async function persistAccumulatedJurisSearch(params: {
 
       const queriesHistory = [...prevHistory, historyEntry];
 
+      let maxExistingWave = 0;
+      try {
+        for (const f of readdirSync(targetDir)) {
+          const m = f.match(/^juris_search_wave_(\d+)\.md$/);
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (n > maxExistingWave) maxExistingWave = n;
+          }
+        }
+      } catch {
+        // diretório pode ainda não listar ondas
+      }
+      const waveNumber = Math.max(prevHistory.length, maxExistingWave) + 1;
+      const waveFileName = `juris_search_wave_${String(waveNumber).padStart(2, "0")}.md`;
+      const waveMdPath = join(targetDir, waveFileName);
+
       const adverseHitsCount = consolidatedResults.filter(
         (r) => r.stance_alignment === "ADVERSE_DISTINGUISHING_REQUIRED"
       ).length;
@@ -163,6 +185,8 @@ export async function persistAccumulatedJurisSearch(params: {
         total_hits: currentHits.length,
         total_accumulated: consolidatedResults.length,
         adverse_hits_count: adverseHitsCount,
+        wave_number: waveNumber,
+        wave_md_path: waveMdPath,
         statutory_bridge_applied: currentRound.statutory_bridge_applied,
         normative_bridge: currentRound.normative_bridge,
         jurisdiction_routing: currentRound.jurisdiction_routing,
@@ -177,11 +201,22 @@ export async function persistAccumulatedJurisSearch(params: {
         results: consolidatedResults,
       };
 
+      // Companion acumulado (deduplicação + histórico integral) + artefato delta da onda atual (gravação síncrona)
       writeFileSafeSync(jsonPath, JSON.stringify(fileResult, null, 2));
       const mdContent = generateJurisSearchMarkdown(fileResult, isEphemeral);
       writeFileSafeSync(mdPath, mdContent);
 
-      return { fileResult, jsonPath, mdPath, mdContent };
+      const waveMdContent = generateJurisSearchWaveMarkdown({
+        res: fileResult,
+        currentHits,
+        waveNumber,
+        newHitsCount,
+        isEphemeral,
+        companionMdName: basename(mdPath),
+      });
+      writeFileSafeSync(waveMdPath, waveMdContent);
+
+      return { fileResult, jsonPath, mdPath, mdContent, waveNumber, waveMdPath, waveMdContent };
   });
 }
 

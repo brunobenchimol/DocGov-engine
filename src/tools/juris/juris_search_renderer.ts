@@ -270,3 +270,71 @@ function renderTcTriageMarkdownSection(triage: TcTriageResult): string {
     triage.raw_diff
   );
 }
+
+/**
+ * Renderiza o delta compacto da onda atual (`juris_search_wave_NN.md`, alvo 2–6 KB -> INLINE).
+ * Preserva explicitamente avisos de expansão lexical (`statutory_bridge_applied`) e `adverse_hits_count`.
+ */
+export function generateJurisSearchWaveMarkdown(params: {
+  res: SearchJurisFileResult;
+  currentHits: JurisSearchResultItem[];
+  waveNumber: number;
+  newHitsCount: number;
+  isEphemeral: boolean;
+  companionMdName: string;
+}): string {
+  const { res, currentHits, waveNumber, newHitsCount, isEphemeral, companionMdName } = params;
+  const waveTag = String(waveNumber).padStart(2, "0");
+  const roundAdverse = currentHits.filter(
+    (r) => r.stance_alignment === "ADVERSE_DISTINGUISHING_REQUIRED"
+  ).length;
+  const accAdverse = res.adverse_hits_count ?? roundAdverse;
+
+  let md = `# ⚖️ Jurisprudência — Onda ${waveTag} (\`${res.query}\`)\n\n`;
+  md += `> **Stance:** \`${res.stance}\` | **Regime:** \`${res.regime}\` | **Cortes:** \`${res.jurisdiction_routing.executed_courts.join(", ")}\`\n`;
+  md += `> **Hits na Onda:** ${currentHits.length} (**+${newHitsCount}** novo(s)) | **Total Acumulado Único:** ${res.total_accumulated ?? res.results.length} | **Histórico:** [${companionMdName}](${companionMdName})\n`;
+  md += `> **Sinais Factuais:** \`adverse_hits_count=${accAdverse}\` (rodada: ${roundAdverse})\n`;
+
+  const degradedNotices = buildLiveDegradedNotices(
+    res.court_diagnostics,
+    res.stj_corpus_status,
+    res.stj_triage?.coverage_summary
+  );
+  if (degradedNotices.length > 0) {
+    md += `> ⚠️ **Aviso de Cache TTL / Degradação Live:** \`${degradedNotices.join(" | ")}\`\n`;
+  }
+  if (res.jurisdiction_routing.fallback_notice) {
+    md += `> ⚠️ **Aviso de Graceful Fallback:** ${res.jurisdiction_routing.fallback_notice}\n`;
+  }
+  if (isEphemeral) {
+    md += `> ℹ️ **Modo Pesquisa Livre (Standalone):** Diretório efêmero temporário.\n`;
+  }
+  md += "\n";
+
+  if (res.statutory_bridge_applied.length > 0) {
+    md += `## 🌉 Expansão Lexical de Busca (Statutory Bridge — não constitui precedente verificado nem tese aplicável)\n`;
+    for (const b of res.statutory_bridge_applied) {
+      md += `- ${b}\n`;
+    }
+    md += "\n";
+  }
+
+  md += `## 📋 Precedentes da Onda ${waveTag} (${currentHits.length})\n\n`;
+  if (currentHits.length === 0) {
+    md += `_Nenhum precedente novo retornado nesta onda. Consulte [${companionMdName}](${companionMdName}) para o acervo acumulado._\n`;
+  } else {
+    md += `| ID | Corte | Score | Alinhamento | Desfecho | Ementa Curta |\n`;
+    md += `| :--- | :---: | :---: | :---: | :---: | :--- |\n`;
+    for (const item of currentHits.slice(0, 15)) {
+      const shortTese = sanitizeCell(
+        truncateCleanWithEllipsis(item.tese_short || item.tese || "—", 160)
+      );
+      md += `| \`${item.id}\` | \`${item.court}\` | ${item.relevance_score} | \`${item.stance_alignment || "NEUTRAL"}\` | \`${item.outcome || "DECISAO"}\` | ${shortTese} |\n`;
+    }
+    if (currentHits.length > 15) {
+      md += `\n_Exibindo 15 de ${currentHits.length} precedentes desta onda; íntegra acumulada em [${companionMdName}](${companionMdName})._\n`;
+    }
+  }
+
+  return md.trimEnd() + "\n";
+}

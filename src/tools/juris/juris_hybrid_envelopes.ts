@@ -29,10 +29,16 @@ export async function buildSearchJurisHybridEnvelope(args: {
   fileResult: SearchJurisFileResult;
   mdPath: string;
   mdContent?: string;
+  waveNumber?: number;
+  waveMdPath?: string;
+  waveMdContent?: string;
   baseDir?: string;
   currentHits?: JurisSearchResultItem[];
 }): Promise<BuiltMcpEnvelope<SearchJurisSyntheticResult>> {
   const baseDir = args.baseDir ?? process.cwd();
+  const resolvedWavePath = args.waveMdPath ?? args.fileResult.wave_md_path;
+  const resolvedWaveNumber = args.waveNumber ?? args.fileResult.wave_number;
+  const primaryMdPath = resolvedWavePath || args.mdPath;
   const synthetic = formatSearchJurisSyntheticResult(
     args.fileResult,
     args.mdPath,
@@ -40,20 +46,32 @@ export async function buildSearchJurisHybridEnvelope(args: {
     args.currentHits,
     { compact: false }
   );
+  const relCompanionMd =
+    synthetic.results_md || formatCompactMcpPath(args.mdPath, baseDir);
+  const relPrimaryMd = resolvedWavePath
+    ? formatCompactMcpPath(resolvedWavePath, baseDir)
+    : relCompanionMd;
+
+  if (resolvedWavePath) {
+    synthetic.companion_results_path = relCompanionMd;
+    if (typeof resolvedWaveNumber === "number") {
+      synthetic.wave_number = resolvedWaveNumber;
+    }
+  }
+
   const mdContent =
-    args.mdContent ??
-    (existsSync(args.mdPath) ? readFileSync(args.mdPath, "utf8") : "");
-  const relMd = synthetic.results_md || formatCompactMcpPath(args.mdPath, baseDir);
+    (resolvedWavePath ? args.waveMdContent : args.mdContent) ??
+    (existsSync(primaryMdPath) ? readFileSync(primaryMdPath, "utf8") : args.mdContent ?? "");
 
   const envelope = await buildHybridMcpEnvelope({
     basePayload: synthetic,
-    artifactPath: args.mdPath,
-    displayArtifactPath: relMd,
+    artifactPath: primaryMdPath,
+    displayArtifactPath: relPrimaryMd,
     markdownContent: mdContent,
     writeMode: "sync",
     pointerSafeMarginBytes: DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
     compactForPointer: (payload, targetBytes) => {
-      compactSearchJurisSyntheticPayload(payload, relMd, targetBytes);
+      compactSearchJurisSyntheticPayload(payload, relPrimaryMd, targetBytes);
     },
   });
 
@@ -64,14 +82,14 @@ export async function buildSearchJurisHybridEnvelope(args: {
   ) {
     return await buildHybridMcpEnvelope({
       basePayload: synthetic,
-      artifactPath: args.mdPath,
-      displayArtifactPath: relMd,
+      artifactPath: primaryMdPath,
+      displayArtifactPath: relPrimaryMd,
       markdownContent: mdContent,
       writeMode: "sync",
       forcePointer: true,
       pointerSafeMarginBytes: DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
       compactForPointer: (payload, targetBytes) => {
-        compactSearchJurisSyntheticPayload(payload, relMd, targetBytes);
+        compactSearchJurisSyntheticPayload(payload, relPrimaryMd, targetBytes);
       },
     });
   }

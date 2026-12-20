@@ -172,6 +172,8 @@ export interface SearchJurisSyntheticResult extends McpDeliveryEnvelopeFields {
   total_hits: number;
   total_accumulated?: number;
   adverse_hits_count?: number;
+  wave_number?: number;
+  companion_results_path?: string;
   statutory_bridge_applied: string[];
   jurisdiction_routing: JurisdictionRoutingInfo;
   live_degraded?: string[];
@@ -208,6 +210,8 @@ export interface SearchJurisFileResult {
   total_hits: number;
   total_accumulated?: number;
   adverse_hits_count?: number;
+  wave_number?: number;
+  wave_md_path?: string;
   statutory_bridge_applied: string[];
   normative_bridge: string[]; // alias obrigatório para statutory_bridge_applied (.NET Gen4)
   jurisdiction_routing: JurisdictionRoutingInfo;
