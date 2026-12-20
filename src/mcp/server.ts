@@ -39,6 +39,8 @@ import {
 import {
   generateAuditDocx,
   formatGenerateAuditDocxSyntheticResult,
+  compileDefenseCounterReasoningDocx,
+  compileAttackChallengeDocx,
 } from "../tools/audit.ts";
 import {
   generateTechnicalNoteDocx,
@@ -53,10 +55,6 @@ import {
   formatSearchPncpSyntheticResult,
   buildSearchPncpHybridEnvelope,
 } from "../tools/pncp.ts";
-import {
-  compileDefenseCounterReasoningDocx,
-  compileAttackChallengeDocx,
-} from "../tools/juris/index.ts";
 import { dispatchModularTool } from "./tool_dispatchers.ts";
 import { computeStructuralDiff } from "../core/structural_diff.ts";
 import { safeReadJsonFile } from "../utils/json.ts";

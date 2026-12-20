@@ -9,8 +9,6 @@ import JSZip from "jszip";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import { sanitizeXmlString } from "../../utils/xml.ts";
 import { convertDocxToPdf, resolveOutputPaths, safeUnlink } from "../../utils/pdf_exporter.ts";
-import { cleanHumanText } from "../audit.ts";
-import { VERSION } from "../../constants/index.ts";
 
 export interface TacticalDefenseInput {
   processo_id?: string;

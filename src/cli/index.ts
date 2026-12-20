@@ -20,6 +20,8 @@ import {
 import {
   generateAuditDocx,
   formatGenerateAuditDocxSyntheticResult,
+  compileDefenseCounterReasoningDocx,
+  compileAttackChallengeDocx,
 } from "../tools/audit.ts";
 import {
   processDocument,
@@ -31,10 +33,6 @@ import {
   formatTechnicalNoteSyntheticResult,
   createTechnicalNoteDataFromDiff,
 } from "../tools/technical_note.ts";
-import {
-  compileDefenseCounterReasoningDocx,
-  compileAttackChallengeDocx,
-} from "../tools/juris/index.ts";
 import { handleConnectorsCli, handleMaintenanceCli } from "./connectors_cli.ts";
 import { handleContractsCli } from "./contracts_cli.ts";
 import { printCliHelp } from "./help.ts";

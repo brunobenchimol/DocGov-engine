@@ -41,6 +41,7 @@ import {
 } from "./audit/docx_styles_and_sections.ts";
 
 export { cleanHumanText } from "./audit/finding_formatters_and_cards.ts";
+export * from "./audit/tactical_compiler.ts";
 export async function generateAuditDocx(
   auditJsonPath: string,
   outputPath: string,

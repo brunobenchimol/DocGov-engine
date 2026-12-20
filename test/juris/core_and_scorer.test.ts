@@ -21,7 +21,7 @@ import {
 import {
   compileDefenseCounterReasoningDocx,
   compileAttackChallengeDocx,
-} from "../../src/tools/juris/index.ts";
+} from "../../src/tools/audit.ts";
 import {
   parseCanonicalAcordaoRef,
   sanitizeQueryForCourt,

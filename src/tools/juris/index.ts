@@ -12,7 +12,6 @@ export * from "./juris_triage_dispatcher.ts";
 export * from "./search_juris.ts";
 export * from "./fetch_juris.ts";
 export * from "./juris_hybrid_envelopes.ts";
-export * from "./tactical_compiler.ts";
 export * from "./precedent_triage_core.ts";
 export * from "./tst_precedent_triage.ts";
 export * from "./agu_precedent_triage.ts";
