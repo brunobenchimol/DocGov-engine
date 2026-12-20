@@ -13,9 +13,45 @@ import {
 import { buildSpecJurisToolsSection } from "./spec/juris.ts";
 import { buildSpecPncpToolsSection } from "./spec/pncp.ts";
 
+import {
+  CANONICAL_MCP_DOMAINS,
+  DEFAULT_MCP_SERVER_NAME,
+  isJurisBgSyncRequired,
+  resolveServerInfoName,
+  type McpDomainSlug,
+} from "./domain_router.ts";
+import {
+  AUDIT_TOOL_DEFINITIONS,
+  DOCS_TOOL_DEFINITIONS,
+  JURIS_TOOL_DEFINITIONS,
+  PNCP_TOOL_DEFINITIONS,
+  getMcpToolsDefinition,
+} from "./tools_definition.ts";
+
 export const SPEC_DIR_ENTRY_FILE = "skill_spec.md";
+export const SPEC_DIR_MANIFEST_FILE = "manifest.json";
 export const SPEC_DIR_SUBFOLDER = "specs";
 export const SPEC_DIR_CORE_PROTOCOL_FILE = "core_protocol.md";
+
+export interface SpecDomainManifestEntry {
+  server_name: string;
+  args: string[];
+  stj_bg_sync: boolean;
+  tools_count: number;
+  tools_list_chars: number;
+  tools: string[];
+  spec_modules: string[];
+}
+
+export interface SpecDomainManifest {
+  schema_version: 2;
+  engine_version: string;
+  default_server_name: string;
+  domain_order: McpDomainSlug[];
+  total_tools: number;
+  total_tools_list_chars: number;
+  domains: Record<McpDomainSlug, SpecDomainManifestEntry>;
+}
 
 export interface SpecDomainRoute {
   fileName: string;
@@ -114,7 +150,47 @@ function normalizeMarkdown(content: string): string {
   return content.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trimEnd() + "\n";
 }
 
-function buildSkillSpecIndexMarkdown(): string {
+const DOMAIN_TOOL_DEFS: Record<McpDomainSlug, any[]> = {
+  docs: DOCS_TOOL_DEFINITIONS,
+  market: PNCP_TOOL_DEFINITIONS,
+  juris: JURIS_TOOL_DEFINITIONS,
+  audit: AUDIT_TOOL_DEFINITIONS,
+};
+
+const DOMAIN_SPEC_MODULES: Record<McpDomainSlug, string[]> = {
+  docs: ["specs/docx.md"],
+  market: ["specs/pncp.md"],
+  juris: ["specs/juris.md"],
+  audit: ["specs/audit_gen5.md", "specs/audit_gen6.md"],
+};
+
+export function buildSpecDomainManifest(): SpecDomainManifest {
+  const allTools = getMcpToolsDefinition();
+  const domains = {} as Record<McpDomainSlug, SpecDomainManifestEntry>;
+  for (const slug of CANONICAL_MCP_DOMAINS) {
+    const defs = DOMAIN_TOOL_DEFS[slug];
+    domains[slug] = {
+      server_name: resolveServerInfoName([slug]),
+      args: ["--mcp", `--domain=${slug}`],
+      stj_bg_sync: isJurisBgSyncRequired([slug]),
+      tools_count: defs.length,
+      tools_list_chars: JSON.stringify(defs).length,
+      tools: defs.map((t) => t.name),
+      spec_modules: [...DOMAIN_SPEC_MODULES[slug]],
+    };
+  }
+  return {
+    schema_version: 2,
+    engine_version: VERSION,
+    default_server_name: DEFAULT_MCP_SERVER_NAME,
+    domain_order: [...CANONICAL_MCP_DOMAINS],
+    total_tools: allTools.length,
+    total_tools_list_chars: JSON.stringify(allTools).length,
+    domains,
+  };
+}
+
+function buildSkillSpecIndexMarkdown(manifest: SpecDomainManifest): string {
   const routingRows = [
     `| Regras transversais: PDF/OCR, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), \`TCE-SP/MG/PR\`, \`PAdES/NF-e\`, \`%TEMP%\` efêmero e histórico normativo (Itens \`5..33\`) | SE precisar consultar diretrizes transversais de parsing, OpenXML, forense, OCR ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
     ...SPEC_DOMAIN_ROUTES.map(
@@ -134,6 +210,12 @@ function buildSkillSpecIndexMarkdown(): string {
     }
   }
 
+  const domainServerRows = CANONICAL_MCP_DOMAINS.map((slug) => {
+    const serverName = resolveServerInfoName([slug]);
+    const entry = manifest.domains[slug];
+    return `| \`${serverName}\` | \`--mcp --domain=${slug}\` | ${entry.tools_count} | ${entry.tools_list_chars} | ${entry.stj_bg_sync ? "Sim" : "Não"} |`;
+  });
+
   return normalizeMarkdown(
     [
       buildSpecGlobalRulesSection(),
@@ -143,6 +225,12 @@ function buildSkillSpecIndexMarkdown(): string {
       "## 2. Roteamento Modular Read-on-Trigger & Índice das 16 Tools MCP",
       "",
       "> **REGRA DE RESOLUÇÃO DE CAMINHOS:** Os caminhos `specs/docx.md`, `specs/core_protocol.md`, etc. listados abaixo são relativos ao diretório onde este `skill_spec.md` está salvo — resolva o diretório-base deste arquivo antes de chamar `read_file` e nunca invoque uma tool MCP sem ler o módulo correspondente.",
+      "",
+      "### Perfis MCP por Domínio (`manifest.json`)",
+      "",
+      "| Servidor MCP | Flags | Tools | Chars `tools/list` | `stj_bg_sync` |",
+      "| :--- | :--- | :---: | :---: | :---: |",
+      ...domainServerRows,
       "",
       "### Tabela de Roteamento Read-on-Trigger",
       "",
@@ -201,8 +289,10 @@ function buildDomainModuleMarkdown(route: SpecDomainRoute): string {
 }
 
 export function buildModularSpecFiles(): Record<string, string> {
+  const manifest = buildSpecDomainManifest();
   const files: Record<string, string> = {
-    [SPEC_DIR_ENTRY_FILE]: buildSkillSpecIndexMarkdown(),
+    [SPEC_DIR_MANIFEST_FILE]: normalizeMarkdown(JSON.stringify(manifest, null, 2)),
+    [SPEC_DIR_ENTRY_FILE]: buildSkillSpecIndexMarkdown(manifest),
     [`${SPEC_DIR_SUBFOLDER}/${SPEC_DIR_CORE_PROTOCOL_FILE}`]: buildCoreProtocolMarkdown(),
   };
 

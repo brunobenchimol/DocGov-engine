@@ -37,7 +37,7 @@ function extractHeadingLevels(markdown: string): number[] {
 }
 
 describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
-  it("1. deve gerar exatamente os 7 arquivos determinísticos respeitando tetos rígidos, sem BOM/CRLF e com limpeza de obsoletos", () => {
+  it("1. deve gerar exatamente os 8 arquivos determinísticos (incl. manifest.json) respeitando tetos rígidos, sem BOM/CRLF e com limpeza de obsoletos", () => {
     const tempDir = mkdtempSync(join(tmpdir(), "docgov spec dir "));
     try {
       const specsDir = join(tempDir, SPEC_DIR_SUBFOLDER);
@@ -49,7 +49,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
 
       const result = exportEngineSpecDir(tempDir);
       expect(result.engineVersion).toBe(VERSION);
-      expect(result.filesCount).toBe(7);
+      expect(result.filesCount).toBe(8);
       expect(result.removedObsoleteFiles).toEqual(["specs/obsolete_module.md"]);
       expect(existsSync(stalePath)).toBe(false);
 
@@ -68,7 +68,11 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
         expect(content.startsWith("\uFEFF")).toBe(false);
         expect(content.includes("\r")).toBe(false);
         expect(content.endsWith("\n")).toBe(true);
-        expect(content).toContain(`v${VERSION}`);
+        if (metric.relativePath === "manifest.json") {
+          expect(content).toContain(`"engine_version": "${VERSION}"`);
+        } else {
+          expect(content).toContain(`v${VERSION}`);
+        }
 
         expect(bytes).toBeLessThanOrEqual(MAX_MODULAR_BYTES);
         if (metric.relativePath === SPEC_DIR_ENTRY_FILE) {
@@ -89,6 +93,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
 
     const modularFiles = buildModularSpecFiles();
     expect(Object.keys(modularFiles).sort()).toEqual([
+      "manifest.json",
       "skill_spec.md",
       "specs/audit_gen5.md",
       "specs/audit_gen6.md",
@@ -97,6 +102,22 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
       "specs/juris.md",
       "specs/pncp.md",
     ]);
+
+    const manifest = JSON.parse(modularFiles["manifest.json"]);
+    expect(manifest.schema_version).toBe(2);
+    expect(manifest.engine_version).toBe(VERSION);
+    expect(manifest.default_server_name).toBe("docgov_engine");
+    expect(manifest.domain_order).toEqual(["docs", "market", "juris", "audit"]);
+    expect(manifest.total_tools).toBe(16);
+    expect(manifest.total_tools_list_chars).toBe(JSON.stringify(tools).length);
+    expect(manifest.domains.docs.tools_count).toBe(6);
+    expect(manifest.domains.market.tools_count).toBe(2);
+    expect(manifest.domains.juris.tools_count).toBe(2);
+    expect(manifest.domains.audit.tools_count).toBe(6);
+    expect(manifest.domains.docs.stj_bg_sync).toBe(false);
+    expect(manifest.domains.market.stj_bg_sync).toBe(false);
+    expect(manifest.domains.juris.stj_bg_sync).toBe(true);
+    expect(manifest.domains.audit.stj_bg_sync).toBe(false);
 
     const skillContent = modularFiles["skill_spec.md"];
     expect(skillContent).toContain("REGRA DE RESOLUÇÃO DE CAMINHOS");
@@ -163,6 +184,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
         expect(resEq.status).toBe(0);
 
         for (const rel of [
+          "manifest.json",
           "skill_spec.md",
           ...Array.from(CANONICAL_SPEC_MODULE_FILES).map((f) => `specs/${f}`),
         ]) {
