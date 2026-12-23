@@ -1,8 +1,8 @@
-# Arquitetura e Índice de Módulos — docgov-engine (v2.0.0)
+# Arquitetura e Índice de Módulos — docgov-engine (v2.0.1)
 
 Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolvedores**. Consulte-o antes de buscar arquivos no repositório para localizar exatamente os módulos de implementação (`src/`), scripts (`scripts/`) e suítes de validação (`test/`, `tests_live/`) de cada domínio.
 
-> **Memória Evolutiva Executiva:** Para uma radiografia cumulativa concisa de todas as capacidades e ferramentas já consolidadas por geração (`Geração 1` a `Geração 8 / v2.0.0`), consulte [`docs/CAPABILITIES_EVOLUTION_HISTORY.md`](CAPABILITIES_EVOLUTION_HISTORY.md).
+> **Memória Evolutiva & ADRs:** Para a radiografia cumulativa das gerações, consulte [`docs/CAPABILITIES_EVOLUTION_HISTORY.md`](CAPABILITIES_EVOLUTION_HISTORY.md). Para as decisões arquiteturais e tabela De-Para (`ADR-E01..E15`), consulte [`docs/adr/README.md`](adr/README.md).
 
 ---
 
@@ -18,7 +18,7 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | CLI Core | `src/cli/index.ts`, `src/cli/help.ts` | Parser principal da CLI (`--help` em `help.ts`, `--version`, documentos, template, diff). |
 | CLI Conectores | `src/cli/connectors_cli.ts` | Subcomandos `--search-pncp`, `--fetch-pncp`, `--search-juris`, `--fetch-juris`, `--sync-stj`, `--dump-spec`, `--dump-spec-dir` e `--update`. |
 | CLI Gen5 / Gen6 / Gen6.5 | `src/cli/contracts_cli.ts` | Subcomandos `audit-contract`, `govern-arp`, `evaluate-proposals`, `audit-direct-contracting`, `audit-demo-regime` e `audit-engineering-works`. |
-| MCP Server | `src/mcp/server.ts`, `src/mcp/domain_router.ts`, `src/mcp/domain_loaders.ts`, `src/mcp/stj_bg_sync.ts` | Servidor JSON-RPC 2.0 sobre `stdio` isolado por `--domain` (`docgov_engine[_<slug>]`), carregadores lazy `import()` e ciclo condicional `stj_bg_sync.ts` (`juris`/`all`). |
+| MCP Server | `src/mcp/server.ts`, `src/mcp/domain_router.ts`, `src/mcp/domain_loaders.ts`, `src/mcp/stj_bg_sync.ts` | Servidor JSON-RPC 2.0 sobre `stdio` isolado por `--domain` (`docgov_engine_<slug>` ou agregado `docgov_engine_all`), carregadores lazy `import()` e ciclo condicional `stj_bg_sync.ts` (`juris`/`all`). |
 | MCP Schemas | `src/mcp/tools_definition.ts`, `src/mcp/tools_definition_docs.ts`, `src/mcp/tools_definition_pncp.ts`, `src/mcp/tools_definition_juris.ts`, `src/mcp/tools_definition_audit.ts` | Definição JSON Schema pura por domínio e agregador síncrono das **16 ferramentas MCP nativas** (orçamento estrito Eixo 5 `<= 600` chars / ~150 tokens por `description` no `tools/list`, abrangendo `src/engineering/tool_definition.ts`, sob trava anti-regressão em `test/core/mcp_spec.test.ts`). |
 | MCP Dispatcher | `src/mcp/tool_dispatchers.ts` | Roteamento tipado de chamadas MCP para os motores de domínio. |
 | Self-Discovery Spec | `src/mcp/spec.ts`, `src/mcp/spec_exporter.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec/docx.ts`, `src/mcp/spec/pncp.ts`, `src/mcp/spec/juris.ts`, `src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts` | Orquestrador `generateEngineSpecMarkdown()` (`--dump-spec`), exportador modular `exportEngineSpecDir()` (`--dump-spec-dir`, `skill_spec.md` + `specs/*.md` + `manifest.json` `schema_version: 2`, validado em `test/core/spec_dir_exporter.test.ts`) e submódulos coesos (`<= 35 KB`). |
@@ -31,7 +31,7 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | `--mcp --domain=market` | `docgov_engine_market` | 2 (#7–#8) | `false` | `test/market/` |
 | `--mcp --domain=juris` | `docgov_engine_juris` | 2 (#9–#10) | `true` | `test/juris/` |
 | `--mcp --domain=audit` | `docgov_engine_audit` | 6 (#11–#16) | `false` | `test/audit/` |
-| `--mcp` / `--domain=all` | `docgov_engine` *(fallback CLI)* | 16 (#1–#16) | `true` | `test/{docs,market,juris,audit,core}/` |
+| `--mcp` / `--domain=all` | `docgov_engine_all` *(agregado CLI)* | 16 (#1–#16) | `true` | `test/{docs,market,juris,audit,core}/` |
 
 ---
 
@@ -58,9 +58,9 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 
 ### Conectores Jurisdicionais (`src/tools/juris/providers/`)
 - **Superclasse & Infraestrutura Unificada:** `src/tools/juris/providers/base_provider.ts` (`BaseJurisdictionProvider` — *Template Method* com `retries: 0`, Circuit Breaker 30s, ciclo Live-First -> Cache TTL 24h -> `CACHE_TTL_FALLBACK` -> `LIVE_FAILED` e válvula `force_live`), `src/tools/juris/providers/juris_ttl_cache.ts` (cache global 24h via `fs_safe_io.ts`), `src/tools/juris/providers/http_client.ts`.
-- **Camada Federal:** `src/tools/juris/providers/tcu_provider.ts` (`tcu_helpers.ts`), `src/tools/juris/providers/stj_provider.ts` (`stj_provider_mapper.ts`, `stj_sqlite_schema.ts`, `stj_sqlite_store.ts`, `stj_sqlite_queries.ts`, `stj_ckan_parsers.ts`, `stj_sync_io.ts`, `stj_sync_worker.ts`, `stj_sync_cli.ts`), `src/tools/juris/providers/stf_provider.ts`, `src/tools/juris/providers/tst_provider.ts` (`tst_catalog.ts` apenas aliases, `tst_mapper.ts`), `src/tools/juris/providers/agu_provider.ts` (`agu_sources.ts`).
-- **Camada Estadual / Distrital:** `src/tools/juris/providers/tce_pa_provider.ts` (`tce_pa_parser.ts`), `src/tools/juris/providers/tce_ce_provider.ts`, `src/tools/juris/providers/tcdf_provider.ts`, `src/tools/juris/providers/tce_sp_provider.ts` (`tce_sp_parser.ts`, `tce_sp_catalog.ts` apenas normalização pura de IDs), `src/tools/juris/providers/tce_mg_provider.ts` (`tce_mg_parser.ts`), `src/tools/juris/providers/tce_pr_provider.ts` (`tce_pr_parser.ts`).
-- **Camada Municipal (Onda 4):** `src/tools/juris/providers/tcm_pa_provider.ts` (`tcm_pa_catalog.ts` apenas normalização pura de IDs).
+- **Camada Federal:** `src/tools/juris/providers/tcu_provider.ts` (`tcu_helpers.ts`), `src/tools/juris/providers/stj_provider.ts` (`stj_provider_mapper.ts`, `stj_sqlite_schema.ts`, `stj_sqlite_store.ts`, `stj_sqlite_queries.ts`, `stj_ckan_parsers.ts`, `stj_sync_io.ts`, `stj_sync_worker.ts`, `stj_sync_cli.ts`), `src/tools/juris/providers/stf_provider.ts`, `src/tools/juris/providers/tst_provider.ts` (`tst_catalog.ts` apenas normalização pura de aliases/IDs, zero texto congelado, `tst_mapper.ts`), `src/tools/juris/providers/agu_provider.ts` (`agu_sources.ts`).
+- **Camada Estadual / Distrital:** `src/tools/juris/providers/tce_pa_provider.ts` (`tce_pa_parser.ts`), `src/tools/juris/providers/tce_ce_provider.ts`, `src/tools/juris/providers/tcdf_provider.ts`, `src/tools/juris/providers/tce_sp_provider.ts` (`tce_sp_parser.ts`, `tce_sp_catalog.ts` apenas normalização pura de IDs, zero texto congelado), `src/tools/juris/providers/tce_mg_provider.ts` (`tce_mg_parser.ts`), `src/tools/juris/providers/tce_pr_provider.ts` (`tce_pr_parser.ts`).
+- **Camada Municipal (Onda 4):** `src/tools/juris/providers/tcm_pa_provider.ts` (`tcm_pa_catalog.ts` apenas normalização pura de IDs, zero texto congelado).
 
 ---
 

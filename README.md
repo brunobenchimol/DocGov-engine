@@ -1,4 +1,4 @@
-# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.0)
+# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.1)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -48,7 +48,7 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows (4 Servidores Lógicos MCP — `v2.0.0`)
+#### Windows (4 Servidores Lógicos MCP — `v2.0.1`)
 ```json
 {
   "mcpServers": {
@@ -60,7 +60,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.0`)
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.1`)
 ```json
 {
   "mcpServers": {
@@ -72,7 +72,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-> **Topologia & Upgrade `v1.7.18 -> v2.0.0`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine` com as **16 ferramentas**). Em `v2.0.0`, o alias legado `inspect_docx` foi removido, Gen6 usa `snake_case` único, `--dump-spec-dir` emite `manifest.json` `schema_version: 2`, `POINTER` opera em `1800/2048 B`, e `unpdf@^3.1.0` + `src/config/user_agents.ts` entram ativos. A tag `v1.7.18` (`main @ 9ee84d5`) permanece intacta como rollback.
+> **Topologia & Upgrade `v1.7.18 -> v2.0.1`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **16 ferramentas**). Em `v2.0.1`, os schemas Gen5/Gen6 estão equalizados em `snake_case` + `workspace_dir` único, `core_protocol.md` foi reescrito semanticamente, o catálogo [`docs/adr/README.md`](docs/adr/README.md) (`ADR-E01..E15`) documenta as invariantes vivas, `POINTER` opera em `1800/2048 B` (`P1/P2/P3`), e `unpdf@^3.1.0` + `src/config/user_agents.ts` seguem ativos. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
 
 | Servidor MCP | Flag | Tools | Background Sync STJ |
 | :--- | :--- | :---: | :---: |
@@ -184,7 +184,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
    - Dossiê de Hotspots (`state/dossie_hotspots_<stem>.md`) com contexto cirúrgico de $\pm 12$ linhas nas zonas críticas.
    - Matching 1-para-N contra Cache Global (`core/registry/templates/`) e auto-reancoragem de coordenadas (Auto-Offset).
 3. **Auditoria Matemática Orçamentária & Diff Semântico:**
-   - Auditoria aritmética em **centavos inteiros (`BigInt`)** de planilhas orçamentárias ($\text{Qtd} \times \text{Unit} = \text{Total}$, subtotais e total geral), integrando divergências às zonas `Z10`/`Z12` (`state/auditoria_orcamentaria_<stem>.json`).
+   - Auditoria aritmética em **centavos inteiros (`number` + `Math.round`)** de planilhas orçamentárias ($\text{Qtd} \times \text{Unit} = \text{Total}$, subtotais e total geral), integrando divergências às zonas `Z10`/`Z12` (`state/auditoria_orcamentaria_<stem>.json`).
    - Diff semântico granular em nível de token (algoritmo LCS com regex Unicode) entre versões de minutas e editais (`state/diff_documental_<stem>.md`).
 4. **Parametrização & Injeção OpenXML de Alta Fidelidade:**
    - `build_docx_template`: criação de templates com coordenadas compactas (`T0.R1.C1`, `P3`, etc.), operador `remove_table_rows` e fail-fast com Exact Copy-Paste Error.
@@ -209,7 +209,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.0`):** Inclusão mandatória do campo `"engine_version": "2.0.0"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.1`):** Inclusão mandatória do campo `"engine_version": "2.0.1"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**
@@ -300,12 +300,12 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 11. **`docgov_audit_contract_execution`**
     - Auditoria determinística e fiscalização contínua de contratos administrativos: limites de aditamento (25%/50% isolados, sem compensação mútua), batimento quadripartite (`[TR <-> Proposta <-> ARP <-> Contrato/Fatura]`) com bloqueio de aditivo direto em ARP, consensualidade em estatais, reajustes/repactuações com interregno de 12 meses, PAS Federativo (`TCU`, `TCDF`, `TCE`, `TCM`, `CEIS`/`CNEP`/`PNCP`) com dosimetria LINDB Art. 22, segregação ANS/IMR vs. multa (`0,5%`–`30%`), Seguro-Garantia, cesta de preços IN 65/2021 (`CV <= 25%`) e álea extraordinária.
     - Grava `relatorio_fiscalizacao_contratual.json`, `dossie_fiscalizacao_contratual.md` e minutas OpenXML/PDF em disco com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
-    - Parâmetros: `contractJsonPath`, `caseDir`, `outputDir`, `auditType`, `compilationMode`, `outputFormat` (*opcionais conforme fluxo*).
+    - Parâmetros: `contract_json_path`, `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta), `compilation_mode`, `output_format` (*opcionais conforme fluxo*).
 
 12. **`docgov_govern_arp`**
     - Motor determinístico de governança de Ata de Registro de Preços e gestão de caronas: livro-razão com travas de 50% individual e 200% global acumulada, matriz de compatibilidade federativa/jurídica (vedação de carona ascendente e simetria 14.133 vs 13.303), condicionantes de TIC, auditoria de vigência (12+12m) e compilação nativa OpenXML DOCX/PDF de notas técnicas de adesão e estudos de vantajosidade.
     - Grava `dossie_governanca_arp.json`, `visao_governanca_arp.md` e minutas DOCX/PDF com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
-    - Parâmetros: `arpJsonPath`, `caseDir`, `outputDir`, `compilationMode`, `outputFormat` (*opcionais conforme fluxo*).
+    - Parâmetros: `arp_json_path`, `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta), `compilation_mode`, `output_format` (*opcionais conforme fluxo*).
 
 13. **`docgov_evaluate_bidding_proposals`**
     - Auditoria e julgamento de propostas na Fase Externa de TIC sem DEMO (`UST`, `HST`, `Hora-Técnica`, `PF`, `SQUADs`), presunção relativa de inexequibilidade `< 75%` e garantia adicional `75%..85%` (Art. 59 §§ 4º e 5º e Súmula TCU 262), Jogo de Planilha, conversibilidade de ACT (Súmula TCU 263), qualificação econômico-financeira (`ILG`/`ILC`/`ISG`/`EG`), conluio por metadados entre propostas concorrentes, Perícia Forense de ACT em 7 vetores e Fase Recursal administrativa (Art. 165 e Art. 168).

@@ -12,6 +12,11 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.0`)
 
+### Patch `v2.0.1` — Equalização Gen5/Gen6, Reescrita Semântica de Specs & Catálogo `ADR-E01..E15`
+- **Equalização MCP/CLI (C1-A):** Renomeação do servidor agregado para `docgov_engine_all`, equalização de schemas Gen5/Gen6 em `snake_case` + `workspace_dir` único (`--workspace-dir` / `-w`), poda de `proposal_decision`, `auditType` e chaves de diretório legadas.
+- **Higiene Semântica & Specs (C1-B):** Reescrita de `src/mcp/spec/header.ts` (`core_protocol.md`) em seções semânticas (extinguindo `Itens 5..33`, duplicação `14.`, referências legadas a `autoTriggerKeywords` e catálogos estáticos inexistentes), extinção do homônimo `Tier 1/2/3` (`Word COM (primário) / Pure-JS (fallback)` e `P1/P2/P3`), correção `unpdf@^3.1.0` e `POINTER 1800/2048 B` em `docx.ts`/`pncp.ts`, e telemetria real `tools/list` (`all=22.825`).
+- **Testes & Governança ADR:** Novo `test/core/user_agents.test.ts` (`ADR-E12`), guardas negativas em `test/core/spec_dir_exporter.test.ts`, catálogo completo `docs/adr/README.md` + `ADR-E01..E15` com Tabela De-Para do motor.
+
 ### Geração 1 (`v0.1` a `v1.1.0` — Fundação OpenXML, Cartografia Sem IA e Radar Pericial)
 - **Tools MCP:** `bootstrap_case`, `inspect_doc`, `build_docx_template`, `fill_docx_template`, `generate_audit_docx`.
 - **Capacidades:**

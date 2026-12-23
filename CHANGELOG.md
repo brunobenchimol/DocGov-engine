@@ -6,6 +6,21 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.1] - 2026-12-23 — Equalização Gen5/Gen6, Higiene de Specs & ADR-E01..E15
+
+### Added
+- **Catálogo de ADRs do Motor (`docs/adr/`):** criados `docs/adr/README.md` (com Tabela De-Para completa e ponteiro cross-repo) e os 15 registros canônicos `ADR-E01..E15`.
+- **Teste Unitário `test/core/user_agents.test.ts` (`ADR-E12`):** validação determinística de `PORTAL_USER_AGENT` e `GITHUB_API_USER_AGENT` sem versão semver do motor.
+- **Guardas Negativas em `--dump-spec-dir`:** `test/core/spec_dir_exporter.test.ts` passa a bloquear regressões de 13 termos legados em todos os Markdowns exportados e exigir telemetria `22.825`, `unpdf@^3.1.0`, `P1/P2/P3`, `colSpan >= 3` e `ADR-E01`.
+
+### Changed
+- **Equalização MCP/CLI (`C1-A`):** agregado `--domain=all` renomeado para `docgov_engine_all`; schemas Gen5/Gen6 equalizados em `snake_case` com `workspace_dir` único (`--workspace-dir` / `-w`); `auditType`, `proposal_decision` e chaves de diretório legadas removidos com rejeição explícita via `unknown_keys`.
+- **Reescrita Semântica de `specs/` (`C1-B`):** `src/mcp/spec/header.ts` (`core_protocol.md`) reescrito em 6 seções semânticas (telemetria `all=22.825`, centavos inteiros via `number` + `Math.round`, `C2` `colSpan >= 3`, `PUIL`/`SIRDR` STJ, Guard Duplo `<= 500L / 43 KB`), alinhando `docx.ts`, `pncp.ts`, `juris.ts`, `spec_exporter.ts` e `docs/especificacao_motor.md`.
+- **Extinção do Homônimo `Tier 1/2/3`:** substituído por `Word COM (primário) / Pure-JS (fallback)` (PDF), `P1/P2/P3` (poda `POINTER`) e rótulo semântico em `ROADMAP.md`.
+- **Sync Documental:** `README.md`, `ROADMAP.md`, `docs/ARCHITECTURE_AND_MODULES.md` (`docgov_engine_all` + normalizadores puros + link ADR), `docs/RFC_V2_ENGINE.md` (banner histórico) e `docs/CAPABILITIES_EVOLUTION_HISTORY.md` (entrada `v2.0.1`).
+
+---
+
 ## [2.0.0] - 2026-12-20 — Arquitetura de 4 Domínios MCP, Compactação A3 & unpdf v3
 
 ### Added

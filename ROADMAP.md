@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.0)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.1)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -50,15 +50,15 @@
 - [ ] **2.1.0 (`Assert 38` — Pregoeiro em `audit`):**
   - **Impedimentos Objetivos (Art. 14 Lei 14.133/2021 & Art. 38 Lei 13.303/2016):** Sanção vigente no CNPJ ou sócio majoritário, autoria de projeto (básico/executivo/TR) e vínculo funcional impeditivo.
   - **Travas Aritméticas ME/EPP (Art. 4º, §§ 1º–2º Lei 14.133/2021 & LC 123/2006):** Bloqueio quando valor estimado do lote ou soma de contratos declarados no ano-calendário exceder `R$ 4.800.000,00`.
-  - **Consistência do Balanço Patrimonial (Art. 69 Lei 14.133/2021):** Equação fundamental em `BigInt` (`Ativo == Passivo + Patrimônio Líquido`) e autenticação documental (`ECD` ou Junta Comercial sem falso positivo tributário).
-  - **Subcontratação Ilícita (Art. 122) & `audit_coverage` em `state/`:** Bloqueio sobre parcela principal habilitatória, impedimento do subcontratado (Art. 122, § 3º) e relatório em disco preservando MCP `< 900B`.
+  - **Consistência do Balanço Patrimonial (Art. 69 Lei 14.133/2021):** Equação fundamental em centavos inteiros (`number` + `Math.round`: `Ativo == Passivo + Patrimônio Líquido`) e autenticação documental (`ECD` ou Junta Comercial sem falso positivo tributário).
+  - **Subcontratação Ilícita (Art. 122) & `audit_coverage` em `state/`:** Bloqueio sobre parcela principal habilitatória, impedimento do subcontratado (Art. 122, § 3º) e relatório em disco preservando MCP `POINTER <= 1800/2048 B`.
 - [ ] **2.1.1 (`Assert 39` — `PoC` Dual-Mode em `audit`):** Visão do Órgão e Inteligência Competitiva/Defesa no edital; seleção exclusiva do 1º colocado provisório na fase externa com `Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`; travas TCU `[POC_ALL_BIDDERS_BURDEN_BLOCK]` e `[POC_SUBJECTIVE_CRITERIA_BLOCK]`.
 - [ ] **2.1.2+ (Expansão `market` — `CATMAT/CATSER` & Preços Homologados 12m):** Aproveitamento da folga `> 20k` chars em `docgov_engine_market` para catálogo `CATMAT/CATSER` flexível (`WARNING`, Top-3 PDM/CATMAT/CATSER) + série histórica 12m integrada à cesta `IN SEGES 65/2021`.
 
 ### SÉRIE `v2.2.x+` (Ex-`v1.8.x` — Ciclo Contratual Completo & Ponte Open-Data, desacoplada de fraude)
 - [ ] **2.2.0 (`docgov_audit_contract_lifecycle`):** Emissor Oficial de ACT (Art. 88 §§ 3º–4º, `[ACT_ISSUANCE_UNEXECUTED_BALANCE_BLOCK]`), Livro-Razão PCA Cross-Caso (Art. 12, VII), Regime `SICX` (Art. 75, § 7º, `[SICX_COMPLEX_OR_CUSTOM_OBJECT_MISUSE_BLOCK]`) e Encerramento/TRD.
-- [ ] **2.2.3 (Mutabilidade Contratual Documental):** Repactuação DEMO (`BigInt`, Art. 135), Fato do Príncipe Tributário Objetivo (`ISS`/`PIS`/`COFINS`/`CPRB`, Art. 134) e Revisão/Reequilíbrio Híbrido (mérito cognitivo Tier 2 Pro; travas objetivas de Matriz de Riscos, delta de `NF-e` e vedação de majoração oportunista de margem no motor).
-- [ ] **2.2.6 (Reajuste & `fetch_official_economic_indices`):** `Shared Open-Data Kernel` (`src/tools/open_data/`), coleta ao vivo `BACEN SGS/Olinda` & `IBGE SIDRA` (`IPCA`, `INPC`, `ICTI`, `IST`, `INCC`) com cache TTL e números-índice plugados no motor `BigInt` de Reajuste (interregno 12 meses).
+- [ ] **2.2.3 (Mutabilidade Contratual Documental):** Repactuação DEMO (centavos inteiros via `number` + `Math.round`, Art. 135), Fato do Príncipe Tributário Objetivo (`ISS`/`PIS`/`COFINS`/`CPRB`, Art. 134) e Revisão/Reequilíbrio Híbrido (mérito cognitivo na camada de síntese avançada Pro; travas objetivas de Matriz de Riscos, delta de `NF-e` e vedação de majoração oportunista de margem no motor).
+- [ ] **2.2.6 (Reajuste & `fetch_official_economic_indices`):** `Shared Open-Data Kernel` (`src/tools/open_data/`), coleta ao vivo `BACEN SGS/Olinda` & `IBGE SIDRA` (`IPCA`, `INPC`, `ICTI`, `IST`, `INCC`) com cache TTL e números-índice plugados no motor em centavos inteiros (`number` + `Math.round`) de Reajuste (interregno 12 meses).
 
 ### SÉRIE `v2.3.x+` (Ex-`v1.9.x` — Expansão Open Data & Conectores Governamentais)
 > **Padrão:** Live API Primary + Cache Dual (`state/open_data/`), suíte hermética offline e validação real `test:live --connector=<ID>`. Credencial CGU não-bloqueante (`[INTEGRITY_PARTIAL_COVERAGE_NO_CGU_KEY_WARNING]`). Sem scraping de certidões ou Diários Oficiais.

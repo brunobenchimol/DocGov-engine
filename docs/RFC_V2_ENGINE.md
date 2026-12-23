@@ -1,5 +1,6 @@
 # RFC: Clean Cut Arquitetural `v2.0.0` — `docgov-engine`
 
+> **Status Atual:** Histórico / Implementado em `v2.0.0`–`v2.0.1` — os contratos vivos e invariantes vigentes estão em [`docs/adr/README.md`](adr/README.md) (`ADR-E01..E15`).
 > **Status:** Aprovada para Execução (`Clean Cut Big Bang` pós-`v1.7.18`)  
 > **Linha de Base (Rollback):** `v1.7.18` (`main @ 9ee84d5`, tagueada e preservada intacta em lockstep com `DocGov`)  
 > **Escopo:** Partição MCP em 4 domínios em binário único (`--domain=<slug>`), higiene determinística anti-`45,2 KB`, testes seletivos em CI, `bun run juris:probe` e inventário formal de *breaking changes*.
