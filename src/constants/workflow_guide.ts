@@ -152,32 +152,33 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
   - Retorno bimodal MCP/CLI (Lei 2: \`INLINE <= 8192 B\` com \`write-behind\` ou \`POINTER <= 2048 B\`, margem \`<= 1800 B\`, com \`await\` síncrono inclusive no inteiro teor).
 
 ### Passo 11: Auditoria de Execução Contratual, Reajuste, Aditivos, Cesta de Preços e PAS (docgov_audit_contract_execution)
-- **Chamada:** \`docgov_audit_contract_execution({ caseDir: "cases/<nome_caso>", contractJsonPath: "cases/<nome_caso>/state/contrato.json", format?: "both" })\`
+- **Chamada:** \`docgov_audit_contract_execution({ workspace_dir: "cases/<nome_caso>/state", contract_json_path: "cases/<nome_caso>/state/contrato.json", compilation_mode?: "NONE", output_format?: "both" })\`
+- **Nota:** \`workspace_dir\` é o **diretório de saída direto** (não acrescenta \`/state\` automaticamente). Todos os 6 tools de auditoria usam \`snake_case\` estrito (CLI: \`--workspace-dir\` / \`-w\`).
 - **Características:**
   - Auditoria determinística de aditivos (limites 25%/50%), reajustamento/repactuação, matcher tripartite NF x Medição x Contrato, Cesta de Preços e PAS Federativo (Dosimetria LINDB Art. 22 / Lei 14.133 / Lei 13.303 / RILC).
 
 ### Passo 12: Governança de Ata de Registro de Preços — ARP (docgov_govern_arp)
-- **Chamada:** \`docgov_govern_arp({ caseDir: "cases/<nome_caso>", arpJsonPath: "cases/<nome_caso>/state/arp.json", format?: "both" })\`
+- **Chamada:** \`docgov_govern_arp({ workspace_dir: "cases/<nome_caso>/state", arp_json_path: "cases/<nome_caso>/state/arp.json", compilation_mode?: "NONE", output_format?: "both" })\`
 - **Características:**
   - Ledger imutável de saldo por item e caronas (teto 50% por órgão não participante e dobro global 2x), prazo de vigência e matriz de compatibilidade técnica/econômica.
 
 ### Passo 13: Julgamento de Propostas, Inexequibilidade, Conluio e Recursos (docgov_evaluate_bidding_proposals)
-- **Chamada:** \`docgov_evaluate_bidding_proposals({ caseDir: "cases/<nome_caso>", biddingJsonPath: "cases/<nome_caso>/state/licitacao.json", mode?: "full" })\`
+- **Chamada:** \`docgov_evaluate_bidding_proposals({ workspace_dir: "cases/<nome_caso>/state", bidding_json_path: "cases/<nome_caso>/state/licitacao.json", evaluation_stance?: "DEFENSE", compilation_mode?: "PROPOSAL_JUDGMENT_OPINION", output_format?: "both" })\`
 - **Características:**
   - Inexequibilidade de engenharia (< 75% e garantia adicional 75%..85%), detecção de Jogo de Planilha, auditoria forense anti-conluio em lote e fase recursal (Art. 165/168).
 
 ### Passo 14: Auditoria de Contratação Direta — Dispensa e Inexigibilidade (docgov_audit_direct_contracting)
-- **Chamada:** \`docgov_audit_direct_contracting({ caseDir: "cases/<nome_caso>", directJsonPath: "cases/<nome_caso>/state/contratacao_direta.json", regime?: "BOTH" })\`
+- **Chamada:** \`docgov_audit_direct_contracting({ workspace_dir: "cases/<nome_caso>/state", direct_json_path: "cases/<nome_caso>/state/contratacao_direta.json", compilation_mode?: "DIRECT_CONTRACTING_OPINION", output_format?: "both" })\`
 - **Características:**
   - Verificação determinística de enquadramento, fracionamento de despesa por PDM/CNAE, singularidade/notória especialização (Art. 74 III) e justificativa de preço.
 
 ### Passo 15: Auditoria de Planilhas e Execução em Regime DEMO (docgov_audit_demo_regime)
-- **Chamada:** \`docgov_audit_demo_regime({ workspace_dir: "cases/<nome_caso>/state", demoJsonPath: "cases/<nome_caso>/state/demo_input.json", outputFormat?: "both" })\`
+- **Chamada:** \`docgov_audit_demo_regime({ workspace_dir: "cases/<nome_caso>/state", demo_json_path: "cases/<nome_caso>/state/demo_input.json", output_format?: "both" })\`
 - **Características:**
   - Auditoria aritmética em centavos inteiros dos Módulos 1 a 6 (Anexo VII-D da IN SEGES 05/2017), Súmula 448 TST, Gross-Up, Lucro Real EFD (Acórdão TCU 1.214/2013), Simples Nacional Anexo IV (Art. 17 XII LC 123/2006), Anexo VI-B (m²), Decreto Federal nº 12.174/2024, expurgo de APT na 1ª prorrogação (Acórdão TCU 1.586/2018), Conta Vinculada (Anexo XII) vs. Fato Gerador e Repactuação Art. 135, compilando \`laudo_pericial_planilha_demo.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 2048 B\`, margem \`<= 1800 B\`).
 
 ### Passo 16: Auditoria de Obras e Serviços de Engenharia (docgov_audit_engineering_works)
-- **Chamada:** \`docgov_audit_engineering_works({ workspace_dir: "cases/<nome_caso>/state", engineeringJsonPath: "cases/<nome_caso>/state/engineering_input.json", outputFormat?: "both" })\`
+- **Chamada:** \`docgov_audit_engineering_works({ workspace_dir: "cases/<nome_caso>/state", engineering_json_path: "cases/<nome_caso>/state/engineering_input.json", output_format?: "both" })\`
 - **Características:**
   - Auditoria determinística de BDI por quartis e fórmula algébrica (Acórdão TCU nº 2.622/2013), BDI Diferenciado (Súmula TCU nº 253), vedação de IRPJ/CSLL (Súmula TCU nº 254), bloqueio de bis in idem de Administração Local/Canteiro/Mobilização e medição proporcional, Curva ABC contra medianas SINAPI/SICRO (Decreto nº 7.983/2013), simetria tributária CPRB (Lei nº 14.973/2024), front-loading no cronograma, Matriz de Riscos em Contratação Integrada/Semi-Integrada e inexequibilidade 75%/85% + Jogo de Planilha, compilando \`laudo_pericial_obras_engenharia.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 2048 B\`, margem \`<= 1800 B\`).
 `.trim();

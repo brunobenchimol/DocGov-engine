@@ -363,4 +363,37 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
       expect(tool.description!.length).toBeLessThanOrEqual(MAX_TOOL_DESCRIPTION_CHARS);
     }
   });
+
+  test("deve alinhar Passos 11–16 de workflow_guide.ts e audit_gen5/6 aos schemas snake_case + workspace_dir", () => {
+    const auditGuide = DOCX_WORKFLOW_GUIDE_TEXT.slice(
+      DOCX_WORKFLOW_GUIDE_TEXT.indexOf("### Passo 11:")
+    );
+    for (const phantom of [
+      "contractJsonPath",
+      "arpJsonPath",
+      "biddingJsonPath",
+      "directJsonPath",
+      "demoJsonPath",
+      "engineeringJsonPath",
+      "caseDir",
+      "outputDir",
+      "outputFormat",
+      "compilationMode",
+      "auditType",
+      "audit_type",
+      'mode?: "full"',
+      'regime?: "BOTH"',
+    ]) {
+      expect(auditGuide).not.toContain(phantom);
+    }
+    expect(auditGuide).not.toMatch(/(?<!output_)format\?:\s*"both"/);
+    expect(auditGuide).toContain("contract_json_path");
+    expect(auditGuide).toContain("arp_json_path");
+    expect(auditGuide).toContain("bidding_json_path");
+    expect(auditGuide).toContain("direct_json_path");
+    expect(auditGuide).toContain("demo_json_path");
+    expect(auditGuide).toContain("engineering_json_path");
+    expect(auditGuide).toContain("workspace_dir");
+    expect(auditGuide).toContain("diretório de saída direto");
+  });
 });
