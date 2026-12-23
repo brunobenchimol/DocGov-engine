@@ -130,7 +130,7 @@ export async function buildFetchJurisHybridEnvelope(args: {
     targetBytes: number
   ) => {
     const byteSize = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
-    // Tier 3 (podável primeiro): metadados cosméticos/longos
+    // P3 (podável primeiro): metadados cosméticos/longos
     if (byteSize() > targetBytes) {
       payload.relator = payload.relator.slice(0, 24);
       payload.colegiado = payload.colegiado.slice(0, 24);
@@ -142,7 +142,7 @@ export async function buildFetchJurisHybridEnvelope(args: {
       // Nunca truncar palavra no meio: se composto ("A / B"), preservar o 1º enum completo
       payload.outcome = payload.outcome.split("/")[0].trim();
     }
-    // Tier 2 (compactável): section_index_summary
+    // P2 (compactável): section_index_summary
     if (byteSize() > targetBytes && payload.section_index_summary) {
       const parts = payload.section_index_summary.split("|");
       payload.section_index_summary = parts.slice(0, 4).join("|");

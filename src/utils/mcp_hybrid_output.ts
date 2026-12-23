@@ -192,7 +192,7 @@ export async function buildHybridMcpEnvelope<T extends Record<string, any>>(
     options.pointerSafeMarginBytes ?? DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES
   );
 
-  // Prioridade explícita de poda em POINTER (Tier 1 intocável / Tier 2 compactável / Tier 3 podável primeiro)
+  // Prioridade explícita de poda em POINTER (P1 intocável / P2 compactável / P3 podável primeiro)
   if (options.compactForPointer) {
     options.compactForPointer(pointerPayload, targetBytes);
   }

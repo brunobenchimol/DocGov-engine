@@ -89,7 +89,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
     - Dentro de tabelas (\`<w:tc>\`): mantém o marcador literal separado por \`<w:r><w:tab/></w:r>\` com *Hanging Indent* (\`<w:ind w:left w:hanging>\` + \`<w:tabs>\`).
   - **Pipeline Híbrido de Exportação DOCX para PDF (v0.9.5 / v1.0.0):**
     - Suporta \`outputFormat: "docx" | "pdf" | "both"\`.
-    - Seleção automática em 2 níveis: **Tier 1** (MS Word COM via PowerShell no Windows/WSL Interop com 100% de fidelidade visual) com fallback transparente para **Tier 2** (Pure-JS standalone determinístico via pdf-lib + xmldom + JSZip sem dependências de SO).
+    - Seleção automática em 2 níveis: **Word COM (primário)** (MS Word COM via PowerShell no Windows/WSL Interop com 100% de fidelidade visual) com fallback transparente para **Pure-JS (fallback)** (standalone determinístico via pdf-lib + xmldom + JSZip sem dependências de SO).
     - Quando \`outputFormat: "pdf"\`, a auto-inspeção analisa diretamente o arquivo \`.pdf\` gerado.
   - **Auto-Inspeção Integrada:** Grava automaticamente \`state/inspecao_<stem>.json\` e o espelho linear de auditoria \`state/visao_auditoria_<stem>.md\` na pasta \`state/\` do caso, dispensando rodar \`inspect_doc\` novamente.
   - Retorna envelope \`SUMMARY\` (\`delivery_mode: "SUMMARY"\`, \`read_file_required: false\`, \`< 1 KB\`) contendo \`status\`, \`outputPath\`, \`pdf_path\` (se gerado), \`inspection_path\`, \`visao_auditoria_path\` e \`next_step_hint\`.

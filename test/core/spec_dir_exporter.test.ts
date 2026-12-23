@@ -151,14 +151,44 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     expect(coreContent).not.toMatch(/^## 2\./m);
     expect(extractHeadingLevels(coreContent).slice(0, 2)).toEqual([1, 2]);
 
+    expect(coreContent).toContain("22.825");
+    expect(coreContent).toContain("unpdf@^3.1.0");
+    expect(coreContent).toContain("P1");
+    expect(coreContent).toContain("P2");
+    expect(coreContent).toContain("P3");
+    expect(coreContent).toContain("colSpan >= 3");
+    expect(coreContent).toContain("ADR-E01");
+
     for (const modName of ["docx.md", "pncp.md", "juris.md", "audit_gen5.md", "audit_gen6.md"]) {
       const modContent = modularFiles[`specs/${modName}`];
       expect(modContent).toContain("[← Voltar ao Índice Canônico](../skill_spec.md)");
-      expect(modContent).toContain("[Protocolo Transversal (Itens 5..33)](core_protocol.md)");
+      expect(modContent).toContain("[Protocolo Transversal](core_protocol.md)");
       const levels = extractHeadingLevels(modContent);
       expect(levels[0]).toBe(1);
       expect(levels[1]).toBe(2);
       expect(levels[2]).toBe(3);
+    }
+
+    const forbiddenLegacyTokens = [
+      "Itens 5..33",
+      "autoTriggerKeywords",
+      "agu_catalog",
+      "tce_mg_catalog",
+      "tce_pr_catalog",
+      "Sub-Assert 29.",
+      "unpdf@2.1",
+      "POINTER <= 1024",
+      "< 900 bytes",
+      "Tier 1",
+      "Tier 2",
+      "Tier 3",
+      "BigInt",
+    ];
+    for (const [relPath, content] of Object.entries(modularFiles)) {
+      if (!relPath.endsWith(".md")) continue;
+      for (const token of forbiddenLegacyTokens) {
+        expect(content, `${relPath} não deve conter "${token}"`).not.toContain(token);
+      }
     }
   });
 

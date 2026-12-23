@@ -136,7 +136,7 @@ export interface ConvertDocxToPdfResult {
 }
 
 // ============================================================================
-// 2. Tier 1: Automação Silenciosa via MS Word COM (Windows ou WSL Interop)
+// 2. Word COM (primário): Automação Silenciosa via MS Word COM (Windows ou WSL Interop)
 // ============================================================================
 
 function isWindowsOrWsl(): { isWindows: boolean; isWsl: boolean } {

@@ -6,7 +6,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { sanitizeXmlString } from "../xml.ts";
 
 // ============================================================================
-// Sanitizador WinAnsi & Renderizador Vetorial Standalone Pure-JS (Tier 2)
+// Sanitizador WinAnsi & Renderizador Vetorial Standalone Pure-JS (fallback)
 // ============================================================================
 
 export function sanitizeTextForPdf(text: string): string {

@@ -192,7 +192,7 @@ export function buildSpecDomainManifest(): SpecDomainManifest {
 
 function buildSkillSpecIndexMarkdown(manifest: SpecDomainManifest): string {
   const routingRows = [
-    `| Regras transversais: PDF/OCR, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), \`TCE-SP/MG/PR\`, \`PAdES/NF-e\`, \`%TEMP%\` efêmero e histórico normativo (Itens \`5..33\`) | SE precisar consultar diretrizes transversais de parsing, OpenXML, forense, OCR ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
+    `| Regras transversais: Lei 2 Bimodal, domínios MCP, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), PDF \`unpdf@^3.1.0\`, forense \`PAdES/NF-e\`, jurisprudência Live-First e índice \`docs/adr/ADR-E01..E15\` | SE precisar consultar diretrizes transversais de arquitetura, parsing, OpenXML, forense ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
     ...SPEC_DOMAIN_ROUTES.map(
       (route) =>
         `| ${route.title} | ${route.triggerCondition} | [specs/${route.fileName}](specs/${route.fileName}) |`,
@@ -263,7 +263,7 @@ function buildCoreProtocolMarkdown(): string {
       "",
       "---",
       "",
-      "## Diretrizes Técnicas e Capacidades Transversais (Itens 5 a 33)",
+      "## Diretrizes Técnicas e Protocolo Transversal",
       "",
       `> As diretrizes globais de comunicação MCP (Itens 1 a 4 — Lei 2 Bimodal, Lei 3 Exact Copy-Paste, Lei 5 Neutralidade Institucional e Lei 6 Cache Global) residem em [../${SPEC_DIR_ENTRY_FILE}](../${SPEC_DIR_ENTRY_FILE}).`,
       "",
@@ -277,7 +277,7 @@ function buildDomainModuleMarkdown(route: SpecDomainRoute): string {
     [
       `# Especificação de Domínio — ${route.title} (docgov-engine v${VERSION})`,
       "",
-      `[← Voltar ao Índice Canônico](../${SPEC_DIR_ENTRY_FILE}) · [Protocolo Transversal (Itens 5..33)](${SPEC_DIR_CORE_PROTOCOL_FILE})`,
+      `[← Voltar ao Índice Canônico](../${SPEC_DIR_ENTRY_FILE}) · [Protocolo Transversal](${SPEC_DIR_CORE_PROTOCOL_FILE})`,
       "",
       "---",
       "",

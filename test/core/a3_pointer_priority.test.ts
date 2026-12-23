@@ -10,7 +10,7 @@ import {
 import { flushPendingWrites } from "../../src/utils/fs_safe_io.ts";
 import { buildHybridMcpEnvelope } from "../../src/utils/mcp_hybrid_output.ts";
 
-describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, Tier 1/2/3 e syncCompanionWrites)", () => {
+describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, P1/P2/P3 e syncCompanionWrites)", () => {
   const tempDirs: string[] = [];
   const origInline = process.env.MCP_INLINE_MAX_BYTES;
   const origPointer = process.env.MCP_POINTER_MAX_BYTES;
@@ -41,7 +41,7 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, Tier 1/2/3 e syncCompa
     expect(DEFAULT_MCP_POINTER_MAX_BYTES).toBe(2048);
   });
 
-  test("2. POINTER preserva Tier 1 (intocável), compacta Tier 2 e poda Tier 3 sem [ALERTA_HOST_CAP]", async () => {
+  test("2. POINTER preserva P1 (intocável), compacta P2 e poda P3 sem [ALERTA_HOST_CAP]", async () => {
     process.env.MCP_INLINE_MAX_BYTES = "512";
     const dir = makeTempDir("tiers");
     const primaryPath = join(dir, "state", "dossie.md");
@@ -74,12 +74,12 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, Tier 1/2/3 e syncCompa
       writeMode: "write_behind",
       compactForPointer: (payload, targetBytes) => {
         const size = () => Buffer.byteLength(JSON.stringify(payload), "utf8");
-        // Tier 3 (podado primeiro)
+        // P3 (podado primeiro)
         if (size() > targetBytes) {
           delete (payload as any).cosmetic_note;
           delete (payload as any).cosmetic_counter;
         }
-        // Tier 2 (compactável)
+        // P2 (compactável)
         if (size() > targetBytes && Array.isArray((payload as any).section_index_summary)) {
           (payload as any).section_index_summary = (payload as any).section_index_summary
             .slice(0, 4)
@@ -96,7 +96,7 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, Tier 1/2/3 e syncCompa
     );
     expect(res.json).not.toContain("ALERTA_HOST_CAP");
 
-    // Tier 1 intocável
+    // P1 intocável
     expect(res.payload.decision).toBe("IMPUGNAR_ITEM");
     expect(res.payload.artifact_path).toBe("state/dossie.md");
     expect(res.payload.full_content_path).toBe("state/conteudo_integral_edital.md");
@@ -108,11 +108,11 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, Tier 1/2/3 e syncCompa
       res.payload.blocking_tags.some((t: string) => /^\[\+\d+_TAGS_NO_DOSSIE\]$/.test(t))
     ).toBe(true);
 
-    // Tier 3 podado
+    // P3 podado
     expect((res.payload as any).cosmetic_note).toBeUndefined();
     expect((res.payload as any).cosmetic_counter).toBeUndefined();
 
-    // Tier 2 compactado
+    // P2 compactado
     expect(typeof (res.payload as any).section_index_summary).toBe("string");
   });
 
