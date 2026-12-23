@@ -450,7 +450,7 @@ export async function fetchPncpContract(
 }
 
 /**
- * Formata o resultado sintético de fetch_pncp garantindo payload estrito < 900 bytes (Lei 2)
+ * Formata o resultado compacto de fetch_pncp (Lei 2 — base para INLINE/POINTER <= 1800B)
  */
 export function formatFetchPncpSyntheticResult(
   result: FetchPncpResult

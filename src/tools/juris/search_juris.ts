@@ -216,7 +216,7 @@ export async function searchJuris(
 
 /**
  * Formata o retorno sintético MCP.
- * Quando `options.compact !== false` (chamada legada direta), aplica teto < 900 bytes (Lei 2).
+ * Quando `options.compact !== false` (chamada legada direta), aplica margem segura POINTER <= 1800B (Lei 2).
  * Em chamadas bimodais (`compact: false`), devolve payload integral para decisão INLINE/POINTER.
  */
 export function formatSearchJurisSyntheticResult(

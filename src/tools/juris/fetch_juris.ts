@@ -175,7 +175,7 @@ export async function fetchJuris(
 }
 
 /**
- * Formata o retorno sintético MCP estritamente abaixo de 900 bytes (Lei 2).
+ * Formata o retorno compacto MCP (Lei 2 — base para INLINE/POINTER <= 1800B).
  */
 export function formatFetchJurisSyntheticResult(
   result: {

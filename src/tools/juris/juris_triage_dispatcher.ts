@@ -336,7 +336,7 @@ function compactSingleGenericBlock(
 }
 
 /**
- * Compacta payloads sintéticos (INLINE fallback / POINTER <= 880B / CLI compacto)
+ * Compacta payloads sintéticos (INLINE fallback / POINTER <= 1800B / CLI compacto)
  * aplicando ordem determinística de descarte multi-bloco e preservando invariantes.
  */
 export function compactSearchJurisSyntheticPayload(

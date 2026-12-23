@@ -478,7 +478,7 @@ describe("TST Precedent Triage v1.7.2 — Integração A/B, Isolamento & Invaria
     expect((sj.inputSchema.properties as any).triage_mode?.enum).toEqual(["triaged", "raw", "compare"]);
   });
 
-  it("11. regressão Sub-Assert 29.13: campos não-string (indexacao array, null, objeto) não lançam TypeError", () => {
+  it("11. regressão de tipagem: campos não-string (indexacao array, null, objeto) não lançam TypeError", () => {
     expect(asCleanText(["A", "B"])).toBe("A; B");
     expect(asCleanText(null)).toBe("");
     expect(asCleanText({ bad: true })).toBe("");

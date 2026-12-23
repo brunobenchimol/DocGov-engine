@@ -414,7 +414,7 @@ export async function searchPncpContracts(
 }
 
 /**
- * Formata o resultado sintético de search_pncp garantindo payload estrito < 900 bytes (Lei 2)
+ * Formata o resultado compacto de search_pncp (Lei 2 — base para INLINE/POINTER <= 1800B)
  */
 export function formatSearchPncpSyntheticResult(
   result: SearchPncpResult

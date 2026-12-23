@@ -56,7 +56,7 @@ export function isTextOrMarkdownFile(filePath: string, buf: Buffer): boolean {
 }
 
 // ============================================================================
-// Formatação de Retorno Sintético (< 900 bytes — Lei 2)
+// Formatação de Retorno Compacto (Lei 2 — base para envelope bimodal INLINE/POINTER <= 1800B)
 // ============================================================================
 
 export function formatInspectDocSyntheticResult(

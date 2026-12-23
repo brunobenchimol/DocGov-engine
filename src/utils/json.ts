@@ -246,7 +246,7 @@ export function unflattenDotKeys(obj: any): any {
 export const unflattenDotNotation = unflattenDotKeys;
 
 // ============================================================================
-// Helpers Compartilhados de Envelope Sintético MCP (< 900B — Lei 2)
+// Helpers Compartilhados de Envelope Compacto MCP (Lei 2 — POINTER <= 1800B / SUMMARY < 1024B)
 // ============================================================================
 
 export function formatCompactMcpPath(

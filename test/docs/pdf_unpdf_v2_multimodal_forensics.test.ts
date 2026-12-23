@@ -218,7 +218,7 @@ async function createMinimalDocxBuffer(meta: {
   return (await zip.generateAsync({ type: "nodebuffer" })) as Buffer;
 }
 
-describe("unpdf@2.1.0+ Multimodal Assets, 5 Page Classes & Dual PDF/DOCX Forensics (v1.6.2)", () => {
+describe("unpdf@^3.1.0 Multimodal Assets, 5 Page Classes & Dual PDF/DOCX Forensics (v1.6.2/v2.0.1)", () => {
   it("1. classifyPdfPage deve distinguir estritamente as 5 classes canônicas", () => {
     expect(
       classifyPdfPage({ visibleChars: 600, invisibleTextLength: 0, imageCount: 0, imageCoverage: 0 })

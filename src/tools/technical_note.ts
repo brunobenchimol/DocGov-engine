@@ -339,7 +339,7 @@ export function formatTechnicalNoteSyntheticResult(
   };
 
   const summary = buildSummaryMcpEnvelope(payload).payload;
-  // Garante cumprimento rigoroso da Lei 2 (< 1024 bytes UTF-8 com folga segura < 900 bytes)
+  // Garante cumprimento rigoroso da Lei 2 (SUMMARY < 1024 B UTF-8 com margem preventiva < 900 B)
   if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 900) {
     summary.message = "Nota Técnica gerada com sucesso.";
   }
