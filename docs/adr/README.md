@@ -1,0 +1,46 @@
+# Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
+
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.1`).
+
+> **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E15`) e a camada cognitiva/operacional.
+
+## Índice de ADRs (`ADR-E01` .. `ADR-E15`)
+
+| ID | Título | Status | Módulo Principal |
+| :--- | :--- | :---: | :--- |
+| [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) | Lei 2 Bimodal (`INLINE` / `POINTER` `P1/P2/P3` / `SUMMARY`) | Ativo | `src/config/mcp_limits.ts`, `src/utils/mcp_hybrid_output.ts` |
+| [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) | Isolamento de 4 Domínios MCP & `docgov_engine_all` | Ativo | `src/bin.ts`, `src/mcp/server.ts`, `scripts/domain_manifest.ts` |
+| [ADR-E03](ADR-E03-path-jail-eng10-and-ephemeral-scope.md) | Path Jail (`ENG-10`) & Escopos Efêmeros Isolados | Ativo | `src/utils/paths.ts`, `src/utils/workspace_paths.ts` |
+| [ADR-E04](ADR-E04-a3-anatomical-caps.md) | Caps Anatômicos A3 em `state/` | Ativo | `src/tools/inspect/audit_view_split.ts`, `src/tools/juris/anatomical_markdown.ts` |
+| [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) | Lei 3, `unknown_keys` & Equalização Gen5/Gen6 | Ativo | `src/contracts/gen5_contract_errors.ts`, `src/utils/forensics/gen6_contract_guard.ts` |
+| [ADR-E06](ADR-E06-openxml-structural-guardrails.md) | Guardrails Estruturais OpenXML (`<w:tc>`, `vMerge`, Guarda `C2`) | Ativo | `src/tools/openxml/markdown_table_converter.ts`, `src/tools/openxml/table_slot_builder.ts` |
+| [ADR-E07](ADR-E07-post-compilation-integrity-scanners.md) | Scanners de Integridade Pós-Compilação | Ativo | `src/tools/inspect/integrity_scanner.ts` |
+| [ADR-E08](ADR-E08-placeholder-highlight-default.md) | Destaque Padrão de Placeholders (`highlightPlaceholders: true`) | Ativo | `src/tools/openxml/highlight_and_comments.ts` |
+| [ADR-E09](ADR-E09-integer-cents-arithmetic.md) | Aritmética em Centavos Inteiros (`number` + `Math.round`) | Ativo | `src/core/budget_auditor.ts`, `src/demo_costs/`, `src/engineering/` |
+| [ADR-E10](ADR-E10-pdf-five-classes-unpdf-v3.md) | Pipeline PDF em 5 Classes sobre `unpdf@^3.1.0` | Ativo | `src/utils/pdf.ts`, `src/utils/pdf/` |
+| [ADR-E11](ADR-E11-juris-live-first-and-stj-triage.md) | Jurisprudência Live-First (TTL 24h) & Triagem `STJ` (`PUIL`/`SIRDR`) | Ativo | `src/tools/juris/providers/base_provider.ts`, `src/tools/juris/stj_precedent_triage.ts` |
+| [ADR-E12](ADR-E12-versionless-http-user-agents.md) | Perfis HTTP `User-Agent` sem Versão SemVer do Motor | Ativo | `src/config/user_agents.ts` |
+| [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) | Teto de Handshake (`<= 4 KB`) & Exportador Modular v2 | Ativo | `src/constants/instructions.ts`, `src/mcp/spec_exporter.ts` |
+| [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) | Normalização Universal Unicode `NFD -> NFC` na Ingestão | Ativo | `src/utils/text.ts`, `src/utils/archives.ts` |
+| [ADR-E15](ADR-E15-dual-modularity-guard.md) | Guard Duplo de Modularidade (`<= 500L` e `<= 43 KB`) | Ativo | `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts` |
+
+## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.1`)
+
+| Termo / Referência Legada | Contrato / Referência Atual (`v2.0.1`) | ADR |
+| :--- | :--- | :---: |
+| `Itens 5..33` (`core_protocol.md`) | Seções semânticas organizadas por domínio técnico | [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) |
+| `ENG-01..08`, `ENG-11..16` (códigos soltos) | Contratos descritos em `specs/core_protocol.md` e `ADR-E01..E15` | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
+| `ENG-09` | Normalização Unicode `NFD -> NFC` na ingestão | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) |
+| `ENG-10` | Path Jail (`cases/<slug>/`) & escopo efêmero `%TEMP%/docgov_ephemeral_inspect/` | [ADR-E03](ADR-E03-path-jail-eng10-and-ephemeral-scope.md) |
+| `Leis 4, 5, 6, 8, 9` (numeração antiga em prose de specs) | Estatuto atual de 9 Leis (`AGENTS.md`) + `ADR-E01..E15` | [ADR-E15](ADR-E15-dual-modularity-guard.md) |
+| `Tier 1 / Tier 2` (conversão DOCX→PDF) | `Word COM (primário)` / `Pure-JS (fallback)` | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
+| `Tier 1 / Tier 2 / Tier 3` (poda `POINTER`) | Prioridade explícita **`P1` (intocável) / `P2` (compactável) / `P3` (podável)** | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
+| `BigInt` (em descrições de auditoria orçamentária/DEMO) | Centavos inteiros e *basis points* via `number` + `Math.round` | [ADR-E09](ADR-E09-integer-cents-arithmetic.md) |
+| `880 B` / `900 B` / `1024 B` (teto único de retorno) | `INLINE <= 8192 B` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1024 B` | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
+| `unpdf@2.1+` / `unpdf@2.1.0+` | `unpdf@^3.1.0` (zero dependências nativas de canvas) | [ADR-E10](ADR-E10-pdf-five-classes-unpdf-v3.md) |
+| `colSpan >= 4` (regra `C2` antiga em changelog) | `C_k` (`colSpan <= 2`) → `C_{k+1}` (`colSpan >= 3` ou `cells.length <= 3`) | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
+| `autoTriggerKeywords` / catálogos curados congelados | Roteamento explícito + Live-First TTL 24h; `{tst,tce_sp,tcm_pa}_catalog.ts` só normalizam IDs | [ADR-E11](ADR-E11-juris-live-first-and-stj-triage.md) |
+| `proposal_decision` (Gen6) | Campo podado na equalização `v2.0.1` (`unknown_keys` rejeita) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `auditType` / `audit_type` (Gen5) | Antigo no-op removido na equalização `v2.0.1` (`unknown_keys` rejeita) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `raw.output_dir` / `outputDir` / `caseDir` (Gen5/Gen6) | Parâmetro único `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `docgov_engine` (servidor agregado `--domain=all`) | **`docgov_engine_all`** (`--domain=all`, 16 ferramentas) | [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) |

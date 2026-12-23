@@ -1,0 +1,8 @@
+# ADR-E11 — Jurisprudência Live-First (TTL 24h) & Triagem `STJ` (`PUIL`/`SIRDR`)
+
+- **Status:** Ativo (`v2.0.1`)
+- **Contexto:** Catálogos estáticos congelados e acionamento implícito por palavras-chave (`autoTriggerKeywords`) geravam vieses, resultados obsoletos e mistura entre precedentes qualificados e incidentes não classificados.
+- **Decisão:** Operar as 12 cortes (`TCU`, `STJ`, `STF`, `TST`, `AGU`, `TCE-PA`, `TCM-PA`, `TCE-CE`, `TCDF`, `TCE-SP`, `TCE-MG`, `TCE-PR`) sobre `BaseJurisdictionProvider` + `juris_ttl_cache.ts` (Live-First → TTL 24h → `CACHE_TTL_FALLBACK` → `LIVE_FAILED`), sem catálogos congelados nem acionamento implícito. Os arquivos `{tst,tce_sp,tcm_pa}_catalog.ts` atuam exclusivamente como **normalizadores puros de ID/alias**. Na triagem `STJ`, **`PUIL`** entra em `precedentes_qualificados` e **`SIRDR`** permanece em `nao_classificado`.
+- **Invariante Protegida:** Transparência cognitiva (`live_degraded`, `source`, `stj_corpus_status`), zero fabricação de texto normativo e neutralidade nas buscas (`stance: "NEUTRAL"`, `regime: "AUTO"`).
+- **Onde Vive (`src` + `test`):** `src/tools/juris/providers/base_provider.ts`, `src/tools/juris/providers/juris_ttl_cache.ts`, `src/tools/juris/providers/{tst,tce_sp,tcm_pa}_catalog.ts`, `src/tools/juris/stj_precedent_triage.ts`, `test/juris/federal_courts.test.ts`, `test/juris/state_courts.test.ts`, `test/juris/municipal_courts.test.ts`, `test/juris/stj_wave3_provider.test.ts`.
+- **Critério de Revogação:** Alterações em baldes de triagem ou política de TTL exigem validação contra fonte oficial (`juris:probe` / `test:live:juris`) e atualização das suítes de contrato.
