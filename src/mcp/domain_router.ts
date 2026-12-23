@@ -12,7 +12,8 @@ export const CANONICAL_MCP_DOMAINS: readonly McpDomainSlug[] = [
   "audit",
 ];
 
-export const DEFAULT_MCP_SERVER_NAME = "docgov_engine";
+export const MCP_SERVER_NAME_PREFIX = "docgov_engine";
+export const DEFAULT_MCP_SERVER_NAME = "docgov_engine_all";
 
 export interface McpDomainSelection {
   domains: McpDomainSlug[];
@@ -42,7 +43,7 @@ export function normalizeMcpDomains(
 
 /**
  * Resolve o serverInfo.name determinístico:
- * - all (4 domínios) -> "docgov_engine"
+ * - all (4 domínios) -> "docgov_engine_all"
  * - único           -> "docgov_engine_<slug>"
  * - CSV múltiplo    -> "docgov_engine_<s1>_<s2>" (ordem canônica)
  */
@@ -53,7 +54,7 @@ export function resolveServerInfoName(
   if (ordered.length === CANONICAL_MCP_DOMAINS.length) {
     return DEFAULT_MCP_SERVER_NAME;
   }
-  return `${DEFAULT_MCP_SERVER_NAME}_${ordered.join("_")}`;
+  return `${MCP_SERVER_NAME_PREFIX}_${ordered.join("_")}`;
 }
 
 /**
@@ -68,7 +69,7 @@ export function isJurisBgSyncRequired(
 
 /**
  * Faz o parse estrito da flag `--domain` (aceita `--domain=<v>` ou `--domain <v>`).
- * - Ausente ou `--domain=all` -> todos os 4 domínios, `serverName = "docgov_engine"`.
+ * - Ausente ou `--domain=all` -> todos os 4 domínios, `serverName = "docgov_engine_all"`.
  * - Rejeita `core`, slugs inválidos, valor vazio, `--domain` sem valor e `all` misturado em CSV.
  */
 export function parseMcpDomainSelection(

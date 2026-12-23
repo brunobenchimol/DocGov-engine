@@ -44,7 +44,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
   test("1. initialize via stdio deve expor versão corrente e instruções canônicas sem inflar regra interna", () => {
     const serverInfo = client.getServerVersion();
-    expect(serverInfo?.name).toBe("docgov_engine");
+    expect(serverInfo?.name).toBe("docgov_engine_all");
     expect(serverInfo?.version).toBe(VERSION);
 
     const instructions = client.getInstructions() ?? "";

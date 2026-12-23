@@ -106,7 +106,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     const manifest = JSON.parse(modularFiles["manifest.json"]);
     expect(manifest.schema_version).toBe(2);
     expect(manifest.engine_version).toBe(VERSION);
-    expect(manifest.default_server_name).toBe("docgov_engine");
+    expect(manifest.default_server_name).toBe("docgov_engine_all");
     expect(manifest.domain_order).toEqual(["docs", "market", "juris", "audit"]);
     expect(manifest.total_tools).toBe(16);
     expect(manifest.total_tools_list_chars).toBe(JSON.stringify(tools).length);

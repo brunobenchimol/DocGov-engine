@@ -61,12 +61,12 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
     expect(parseMcpDomainSelection([])).toEqual({
       domains: [...CANONICAL_MCP_DOMAINS],
       isAll: true,
-      serverName: "docgov_engine",
+      serverName: "docgov_engine_all",
     });
     expect(parseMcpDomainSelection(["--mcp", "--domain=all"])).toEqual({
       domains: [...CANONICAL_MCP_DOMAINS],
       isAll: true,
-      serverName: "docgov_engine",
+      serverName: "docgov_engine_all",
     });
     expect(parseMcpDomainSelection(["--mcp", "--domain=docs"])).toEqual({
       domains: ["docs"],
@@ -128,7 +128,7 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
       {
         label: "all",
         args: [],
-        serverName: "docgov_engine",
+        serverName: "docgov_engine_all",
         tools: [
           "bootstrap_case",
           "inspect_doc",
