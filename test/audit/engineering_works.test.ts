@@ -407,6 +407,15 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     ).rejects.toThrow(
       "NÃO faça leituras exploratórias no repositório. Reescreva imediatamente o arquivo utilizando estritamente o contrato abaixo:"
     );
+    for (const legacyDirKey of ["output_dir", "outputDir", "case_dir", "caseDir", "workspaceDir"]) {
+      await expect(
+        auditEngineeringWorks({
+          case_id: "PROC-LEGACY-DIR",
+          [legacyDirKey]: join(tempDir, "legacy"),
+          bdi_evaluation: { declared_bdi_pct: 22.12 },
+        } as any)
+      ).rejects.toThrow(`unknown_keys: [${legacyDirKey}]`);
+    }
 
     const schemaProps = ENGINEERING_WORKS_TOOL_DEFINITION.inputSchema.properties as any;
     expect(schemaProps.bdi_evaluation.properties.declared_bdi_bps).toBeDefined();

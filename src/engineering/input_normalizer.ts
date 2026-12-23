@@ -274,7 +274,7 @@ export function normalizeEngineeringWorksInput(rawObj: any): EngineeringWorksAud
   const bdi_evaluation = normalizeBdiInput(raw);
 
   return {
-    workspace_dir: pickFirstDefined(raw.workspace_dir, raw.output_dir),
+    workspace_dir: raw.workspace_dir,
     case_id: pickFirstDefined(raw.case_id, raw.process_id),
     contract_regime: pickFirstDefined(raw.contract_regime, raw.legal_regime),
     work_typology: pickFirstDefined(raw.work_typology, raw.typology, raw.tipologia_obra, "CONSTRUCAO_EDIFICIOS"),

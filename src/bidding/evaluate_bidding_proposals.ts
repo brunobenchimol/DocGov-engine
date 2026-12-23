@@ -58,7 +58,6 @@ async function buildCompactSyntheticResult(
     engine_version: dossier.engine_version,
     process_id: dossier.process_id,
     decision: dossier.decision,
-    proposal_decision: dossier.decision,
     blocking_tags: [...dossier.blocking_tags],
     act_forensic_alerts_count: dossier.act_forensics.total_alerts,
     compiled_docs_count: compiledNames.length,
@@ -93,9 +92,6 @@ async function buildCompactSyntheticResult(
       }
       if (minSizeOf() > targetBytes && synthetic.unknown_keys) {
         delete synthetic.unknown_keys;
-      }
-      if (minSizeOf() > targetBytes) {
-        delete synthetic.proposal_decision;
       }
       if (minSizeOf() > targetBytes) {
         delete synthetic.compiled_docs_count;

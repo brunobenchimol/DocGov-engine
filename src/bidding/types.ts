@@ -371,7 +371,6 @@ export interface BiddingSyntheticResult extends McpDeliveryEnvelopeFields {
   engine_version: string;
   process_id: string;
   decision: string;
-  proposal_decision?: string;
   blocking_tags: string[];
   act_forensic_alerts_count?: number;
   compiled_docs_count?: number;

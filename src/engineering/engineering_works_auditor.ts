@@ -138,6 +138,14 @@ export async function auditEngineeringWorks(
   synthetic: EngineeringWorksSyntheticResult;
 }> {
   const { raw: unnormalizedRaw, sourceFilePath } = parseInputTarget(inputOrPath);
+  const removedDirKeys = ["output_dir", "outputDir", "case_dir", "caseDir", "workspaceDir"].filter(
+    (k) => unnormalizedRaw && typeof unnormalizedRaw === "object" && Object.prototype.hasOwnProperty.call(unnormalizedRaw, k)
+  );
+  if (removedDirKeys.length > 0) {
+    throw createEngineeringWorksContractError(
+      `Chave(s) de diretório removida(s) em unknown_keys: [${removedDirKeys.join(", ")}]. Zero alias silencioso (Lei 3): use exclusivamente 'workspace_dir' (diretório de saída direto, ex.: "cases/<nome_caso>/state").`
+    );
+  }
   const raw = normalizeEngineeringWorksInput(unnormalizedRaw);
   if (!raw.bdi_evaluation) {
     throw createEngineeringWorksContractError(

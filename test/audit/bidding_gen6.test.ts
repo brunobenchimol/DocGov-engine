@@ -449,6 +449,8 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
     );
 
     expect(appealRes.dossier.decision).toBe("REJECTED");
+    expect((appealRes.synthetic as any).proposal_decision).toBeUndefined();
+    expect("proposal_decision" in appealRes.synthetic).toBe(false);
     expect(appealRes.dossier.blocking_tags).toContain("[APPEAL_UNTIMELY_3_BUSINESS_DAYS_BLOCK]");
     expect(appealRes.dossier.blocking_tags).toContain("[APPEAL_THEMATIC_INNOVATION_OUTSIDE_INTENT_BLOCK]");
     expect(existsSync(appealRes.dossier.compiled_artifacts?.appeal_petition_docx_path!)).toBe(true);
