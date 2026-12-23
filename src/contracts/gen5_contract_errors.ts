@@ -173,18 +173,17 @@ const CONTRACT_ROOT_ALLOWED_KEYS = new Set([
   "current_value", "currentValue", "increase_pct", "increasePct", "gross_increase_pct",
   "decrease_pct", "decreasePct", "gross_decrease_pct", "compensated_attempt",
   "compensatedAttempt", "is_consensual", "isConsensual", "unilateral",
-  "compilation_mode", "compilationMode", "mode", "output_format", "outputFormat",
-  "format", "caseDir", "outputDir", "auditType", "type",
+  "workspace_dir", "compilation_mode", "output_format",
 ]);
 
 const ARP_ROOT_ALLOWED_KEYS = new Set([
   ...ARP_GOVERNANCE_RECOGNIZED_KEYS,
-  "caseDir", "outputDir", "participating_organs", "arp_months", "is_second_year_renewal",
+  "workspace_dir", "participating_organs", "arp_months", "is_second_year_renewal",
   "renew_quantities_second_year", "has_edital_renewal_clause", "has_advantage_proof",
   "derived_contract_duration_months", "is_umbrella_or_single_lot", "is_umbrella_single_lot",
   "isUmbrellaLot", "has_granulated_calculation_memory", "has_granular_memory_and_justification",
   "hasTechnicalJustification", "prior_adhesions_qty", "accumulated_adhesions_qty",
-  "compilation_mode", "compilationMode", "mode", "output_format", "outputFormat", "format",
+  "compilation_mode", "output_format",
 ]);
 
 const ARP_ITEM_ALLOWED_KEYS = new Set([

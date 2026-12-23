@@ -73,7 +73,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
           requires_cumulative_capital_and_equity: false,
         },
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(dossier.status).toBe("success");
@@ -111,7 +111,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
         requires_cumulative_capital_and_equity: true,
         required_min_equity_or_capital_pct: 15,
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(dossier.status).toBe("blocked");
@@ -144,7 +144,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
         },
         estimated_total_value: 1000000,
       },
-      { outputDir: makeTmpDir(), compilationMode: "NONE" }
+      { workspaceDir: makeTmpDir(), compilationMode: "NONE" }
     );
     expect(hstRes.dossier.blocking_tags).toContain("[ICT_UNBOUNDED_TECHNICAL_HOUR_PARADOX_BLOCK]");
     expect(hstRes.dossier.blocking_tags).toContain("[TECH_CAPACITY_EXCEEDS_50PCT_BLOCK]");
@@ -187,7 +187,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
           },
         ],
       },
-      { outputDir: outDir, compilationMode: "BOTH", outputFormat: "both" }
+      { workspaceDir: outDir, compilationMode: "BOTH", outputFormat: "both" }
     );
 
     expect(dossier.act_forensics.total_alerts).toBe(7);
@@ -261,7 +261,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
           patrimonio_liquido: 800000,
         },
       },
-      { outputDir: outDir, compilationMode: "PROPOSAL_JUDGMENT_OPINION", outputFormat: "docx" }
+      { workspaceDir: outDir, compilationMode: "PROPOSAL_JUDGMENT_OPINION", outputFormat: "docx" }
     );
 
     const judgmentDocx = dossier.compiled_artifacts?.judgment_opinion_docx_path!;
@@ -297,7 +297,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
         "evaluate-proposals",
         "--bidding-json",
         jsonIn,
-        "--output-dir",
+        "--workspace-dir",
         outDir,
         "--mode",
         "NONE",
@@ -319,7 +319,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
         "evaluate-proposals",
         "--bidding-json",
         jsonIn,
-        "--output-dir",
+        "--workspace-dir",
         subOutDir,
         "--mode",
         "NONE",
@@ -421,7 +421,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
           },
         ],
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(collusionAndInex.dossier.blocking_tags).toContain("[ACT_FORENSIC_SIGNATURE_DATE_MISMATCH]");
@@ -445,7 +445,7 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
           appeal_reasons_scope: "balanço patrimonial índice contábil ILG",
         },
       },
-      { outputDir: outDir, compilationMode: "APPEALS_BUNDLE", outputFormat: "both" }
+      { workspaceDir: outDir, compilationMode: "APPEALS_BUNDLE", outputFormat: "both" }
     );
 
     expect(appealRes.dossier.decision).toBe("REJECTED");

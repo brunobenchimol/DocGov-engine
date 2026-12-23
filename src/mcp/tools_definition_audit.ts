@@ -19,7 +19,7 @@ export const DEMO_REGIME_TOOL_DEFINITION = {
       },
       workspace_dir: {
         type: "string",
-        description: "Diretório de saída.",
+        description: "Diretório de saída direto (ex.: cases/<caso>/state; não acrescenta /state).",
       },
       case_id: {
         type: "string",
@@ -104,29 +104,20 @@ export const AUDIT_GEN5_TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
-        contractJsonPath: {
+        contract_json_path: {
           type: "string",
           description: "Caminho do JSON contratual/PAS.",
         },
-        caseDir: {
+        workspace_dir: {
           type: "string",
-          description: "Diretório raiz do caso.",
+          description: "Diretório de saída direto (ex.: cases/<caso>/state; não acrescenta /state).",
         },
-        outputDir: {
-          type: "string",
-          description: "Diretório de saída.",
-        },
-        auditType: {
-          type: "string",
-          enum: ["FULL", "ADDENDUM_LIMITS", "TRIPARTITE_MATCH", "READJUSTMENT", "PAS_SANCTIONS", "PRICE_BASKET"],
-          description: "Foco da auditoria (padrão: FULL).",
-        },
-        compilationMode: {
+        compilation_mode: {
           type: "string",
           enum: ["NONE", "PAS_NOTIFICATION", "SANCTION_DOSIMETRY_OPINION", "DOSIMETRY_OPINION", "BOTH"],
           description: "Modo documental OpenXML/PDF (padrão: NONE).",
         },
-        outputFormat: {
+        output_format: {
           type: "string",
           enum: ["docx", "pdf", "both"],
           description: "Formato de saída (padrão: both).",
@@ -144,24 +135,20 @@ export const AUDIT_GEN5_TOOL_DEFINITIONS = [
     inputSchema: {
       type: "object",
       properties: {
-        arpJsonPath: {
+        arp_json_path: {
           type: "string",
           description: "Caminho do JSON da ARP/adesão.",
         },
-        caseDir: {
+        workspace_dir: {
           type: "string",
-          description: "Diretório raiz do caso.",
+          description: "Diretório de saída direto (ex.: cases/<caso>/state; não acrescenta /state).",
         },
-        outputDir: {
-          type: "string",
-          description: "Diretório de saída.",
-        },
-        compilationMode: {
+        compilation_mode: {
           type: "string",
           enum: ["ARP_ADHESION_GRANT_NOTE", "ARP_ADVANTAGE_STUDY", "NONE"],
           description: "Modo documental OpenXML/PDF.",
         },
-        outputFormat: {
+        output_format: {
           type: "string",
           enum: ["docx", "pdf", "both"],
           description: "Formato de saída (padrão: both).",
@@ -183,8 +170,10 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
       type: "object",
       properties: {
         bidding_json_path: { type: "string", description: "Caminho do JSON da proposta." },
-        output_dir: { type: "string", description: "Diretório de saída." },
-        case_dir: { type: "string", description: "Diretório raiz do caso." },
+        workspace_dir: {
+          type: "string",
+          description: "Diretório de saída direto (ex.: cases/<caso>/state; não acrescenta /state).",
+        },
         evaluation_stance: {
           type: "string",
           enum: ["DEFENSE", "ATTACK"],
@@ -222,8 +211,10 @@ export const AUDIT_GEN6_CORE_TOOL_DEFINITIONS = [
       type: "object",
       properties: {
         direct_json_path: { type: "string", description: "Caminho do JSON da dispensa/inex." },
-        output_dir: { type: "string", description: "Diretório de saída." },
-        case_dir: { type: "string", description: "Diretório raiz do caso." },
+        workspace_dir: {
+          type: "string",
+          description: "Diretório de saída direto (ex.: cases/<caso>/state; não acrescenta /state).",
+        },
         compilation_mode: {
           type: "string",
           enum: ["DIRECT_CONTRACTING_OPINION", "NONE"],

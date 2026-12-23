@@ -243,8 +243,7 @@ export interface RawBiddingProposalInput {
   legal_regime?: "LEI_14133" | "LEI_13303" | string;
   evaluation_stance?: "DEFENSE" | "ATTACK" | string;
   estimated_total_value?: number;
-  case_dir?: string;
-  output_dir?: string;
+  workspace_dir?: string;
   compilation_mode?: string;
   output_format?: "docx" | "pdf" | "both";
   ict_execution_model?: IctExecutionModelInput;
@@ -282,8 +281,7 @@ export interface RawBiddingProposalInput {
 }
 
 export interface EvaluateBiddingOptions {
-  caseDir?: string;
-  outputDir?: string;
+  workspaceDir?: string;
   evaluationStance?: "DEFENSE" | "ATTACK";
   compilationMode?: string;
   outputFormat?: "docx" | "pdf" | "both";

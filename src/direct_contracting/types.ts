@@ -76,8 +76,7 @@ export interface RawDirectContractingInput {
   legal_regime?: "LEI_14133" | "LEI_13303" | string;
   contracted_amount?: number;
   supplier_cnpj?: string;
-  case_dir?: string;
-  output_dir?: string;
+  workspace_dir?: string;
   compilation_mode?: string;
   output_format?: "docx" | "pdf" | "both";
   inexigibility_details?: InexigibilityDetailsInput;
@@ -102,8 +101,7 @@ export interface RawDirectContractingInput {
 }
 
 export interface AuditDirectContractingOptions {
-  caseDir?: string;
-  outputDir?: string;
+  workspaceDir?: string;
   compilationMode?: string;
   outputFormat?: "docx" | "pdf" | "both";
   deferMarkdownWrite?: boolean;

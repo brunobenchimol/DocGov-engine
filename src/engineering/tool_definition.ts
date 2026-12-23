@@ -18,7 +18,7 @@ export const ENGINEERING_WORKS_TOOL_DEFINITION = {
       },
       workspace_dir: {
         type: "string",
-        description: "Diretório de saída.",
+        description: "Diretório de saída direto (ex.: cases/<caso>/state; não acrescenta /state).",
       },
       case_id: {
         type: "string",

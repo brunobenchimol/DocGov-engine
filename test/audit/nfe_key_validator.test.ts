@@ -99,7 +99,7 @@ describe("Pilar 5.1 (v1.7.0) — Validador Algorítmico NF-e 44 Dígitos & Guard
           },
         ],
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
     expect(okRes.dossier.blocking_tags).not.toContain("[FORENSIC_NFE_KEY_CNPJ_OR_DATE_MISMATCH_BLOCK]");
     expect(okRes.dossier.blocking_tags).not.toContain("[FORENSIC_NFE_44_DIGIT_CHECK_DIGIT_INVALID_BLOCK]");
@@ -120,7 +120,7 @@ describe("Pilar 5.1 (v1.7.0) — Validador Algorítmico NF-e 44 Dígitos & Guard
           },
         ],
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
     expect(badRes.dossier.decision).toBe("REJECTED");
     expect(badRes.dossier.blocking_tags).toContain("[FORENSIC_NFE_KEY_CNPJ_OR_DATE_MISMATCH_BLOCK]");
@@ -145,7 +145,7 @@ describe("Pilar 5.1 (v1.7.0) — Validador Algorítmico NF-e 44 Dígitos & Guard
           ],
         },
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
     expect(res.dossier.decision).toBe("REJECTED");
     expect(res.dossier.blocking_tags).toContain("[FORENSIC_NFE_44_DIGIT_CHECK_DIGIT_INVALID_BLOCK]");
@@ -185,7 +185,7 @@ describe("Pilar 5.1 (v1.7.0) — Validador Algorítmico NF-e 44 Dígitos & Guard
         invented_root_alias: true,
         act_forensic_items: [{ certificate_id: "A1", fake_nfe_field: "123" }],
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
     expect(bidRes.dossier.unknown_keys).toEqual(["invented_root_alias", "act_forensic_items[0].fake_nfe_field"]);
     expect(bidRes.synthetic.unknown_keys).toEqual(["invented_root_alias", "act_forensic_items[0].fake_nfe_field"]);
@@ -201,7 +201,7 @@ describe("Pilar 5.1 (v1.7.0) — Validador Algorítmico NF-e 44 Dígitos & Guard
           supplier_market_price_proofs: [{ identifier: "NF-1", unit_price: 100, chave_nfe_alias: "abc" }],
         },
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
     expect(dirRes.dossier.unknown_keys).toEqual([
       "unknown_top_alias",

@@ -76,12 +76,10 @@ export async function governArpExecution(
   const status: "success" | "blocked" | "warning" =
     blocking_tags.length > 0 ? "blocked" : "success";
 
-  // Resolução do diretório de saída
+  // Resolução do diretório de saída (direto via workspace_dir; zero /state implícito)
   let outDir: string;
-  if (options.outputDir || rawData.outputDir) {
-    outDir = resolveWorkspacePath(options.outputDir || rawData.outputDir!);
-  } else if (options.caseDir || rawData.caseDir) {
-    outDir = resolveWorkspacePath(join(options.caseDir || rawData.caseDir!, "state"));
+  if (options.workspaceDir || rawData.workspace_dir) {
+    outDir = resolveWorkspacePath(options.workspaceDir || rawData.workspace_dir!);
   } else if (sourceFilePath) {
     outDir = redirectInputsDirToSiblingState(sourceFilePath) ?? dirname(sourceFilePath);
   } else {

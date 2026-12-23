@@ -27,7 +27,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
           ],
         },
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(viaItems.dossier.decision).toBe("REJECTED");
@@ -41,7 +41,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
         process_id: "PROC-JP-FLAG",
         jogo_de_planilha_detected: true,
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
     expect(viaFlagOnly.dossier.decision).toBe("REJECTED");
     expect(viaFlagOnly.dossier.blocking_tags).toContain("[UNIT_PRICE_OVERPRICING_JOGO_DE_PLANILHA_BLOCK]");
@@ -52,8 +52,8 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
     mkdirSync(outDir, { recursive: true });
 
     const mcpRes: any = await handleCallTool("docgov_evaluate_bidding_proposals", {
-      outputDir: outDir,
-      compilationMode: "NONE",
+      workspace_dir: outDir,
+      compilation_mode: "NONE",
       process_id: "PROC-APPEAL-FULL-164",
       appeal_context: {
         appeal_type: "RAZOES",
@@ -96,7 +96,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
           appeal_reasons_scope: "qualificacao tecnica atestado",
         },
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(cleanRes.dossier.decision).toBe("APPROVED");
@@ -111,7 +111,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
     process.env.MCP_INLINE_MAX_BYTES = "512";
     try {
       const mcpRes: any = await handleCallTool("docgov_evaluate_bidding_proposals", {
-        output_dir: outDir,
+        workspace_dir: outDir,
         evaluation_stance: "ATTACK",
         compilation_mode: "APPEALS_BUNDLE",
         output_format: "both",
@@ -234,7 +234,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
           offered_proposal_value: 700000,
         },
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(dossier.unknown_keys).toBeUndefined();

@@ -144,7 +144,7 @@ describe("Fiscalização Contratual — Limites de Aditamento e Vedações (Marc
           { id: "TA-01", value_increase: 300000, value_decrease: 80000 },
         ],
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
     expect(report.status).toBe("blocked");
@@ -177,7 +177,7 @@ describe("Fiscalização Contratual — Limites de Aditamento e Vedações (Marc
           },
         ],
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
     expect(report.unknown_keys).toBeUndefined();

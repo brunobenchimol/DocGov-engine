@@ -289,6 +289,7 @@ export interface RawContractInput extends RawPasFederativeFields {
   rebalance_requests?: RawRebalanceRequest | RawRebalanceRequest[];
   rebalanceRequests?: RawRebalanceRequest | RawRebalanceRequest[];
   reequilibrio?: RawRebalanceRequest | RawRebalanceRequest[];
+  workspace_dir?: string;
   compilation_mode?: ContractCompilationMode;
   compilationMode?: ContractCompilationMode;
   mode?: ContractCompilationMode;
@@ -298,9 +299,7 @@ export interface RawContractInput extends RawPasFederativeFields {
 }
 
 export interface AuditContractOptions {
-  caseDir?: string;
-  outputDir?: string;
-  auditType?: "FULL" | "ADDENDUM_LIMITS" | "TRIPARTITE_MATCH" | "READJUSTMENT" | "PAS_SANCTIONS" | "PRICE_BASKET" | string;
+  workspaceDir?: string;
   compilationMode?: ContractCompilationMode;
   mode?: ContractCompilationMode;
   outputFormat?: "docx" | "pdf" | "both";

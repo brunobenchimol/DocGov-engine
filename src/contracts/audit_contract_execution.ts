@@ -185,12 +185,10 @@ export async function auditContractExecution(
   const status: "success" | "blocked" | "warning" =
     blocking_tags.length > 0 ? "blocked" : "success";
 
-  // Resolução do diretório de saída
+  // Resolução do diretório de saída (direto via workspace_dir; zero /state implícito)
   let outDir: string;
-  if (options.outputDir) {
-    outDir = resolveWorkspacePath(options.outputDir);
-  } else if (options.caseDir) {
-    outDir = resolveWorkspacePath(join(options.caseDir, "state"));
+  if (options.workspaceDir || (rawData as any).workspace_dir) {
+    outDir = resolveWorkspacePath(options.workspaceDir || (rawData as any).workspace_dir);
   } else if (sourceFilePath) {
     outDir = redirectInputsDirToSiblingState(sourceFilePath) ?? dirname(sourceFilePath);
   } else {

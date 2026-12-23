@@ -223,10 +223,8 @@ export async function evaluateBiddingProposals(
     blocking_tags.length > 0 ? "blocked" : "success";
 
   let outDir: string;
-  if (options.outputDir || raw.output_dir) {
-    outDir = resolveWorkspacePath(options.outputDir || raw.output_dir!);
-  } else if (options.caseDir || raw.case_dir) {
-    outDir = resolveWorkspacePath(join(options.caseDir || raw.case_dir!, "state"));
+  if (options.workspaceDir || raw.workspace_dir) {
+    outDir = resolveWorkspacePath(options.workspaceDir || raw.workspace_dir!);
   } else if (sourceFilePath) {
     outDir = redirectInputsDirToSiblingState(sourceFilePath) ?? dirname(sourceFilePath);
   } else {

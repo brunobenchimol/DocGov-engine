@@ -85,8 +85,7 @@ export interface RawAdhesionRequest {
 export interface RawArpInput {
   arp_number?: string;
   arpNumber?: string;
-  caseDir?: string;
-  outputDir?: string;
+  workspace_dir?: string;
   managing_organ?: RawArpOrganInfo;
   managingOrgan?: RawArpOrganInfo;
   manager_sphere?: FederativeSphere;
@@ -132,8 +131,7 @@ export interface RawArpInput {
 }
 
 export interface ArpGovernOptions {
-  caseDir?: string;
-  outputDir?: string;
+  workspaceDir?: string;
   compilationMode?: ArpCompilationMode;
   mode?: ArpCompilationMode;
   outputFormat?: "docx" | "pdf" | "both";

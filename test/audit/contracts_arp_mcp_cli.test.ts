@@ -53,8 +53,8 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
     );
 
     const res: any = await handleCallTool("docgov_audit_contract_execution", {
-      contractJsonPath: jsonPath,
-      outputDir: testDir,
+      contract_json_path: jsonPath,
+      workspace_dir: testDir,
     });
 
     expect(res).toHaveProperty("content");
@@ -100,8 +100,8 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
     );
 
     const res: any = await handleCallTool("docgov_govern_arp", {
-      arpJsonPath: jsonPath,
-      outputDir: testDir,
+      arp_json_path: jsonPath,
+      workspace_dir: testDir,
     });
 
     expect(res).toHaveProperty("content");
@@ -140,7 +140,7 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
       "audit-contract",
       "--input",
       contractPath,
-      "--output-dir",
+      "--workspace-dir",
       testDir,
     ]);
     expect(handledAudit).toBe(true);
@@ -161,7 +161,7 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
       "govern-arp",
       "--arp-json",
       arpPath,
-      "--output-dir",
+      "--workspace-dir",
       testDir,
     ]);
     expect(handledArp).toBe(true);
@@ -232,10 +232,10 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
     process.env.MCP_INLINE_MAX_BYTES = "512";
     try {
       const auditRes: any = await handleCallTool("docgov_audit_contract_execution", {
-        contractJsonPath: stressContractPath,
-        outputDir: longTestDir,
-        compilationMode: "BOTH",
-        outputFormat: "both",
+        contract_json_path: stressContractPath,
+        workspace_dir: longTestDir,
+        compilation_mode: "BOTH",
+        output_format: "both",
       });
       const auditText = auditRes.content[0].text;
       expect(Buffer.byteLength(auditText, "utf-8")).toBeLessThanOrEqual(1800);
@@ -287,10 +287,10 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
       );
 
       const arpRes: any = await handleCallTool("docgov_govern_arp", {
-        arpJsonPath: stressArpPath,
-        outputDir: longTestDir,
-        compilationMode: "ARP_ADHESION_GRANT_NOTE",
-        outputFormat: "both",
+        arp_json_path: stressArpPath,
+        workspace_dir: longTestDir,
+        compilation_mode: "ARP_ADHESION_GRANT_NOTE",
+        output_format: "both",
       });
       const arpText = arpRes.content[0].text;
       expect(Buffer.byteLength(arpText, "utf-8")).toBeLessThanOrEqual(1800);

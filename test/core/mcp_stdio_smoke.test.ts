@@ -103,9 +103,9 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     expect(inspectJson.read_file_required).toBe(false);
     expect(inspectJson.inline_markdown).toBeTruthy();
 
-    const contractJsonPath = join(tempDir, "contrato_valido.json");
+    const contract_json_path = join(tempDir, "contrato_valido.json");
     writeFileSync(
-      contractJsonPath,
+      contract_json_path,
       JSON.stringify({
         contract_id: "CT-STDIO-01",
         legal_regime: "LEI_14133",
@@ -118,7 +118,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const contractRes = await client.callTool({
       name: "docgov_audit_contract_execution",
-      arguments: { contractJsonPath, outputDir: tempDir },
+      arguments: { contract_json_path, workspace_dir: tempDir },
     });
     expect(contractRes.isError).toBeFalsy();
     const contractText = extractFirstTextContent(contractRes);
@@ -131,9 +131,9 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     expect(contractJson.blocking_tags).toContain("[ADDENDUM_LIMIT_EXCEEDED_25PCT]");
     expect(contractJson.unknown_keys).toBeUndefined();
 
-    const arpJsonPath = join(tempDir, "arp_valido.json");
+    const arp_json_path = join(tempDir, "arp_valido.json");
     writeFileSync(
-      arpJsonPath,
+      arp_json_path,
       JSON.stringify({
         arp_number: "ARP-STDIO-01",
         adherent_sphere: "FEDERAL",
@@ -145,7 +145,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const arpRes = await client.callTool({
       name: "docgov_govern_arp",
-      arguments: { arpJsonPath, outputDir: tempDir },
+      arguments: { arp_json_path, workspace_dir: tempDir },
     });
     expect(arpRes.isError).toBeFalsy();
     const arpText = extractFirstTextContent(arpRes);
@@ -174,7 +174,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     writeFileSync(invalidContractPath, JSON.stringify({ chave_invalida: true }), "utf-8");
     const invalidContractRes = await client.callTool({
       name: "docgov_audit_contract_execution",
-      arguments: { contractJsonPath: invalidContractPath, outputDir: tempDir },
+      arguments: { contract_json_path: invalidContractPath, workspace_dir: tempDir },
     });
     expect(invalidContractRes.isError).toBe(true);
     expect(extractFirstTextContent(invalidContractRes)).toContain(EXACT_COPY_PASTE_PREFIX);
@@ -193,7 +193,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     writeFileSync(invalidArpPath, JSON.stringify({ chave_invalida: true }), "utf-8");
     const invalidArpRes = await client.callTool({
       name: "docgov_govern_arp",
-      arguments: { arpJsonPath: invalidArpPath, outputDir: tempDir },
+      arguments: { arp_json_path: invalidArpPath, workspace_dir: tempDir },
     });
     expect(invalidArpRes.isError).toBe(true);
     expect(extractFirstTextContent(invalidArpRes)).toContain(EXACT_COPY_PASTE_PREFIX);
@@ -233,7 +233,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const contractRes = await client.callTool({
       name: "docgov_audit_contract_execution",
-      arguments: { contractJsonPath: driftContractPath, outputDir: driftContractDir },
+      arguments: { contract_json_path: driftContractPath, workspace_dir: driftContractDir },
     });
     expect(contractRes.isError).toBeFalsy();
     const contractText = extractFirstTextContent(contractRes);
@@ -264,7 +264,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const arpRes = await client.callTool({
       name: "docgov_govern_arp",
-      arguments: { arpJsonPath: driftArpPath, outputDir: driftArpDir },
+      arguments: { arp_json_path: driftArpPath, workspace_dir: driftArpDir },
     });
     expect(arpRes.isError).toBeFalsy();
     const arpText = extractFirstTextContent(arpRes);
@@ -310,7 +310,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const bidRes = await client.callTool({
       name: "docgov_evaluate_bidding_proposals",
-      arguments: { bidding_json_path: bidPath, output_dir: bidDir },
+      arguments: { bidding_json_path: bidPath, workspace_dir: bidDir },
     });
     expect(bidRes.isError).toBeFalsy();
     const bidText = extractFirstTextContent(bidRes);
@@ -350,7 +350,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const dirRes = await client.callTool({
       name: "docgov_audit_direct_contracting",
-      arguments: { direct_json_path: dirPath, output_dir: dirOut },
+      arguments: { direct_json_path: dirPath, workspace_dir: dirOut },
     });
     expect(dirRes.isError).toBeFalsy();
     const dirText = extractFirstTextContent(dirRes);
@@ -391,7 +391,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
 
     const res = await isolatedClient.callTool({
       name: "docgov_audit_contract_execution",
-      arguments: { contractJsonPath: drainContractJson, outputDir: drainDir },
+      arguments: { contract_json_path: drainContractJson, workspace_dir: drainDir },
     });
     expect(res.isError).toBeFalsy();
     const payload = JSON.parse(extractFirstTextContent(res));

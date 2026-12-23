@@ -344,7 +344,7 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
         "audit-demo-regime",
         "--input",
         inputPath,
-        "--workspace",
+        "--workspace-dir",
         cliWs,
       ],
       { env: { ...process.env, MCP_INLINE_MAX_BYTES: "512" } }

@@ -146,7 +146,7 @@ describe("Fiscalização Contratual — Batimento Tripartite e Reajustes (Marcos
           },
         ],
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
     expect(report.status).toBe("blocked");

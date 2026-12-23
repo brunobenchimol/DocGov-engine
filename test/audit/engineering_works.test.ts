@@ -334,7 +334,7 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
         "audit-engineering-works",
         "--input",
         inputPath,
-        "--workspace",
+        "--workspace-dir",
         cliWs,
       ],
       { env: { ...process.env, MCP_INLINE_MAX_BYTES: "512" } }

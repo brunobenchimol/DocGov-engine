@@ -64,10 +64,10 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     );
 
     const mcpRes: any = await handleCallTool("docgov_audit_contract_execution", {
-      contractJsonPath: jsonPath,
-      outputDir: outDir,
-      compilationMode: "BOTH",
-      outputFormat: "both",
+      contract_json_path: jsonPath,
+      workspace_dir: outDir,
+      compilation_mode: "BOTH",
+      output_format: "both",
     });
 
     const rawStdout = mcpRes.content[0].text;
@@ -158,7 +158,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
       "utf-8"
     );
 
-    const mcpRes: any = await handleCallTool("docgov_audit_contract_execution", { contractJsonPath: jsonPath, outputDir: outDir });
+    const mcpRes: any = await handleCallTool("docgov_audit_contract_execution", { contract_json_path: jsonPath, workspace_dir: outDir });
     const rawStdout = mcpRes.content[0].text;
     expect(Buffer.byteLength(rawStdout, "utf-8")).toBeLessThanOrEqual(8192);
     const parsed = JSON.parse(rawStdout);
@@ -210,10 +210,10 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     );
 
     const mcpRes: any = await handleCallTool("docgov_audit_contract_execution", {
-      contractJsonPath: jsonPath,
-      outputDir: outDir,
-      compilationMode: "BOTH",
-      outputFormat: "both",
+      contract_json_path: jsonPath,
+      workspace_dir: outDir,
+      compilation_mode: "BOTH",
+      output_format: "both",
     });
     expect(Buffer.byteLength(mcpRes.content[0].text, "utf-8")).toBeLessThanOrEqual(8192);
     expect(JSON.parse(mcpRes.content[0].text).delivery_mode).toBe("INLINE");
@@ -281,7 +281,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
         price_basket: { cotacoes: [390000, 405000, 410000, 780000] },
         reequilibrio: { alocacao_matriz_riscos: "CONTRATADA" },
       } as any,
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
     expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(8192);
     expect(synthetic.delivery_mode).toBe("INLINE");
@@ -314,7 +314,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
         price_basket_items: { cotacoes: [{ valor: 100 }, { valor: 110 }, { valor: 500 }] },
         risk_matrix_events: [{ risco_alocado: "CONTRACTOR" }],
       } as any,
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
     for (const tag of [
       "[SLA_GLOSA_MISCLASSIFIED_AS_PENALTY_BLOCK]",

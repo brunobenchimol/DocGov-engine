@@ -127,7 +127,7 @@ describe("Governança de ARP — Matriz de Compatibilidade e Compilação DOCX/P
         ],
       },
       {
-        outputDir: testOutDir,
+        workspaceDir: testOutDir,
         compilationMode: "ARP_ADHESION_GRANT_NOTE",
         outputFormat: "both",
       }
@@ -163,7 +163,7 @@ describe("Governança de ARP — Matriz de Compatibilidade e Compilação DOCX/P
         ],
       },
       {
-        outputDir: testOutDir,
+        workspaceDir: testOutDir,
         compilationMode: "ARP_ADVANTAGE_STUDY",
         outputFormat: "both",
       }

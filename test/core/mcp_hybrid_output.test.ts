@@ -335,7 +335,7 @@ describe("MCP Híbrido 8 KB & Lei 2 Bimodal (mcp_limits + mcp_hybrid_output)", (
         "audit-contract",
         "--input",
         contractPath,
-        "--output-dir",
+        "--workspace-dir",
         join(caseDir, "state"),
       ]);
       await flushPendingWrites();

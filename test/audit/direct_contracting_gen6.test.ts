@@ -37,7 +37,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
         exclusivity_certificate_valid: false,
         price_proof_invoices_count: 2,
       },
-      { outputDir: outDir, compilationMode: "DIRECT_CONTRACTING_OPINION", outputFormat: "both" }
+      { workspaceDir: outDir, compilationMode: "DIRECT_CONTRACTING_OPINION", outputFormat: "both" }
     );
 
     expect(dossier.status).toBe("blocked");
@@ -77,7 +77,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
         prior_accumulated_spend_in_branch: 45000,
         current_proposed_spend: 25000,
       },
-      { outputDir: outDir, compilationMode: "DIRECT_CONTRACTING_OPINION", outputFormat: "docx" }
+      { workspaceDir: outDir, compilationMode: "DIRECT_CONTRACTING_OPINION", outputFormat: "docx" }
     );
 
     expect(dossier.status).toBe("blocked");
@@ -103,7 +103,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
         has_partner_uniqueness_justification: false,
         is_ordinary_commodity_disguised: true,
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
     expect(blocked.dossier.status).toBe("blocked");
     expect(blocked.dossier.blocking_tags).toContain("[STATE_ENTERPRISE_PARTNERSHIP_UNJUSTIFIED_BLOCK]");
@@ -120,7 +120,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
           is_ordinary_commodity_disguised: false,
         },
       },
-      { outputDir: makeTmpDir(), compilationMode: "NONE" }
+      { workspaceDir: makeTmpDir(), compilationMode: "NONE" }
     );
     expect(approved.dossier.status).toBe("success");
     expect(approved.dossier.decision).toBe("APPROVED");
@@ -148,7 +148,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
         "audit-direct-contracting",
         "--direct-json",
         jsonIn,
-        "--output-dir",
+        "--workspace-dir",
         outDir,
         "--mode",
         "NONE",
@@ -170,7 +170,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
         "audit-direct-contracting",
         "--direct-json",
         jsonIn,
-        "--output-dir",
+        "--workspace-dir",
         subOutDir,
         "--mode",
         "NONE",
@@ -245,7 +245,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
           },
         ],
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(dossier.status).toBe("blocked");
@@ -258,9 +258,9 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
     const { handleCallTool } = await import("../../src/mcp/server.ts");
     const mcpDir = makeTmpDir();
     const mcpRes: any = await handleCallTool("docgov_audit_direct_contracting", {
-      outputDir: mcpDir,
-      compilationMode: "DIRECT_CONTRACTING_OPINION",
-      outputFormat: "both",
+      workspace_dir: mcpDir,
+      compilation_mode: "DIRECT_CONTRACTING_OPINION",
+      output_format: "both",
       process_id: "PROC-INEX-MCP-STRESS-2026-LONGO",
       modality: "INEXIGIBILIDADE",
       exclusivity_certificate_valid: false,
@@ -343,7 +343,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
           },
         ],
       },
-      { outputDir: outDir, compilationMode: "NONE" }
+      { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
     expect(dossier.unknown_keys).toBeUndefined();

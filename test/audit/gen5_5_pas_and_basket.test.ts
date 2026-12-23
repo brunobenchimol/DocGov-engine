@@ -181,7 +181,7 @@ describe("Fiscalização Contratual Gen5.5 — PAS, ANS/IMR, Garantias e Cesta (
       "audit-contract",
       "--input",
       jsonPath,
-      "--output-dir",
+      "--workspace-dir",
       outDir,
       "--mode",
       "PAS_NOTIFICATION",
@@ -230,7 +230,7 @@ describe("Fiscalização Contratual Gen5.5 — PAS, ANS/IMR, Garantias e Cesta (
       "audit-contract",
       "--input",
       jsonPath,
-      "--output-dir",
+      "--workspace-dir",
       outDir,
       "--mode",
       "DOSIMETRY_OPINION",
@@ -278,10 +278,10 @@ describe("Fiscalização Contratual Gen5.5 — PAS, ANS/IMR, Garantias e Cesta (
     );
 
     const mcpRes: any = await handleCallTool("docgov_audit_contract_execution", {
-      contractJsonPath: jsonPath,
-      outputDir: outDir,
-      compilationMode: "SANCTION_DOSIMETRY_OPINION",
-      outputFormat: "docx",
+      contract_json_path: jsonPath,
+      workspace_dir: outDir,
+      compilation_mode: "SANCTION_DOSIMETRY_OPINION",
+      output_format: "docx",
     });
 
     const rawStdout = mcpRes.content[0].text;
@@ -304,7 +304,7 @@ describe("Fiscalização Contratual Gen5.5 — PAS, ANS/IMR, Garantias e Cesta (
       expect(fullMd).toContain(tag);
     }
 
-    const { synthetic } = await auditContractExecution(jsonPath, { outputDir: outDir });
+    const { synthetic } = await auditContractExecution(jsonPath, { workspaceDir: outDir });
     expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(8192);
     expect(synthetic.delivery_mode).toBe("INLINE");
   });

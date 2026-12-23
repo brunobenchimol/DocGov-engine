@@ -33,19 +33,60 @@ import {
 import { resolveWorkspacePath } from "../utils/paths.ts";
 import { serializeCompactSyntheticResult } from "../utils/json.ts";
 
+const AUDIT_FORBIDDEN_LEGACY_KEYS = [
+  "contractJsonPath", "arpJsonPath", "biddingJsonPath", "directJsonPath",
+  "demoJsonPath", "engineeringJsonPath", "proposalJsonPath",
+  "directContractingJsonPath", "inputPath", "contractPath", "arpPath",
+  "input", "input_json_path", "caseDir", "outputDir", "case_dir", "output_dir",
+  "workspaceDir", "auditType", "audit_type", "type", "compilationMode",
+  "mode", "outputFormat", "format", "evaluationStance",
+] as const;
+
+function assertOnlyAllowedAuditArgs(
+  toolName: string,
+  args: Record<string, any>,
+  allowedKeys: readonly string[]
+): void {
+  const allowed = new Set(allowedKeys);
+  const unknown = Object.keys(args).filter((k) => !allowed.has(k));
+  if (unknown.length > 0) {
+    throw new Error(
+      `Parâmetro(s) inválido(s) ou removido(s) em ${toolName} (unknown_keys: [${unknown.join(", ")}]). Zero alias silencioso (Lei 3). Use estritamente: ${allowedKeys.join(", ")}.`
+    );
+  }
+}
+
+function assertNoForbiddenLegacyAuditArgs(
+  toolName: string,
+  args: Record<string, any>,
+  canonicalHint: string
+): void {
+  const forbidden = new Set<string>(AUDIT_FORBIDDEN_LEGACY_KEYS);
+  const rejected = Object.keys(args).filter((k) => forbidden.has(k));
+  if (rejected.length > 0) {
+    throw new Error(
+      `Parâmetro(s) legado(s) ou removido(s) em ${toolName} (unknown_keys: [${rejected.join(", ")}]). Zero alias silencioso (Lei 3). ${canonicalHint}`
+    );
+  }
+}
+
 export async function dispatchModularTool(
   toolName: string,
   args: Record<string, any> = {}
 ): Promise<{ content: Array<{ type: "text"; text: string }> } | null> {
   // 1. Ferramenta Gen5 / Gen5.5: Fiscalização Contratual, Aditivos, PAS e Cesta
   if (toolName === "docgov_audit_contract_execution" || toolName === "audit_contract_execution") {
-    const inputTarget = args.contractJsonPath || args.inputPath || args.contractPath || args.input || args;
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "contract_json_path",
+      "workspace_dir",
+      "compilation_mode",
+      "output_format",
+    ]);
+    const inputTarget = args.contract_json_path || args;
     const { synthetic } = await auditContractExecution(inputTarget, {
-      caseDir: args.caseDir,
-      outputDir: args.outputDir,
-      auditType: args.auditType || args.type,
-      compilationMode: args.compilationMode || args.mode,
-      outputFormat: args.outputFormat || args.format,
+      workspaceDir: args.workspace_dir,
+      compilationMode: args.compilation_mode,
+      outputFormat: args.output_format,
       deferMarkdownWrite: true,
     });
     return {
@@ -60,12 +101,17 @@ export async function dispatchModularTool(
 
   // 2. Ferramenta Gen5: Governança Determinística de ARP e Caronas
   if (toolName === "docgov_govern_arp" || toolName === "govern_arp") {
-    const inputTarget = args.arpJsonPath || args.inputPath || args.arpPath || args.input || args;
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "arp_json_path",
+      "workspace_dir",
+      "compilation_mode",
+      "output_format",
+    ]);
+    const inputTarget = args.arp_json_path || args;
     const { synthetic } = await governArpExecution(inputTarget, {
-      caseDir: args.caseDir,
-      outputDir: args.outputDir,
-      compilationMode: args.compilationMode || args.mode,
-      outputFormat: args.outputFormat || args.format,
+      workspaceDir: args.workspace_dir,
+      compilationMode: args.compilation_mode,
+      outputFormat: args.output_format,
       deferMarkdownWrite: true,
     });
     return {
@@ -153,10 +199,14 @@ export async function dispatchModularTool(
     toolName === "docgov_evaluate_bidding_proposals" ||
     toolName === "evaluate_bidding_proposals"
   ) {
+    assertNoForbiddenLegacyAuditArgs(
+      toolName,
+      args,
+      "Use estritamente: bidding_json_path, workspace_dir, evaluation_stance, compilation_mode, output_format (ou campos snake_case de RawBiddingProposalInput)."
+    );
     const inputTarget = args.bidding_json_path || args;
     const { synthetic } = await evaluateBiddingProposals(inputTarget, {
-      caseDir: args.case_dir,
-      outputDir: args.output_dir,
+      workspaceDir: args.workspace_dir,
       evaluationStance: args.evaluation_stance,
       compilationMode: args.compilation_mode,
       outputFormat: args.output_format,
@@ -177,10 +227,14 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_direct_contracting" ||
     toolName === "audit_direct_contracting"
   ) {
+    assertNoForbiddenLegacyAuditArgs(
+      toolName,
+      args,
+      "Use estritamente: direct_json_path, workspace_dir, compilation_mode, output_format (ou campos snake_case de RawDirectContractingInput)."
+    );
     const inputTarget = args.direct_json_path || args;
     const { synthetic } = await auditDirectContracting(inputTarget, {
-      caseDir: args.case_dir,
-      outputDir: args.output_dir,
+      workspaceDir: args.workspace_dir,
       compilationMode: args.compilation_mode,
       outputFormat: args.output_format,
       deferMarkdownWrite: true,
@@ -200,6 +254,11 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_demo_regime" ||
     toolName === "audit_demo_regime"
   ) {
+    assertNoForbiddenLegacyAuditArgs(
+      toolName,
+      args,
+      "Use estritamente: demo_json_path, workspace_dir, output_format (ou campos snake_case do DemoRegimeAuditInput)."
+    );
     const inputTarget = args.demo_json_path || args;
     const { synthetic } = await auditDemoRegime(inputTarget, {
       workspaceDir: args.workspace_dir,
@@ -221,6 +280,11 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_engineering_works" ||
     toolName === "audit_engineering_works"
   ) {
+    assertNoForbiddenLegacyAuditArgs(
+      toolName,
+      args,
+      "Use estritamente: engineering_json_path, workspace_dir, output_format (ou campos snake_case de EngineeringWorksAuditInput)."
+    );
     const inputTarget = args.engineering_json_path || args;
     const { synthetic } = await auditEngineeringWorks(inputTarget, {
       workspaceDir: args.workspace_dir,

@@ -203,7 +203,9 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
         expect(res.toolsListChars).toBeGreaterThan(0);
 
         if (mode.label === "audit") {
-          const forbiddenGen6Camel = [
+          const forbiddenAuditKeys = [
+            "contractJsonPath",
+            "arpJsonPath",
             "proposalJsonPath",
             "biddingJsonPath",
             "directContractingJsonPath",
@@ -212,20 +214,23 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
             "engineeringJsonPath",
             "workspaceDir",
             "evaluationStance",
+            "auditType",
+            "audit_type",
             "inputPath",
             "input_json_path",
+            "outputDir",
+            "caseDir",
+            "output_dir",
+            "case_dir",
+            "compilationMode",
+            "outputFormat",
           ];
           for (const tool of res.tools) {
-            if (
-              tool.name === "docgov_audit_contract_execution" ||
-              tool.name === "docgov_govern_arp"
-            ) {
-              continue; // Gen5 preservado intacto (Q1)
-            }
             const propKeys = Object.keys(tool.inputSchema?.properties || {});
-            for (const key of [...forbiddenGen6Camel, "outputDir", "caseDir", "compilationMode", "outputFormat"]) {
+            for (const key of forbiddenAuditKeys) {
               expect(propKeys).not.toContain(key);
             }
+            expect(propKeys).toContain("workspace_dir");
           }
         }
 

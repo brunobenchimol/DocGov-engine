@@ -1,6 +1,6 @@
 const BIDDING_ROOT_ALLOWED_KEYS = new Set([
   "process_id", "bidder_name", "bidder_cnpj", "legal_regime", "evaluation_stance",
-  "estimated_total_value", "case_dir", "output_dir",
+  "estimated_total_value", "workspace_dir",
   "compilation_mode", "output_format",
   "ict_execution_model", "proposal_exequibility", "technical_qualification",
   "financial_qualification", "act_forensic_items", "competing_proposals_meta", "appeal_context",
@@ -50,7 +50,7 @@ const COMPETING_PROPOSAL_ALLOWED_KEYS = new Set([
 
 const DIRECT_CONTRACTING_ROOT_ALLOWED_KEYS = new Set([
   "process_id", "contracting_modality", "modality", "legal_regime", "contracted_amount",
-  "contracted_amount", "supplier_cnpj", "case_dir", "output_dir",
+  "supplier_cnpj", "workspace_dir",
   "compilation_mode", "output_format",
   "inexigibility_details", "dispensation_by_value_details",
   "state_enterprise_opportunity_details", "quotations_forensic_meta",

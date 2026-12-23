@@ -42,6 +42,26 @@ function extractArg(args: string[], flags: string[]): string | undefined {
   return undefined;
 }
 
+function rejectLegacyAuditCliFlags(args: string[], commandName: string, extraForbidden: string[] = []): void {
+  const forbidden = new Set([
+    "--case-dir",
+    "-c",
+    "--output-dir",
+    "--output",
+    "-o",
+    "--workspace",
+    ...extraForbidden,
+  ]);
+  const found = args.filter((a) => forbidden.has(a) || Array.from(forbidden).some((f) => f.startsWith("--") && a.startsWith(`${f}=`)));
+  if (found.length > 0) {
+    const extraHint = extraForbidden.length > 0 ? " O parâmetro morto --audit-type/--type foi removido." : "";
+    console.error(
+      `Erro: Flag(s) legada(s)/removida(s) em ${commandName}: [${found.join(", ")}]. Zero alias silencioso (Lei 3): use exclusivamente --workspace-dir (-w) como diretório de saída direto.${extraHint}`
+    );
+    process.exit(1);
+  }
+}
+
 export async function handleContractsCli(args: string[]): Promise<boolean> {
   const isAuditContract =
     args.includes("audit-contract") ||
@@ -106,17 +126,14 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       process.exit(1);
     }
 
-    const outputDir = extractArg(args, ["--output-dir", "--output", "-o"]);
-    const caseDir = extractArg(args, ["--case-dir", "-c"]);
-    const auditType = extractArg(args, ["--type", "--audit-type"]) as any;
+    rejectLegacyAuditCliFlags(args, "audit-contract", ["--type", "--audit-type"]);
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
     const compilationMode = extractArg(args, ["--mode", "--compilation-mode"]) as ContractCompilationMode;
     const outputFormat = extractArg(args, ["--format", "--output-format"]) as "docx" | "pdf" | "both" | undefined;
 
     try {
       const { synthetic } = await auditContractExecution(inputPath, {
-        caseDir,
-        outputDir,
-        auditType,
+        workspaceDir,
         compilationMode,
         outputFormat,
         deferMarkdownWrite: true,
@@ -151,15 +168,14 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       process.exit(1);
     }
 
-    const outputDir = extractArg(args, ["--output-dir", "--output", "-o"]);
-    const caseDir = extractArg(args, ["--case-dir", "-c"]);
+    rejectLegacyAuditCliFlags(args, "govern-arp");
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
     const compilationMode = extractArg(args, ["--mode", "--compilation-mode"]) as ArpCompilationMode;
     const outputFormat = extractArg(args, ["--format", "--output-format"]) as any;
 
     try {
       const { synthetic } = await governArpExecution(inputPath, {
-        caseDir,
-        outputDir,
+        workspaceDir,
         compilationMode,
         outputFormat,
         deferMarkdownWrite: true,
@@ -194,16 +210,15 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       );
       process.exit(1);
     }
-    const outputDir = extractArg(args, ["--output-dir", "--output", "-o"]);
-    const caseDir = extractArg(args, ["--case-dir", "-c"]);
+    rejectLegacyAuditCliFlags(args, "evaluate-proposals");
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
     const evaluationStance = extractArg(args, ["--stance", "--evaluation-stance"]) as any;
     const compilationMode = extractArg(args, ["--mode", "--compilation-mode"]);
     const outputFormat = extractArg(args, ["--format", "--output-format"]) as any;
 
     try {
       const { synthetic } = await evaluateBiddingProposals(inputPath, {
-        caseDir,
-        outputDir,
+        workspaceDir,
         evaluationStance,
         compilationMode,
         outputFormat,
@@ -239,15 +254,14 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       );
       process.exit(1);
     }
-    const outputDir = extractArg(args, ["--output-dir", "--output", "-o"]);
-    const caseDir = extractArg(args, ["--case-dir", "-c"]);
+    rejectLegacyAuditCliFlags(args, "audit-direct-contracting");
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
     const compilationMode = extractArg(args, ["--mode", "--compilation-mode"]);
     const outputFormat = extractArg(args, ["--format", "--output-format"]) as any;
 
     try {
       const { synthetic } = await auditDirectContracting(inputPath, {
-        caseDir,
-        outputDir,
+        workspaceDir,
         compilationMode,
         outputFormat,
         deferMarkdownWrite: true,
@@ -282,16 +296,8 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       );
       process.exit(1);
     }
-    const workspaceDir = extractArg(args, [
-      "--workspace",
-      "--workspace-dir",
-      "--output-dir",
-      "--output",
-      "-w",
-      "-o",
-      "--case-dir",
-      "-c",
-    ]);
+    rejectLegacyAuditCliFlags(args, "audit-demo-regime");
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
     const outputFormat = extractArg(args, ["--format", "--output-format"]) as any;
 
     try {
@@ -336,16 +342,8 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       );
       process.exit(1);
     }
-    const workspaceDir = extractArg(args, [
-      "--workspace",
-      "--workspace-dir",
-      "--output-dir",
-      "--output",
-      "-w",
-      "-o",
-      "--case-dir",
-      "-c",
-    ]);
+    rejectLegacyAuditCliFlags(args, "audit-engineering-works");
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
     const outputFormat = extractArg(args, [
       "--format",
       "--output-format",

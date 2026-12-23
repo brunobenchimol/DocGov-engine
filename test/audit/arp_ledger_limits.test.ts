@@ -115,7 +115,7 @@ describe("Governança de ARP — Livro-Razão e Travas 50% / 200% (Marco 8.4)", 
         prior_adhesions_qty: 170,
         requested_adhesion_qty: 45, // 170 + 45 = 215% > 200%
       },
-      { outputDir: tempOutDir, compilationMode: "NONE" }
+      { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
     expect(dossier.status).toBe("blocked");
