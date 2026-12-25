@@ -185,4 +185,33 @@ describe("Guard Duplo de Contexto (scripts/check_lines.ts)", () => {
       expect(audit.warnings).toEqual([]);
     });
   });
+
+  test("6. CLI padrão é compacto em PASS e detalha todos os arquivos somente com --verbose / -v", () => {
+    withTempWorkspace((root) => {
+      writeFixture(root, "src/alpha.ts", "export const a = 1;\n");
+      writeFixture(root, "src/beta.ts", "export const b = 2;\n");
+
+      const compact = runCheckLinesCli(["--root", root]);
+      expect(compact.exitCode).toBe(0);
+      expect(compact.stdout).toContain("[PASS] check:lines (2 .ts | FAIL=0 | WARN=0");
+      expect(compact.stdout).not.toContain("src/alpha.ts");
+      expect(compact.stdout).not.toContain("src/beta.ts");
+
+      const verbose = runCheckLinesCli(["--verbose", "--root", root]);
+      expect(verbose.exitCode).toBe(0);
+      expect(verbose.stdout).toContain("src/alpha.ts");
+      expect(verbose.stdout).toContain("src/beta.ts");
+      expect(verbose.stdout).toContain("[PASS] check:lines (2 .ts | FAIL=0 | WARN=0");
+
+      const shortVerbose = runCheckLinesCli(["-v", "--root", root]);
+      expect(shortVerbose.exitCode).toBe(0);
+      expect(shortVerbose.stdout).toContain("src/alpha.ts");
+
+      writeFixture(root, "src/too_big.ts", "x".repeat(44_033));
+      const failCompact = runCheckLinesCli(["--root", root]);
+      expect(failCompact.exitCode).toBe(1);
+      expect(failCompact.stderr).toContain("src/too_big.ts");
+      expect(failCompact.stdout).not.toContain("src/alpha.ts");
+    });
+  });
 });

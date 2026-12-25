@@ -20,12 +20,14 @@ import {
   resolveDomainFiles,
   type DomainSlug,
 } from "./domain_manifest.ts";
+import { hasVerboseFlag } from "./cli_ux.ts";
 
 export interface CliOptions {
   rootDir: string;
   targetArg: string;
   report: boolean;
   includeAll: boolean;
+  verbose?: boolean;
   domains?: DomainSlug[] | null;
 }
 
@@ -90,7 +92,8 @@ export function parseCliArgs(argv: string[], defaultRootDir: string): CliOptions
   }
 
   const domains = parseDomainFlag(argv);
-  return { rootDir, targetArg, report, includeAll, domains };
+  const verbose = hasVerboseFlag(argv);
+  return { rootDir, targetArg, report, includeAll, verbose, domains };
 }
 
 export function auditWorkspace(
@@ -154,24 +157,27 @@ function main(): void {
     return;
   }
 
-  console.log(
-    `Guard Duplo de Contexto — Lei 9 (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB)\n` +
-      `Diretórios auditados: ${auditDirs.map((d) => (d.startsWith("domain:") ? d : relative(opts.rootDir, d))).join(", ")}\n`
-  );
+  const isVerbose = Boolean(opts.verbose);
+  if (isVerbose || failures.length > 0 || warnings.length > 0) {
+    console.log(
+      `Guard Duplo de Contexto — Lei 9 (<= ${MAX_LINES}L | <= ${(MAX_BYTES / 1024).toFixed(0)} KB)\n` +
+        `Diretórios auditados: ${auditDirs.map((d) => (d.startsWith("domain:") ? d : relative(opts.rootDir, d))).join(", ")}\n`
+    );
 
-  for (const r of results) {
-    if (r.status === "FAIL") {
-      console.error(
-        `❌ VIOLAÇÃO DA LEI 9: ${r.file} (${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok) [${r.reasons.join(", ")}]`
-      );
-    } else if (r.status === "WARN (LEGACY_ALLOWLIST)") {
-      console.warn(
-        `  ⚠️  ${r.file.padEnd(50)} : ${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok [WARN (LEGACY_ALLOWLIST)]`
-      );
-    } else {
-      console.log(
-        `  ✅ ${r.file.padEnd(50)} : ${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok`
-      );
+    for (const r of results) {
+      if (r.status === "FAIL") {
+        console.error(
+          `❌ VIOLAÇÃO DA LEI 9: ${r.file} (${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok) [${r.reasons.join(", ")}]`
+        );
+      } else if (r.status === "WARN (LEGACY_ALLOWLIST)") {
+        console.warn(
+          `  ⚠️  ${r.file.padEnd(50)} : ${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok [WARN (LEGACY_ALLOWLIST)]`
+        );
+      } else if (isVerbose) {
+        console.log(
+          `  ✅ ${r.file.padEnd(50)} : ${r.lines}L | ${r.kb.toFixed(2)} KB | ${r.est_tokens} tok`
+        );
+      }
     }
   }
 
@@ -183,7 +189,7 @@ function main(): void {
   }
 
   console.log(
-    `\n✨ Conformidade Lei 9: ${results.length} arquivos .ts auditados | FAIL=0 | WARN (LEGACY_ALLOWLIST)=${warnings.length}.`
+    `[PASS] check:lines (${results.length} .ts | FAIL=0 | WARN=${warnings.length} | <= ${MAX_LINES}L / ${(MAX_BYTES / 1024).toFixed(0)} KB)`
   );
 }
 
