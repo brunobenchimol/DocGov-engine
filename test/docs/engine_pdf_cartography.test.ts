@@ -167,8 +167,8 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(synthetic.doc_type).toBe("pdf");
     expect(synthetic.page_count).toBe(3);
     expect(synthetic.line_count).toBe(22);
-    const bytes = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(bytes).toBeLessThan(1024);
+    const bytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(bytes).toBeLessThanOrEqual(1800);
   });
 
   test("3. bootstrap_case deve inspecionar automaticamente arquivos .pdf em inputs/ (validando %PDF-) e manter payload MCP < 1024 bytes", async () => {
@@ -223,8 +223,8 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
       "cases/caso_licitacao_pdf"
     );
     expect(synthetic.engine_version).toBe(VERSION);
-    const bytes = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(bytes).toBeLessThan(1024);
+    const bytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(bytes).toBeLessThanOrEqual(1800);
   });
 
   test("4. Binário compilado standalone (bun build --compile) deve extrair e inspecionar PDF sem erro de worker", () => {

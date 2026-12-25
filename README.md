@@ -1,4 +1,4 @@
-# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.1)
+# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.2)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -209,7 +209,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.1`):** Inclusão mandatória do campo `"engine_version": "2.0.1"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.2`):** Inclusão mandatória do campo `"engine_version": "2.0.2"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**

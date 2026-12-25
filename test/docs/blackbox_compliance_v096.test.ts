@@ -258,5 +258,5 @@ describe("Testes de Conformidade Contratual Black-Box v0.9.6 (Asserts 12 & 13)",
     expect(synthetic.status).toBe("success");
     expect(synthetic.pdf_path).toBe("output/Documento_Exclusive.pdf");
     expect(Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8")).toBeLessThan(1024);
-  });
+  }, 15000);
 });

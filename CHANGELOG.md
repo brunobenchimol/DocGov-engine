@@ -6,6 +6,30 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.2] - 2026-12-25 — Sanitização Pós-OCR, `bootstrap_case` (`size_bytes`), Equalização `#11`–`#16` & `check:lines` Compacto
+
+### Added
+- **Sanitização Pós-OCR (`src/utils/text.ts`):** novo helper `sanitizeControlChars()` removendo bytes de controle não imprimíveis (`0x00–0x08`, `0x0B`, `0x0C`, `0x0E–0x1F`, `0x7F`, preservando `\t`, `\n`, `\r`), aplicado em `src/core/ocr.ts`, `src/utils/pdf/stream_fallback.ts`, `src/utils/pdf.ts`, `src/tools/inspect/audit_view_split.ts`, `non_docx_pipeline.ts` e `markdown_artifacts.ts`.
+- **Métricas & Higiene do `bootstrap_case` (`src/tools/bootstrap/bootstrap_metrics.ts`):** coleta de `size_bytes` exatos em `inputs/*` e artefatos `state/*`, exposição de `indice_mestre_size_bytes` e `matrix_offload_size_bytes` (protegidos em `P1` no `POINTER`) e testes `test/docs/a2_bootstrap_v202.test.ts` + `test/docs/control_byte_sanitization.test.ts`.
+- **Guards Recursivos `unknown_keys` (`#15` DEMO & `#16` Obras):** novos `src/demo_costs/input_guard.ts` e `src/engineering/input_guard.ts` validando todos os subobjetos e arrays em modo fail-fast estrito (zero aliases silenciosos), com suítes `test/audit/v202_equalization.test.ts` e `test/audit/v202_strict_guards.test.ts`.
+- **`warning_tags` em `#11` Contracts:** segregação determinística dos 3 alertas não-bloqueantes (`[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]`, `[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]`, `[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]`) com `decision: "APPROVED_WITH_WARNINGS"`.
+
+### Changed
+- **Equalização `status` vs. `decision` nas 6 Tools (`#11`–`#16`):** `status` restrito ao estado de execução (`"success" | "error"`); `decision` obrigatório em JSON e envelope MCP (`"APPROVED" | "APPROVED_WITH_WARNINGS" | "DILIGENCE_REQUIRED" | "REJECTED"`). Rótulos editoriais em português (`CONFORME`, `NÃO CONFORME`, `APROVADO COM RESSALVAS`) restritos à camada humana (`.md`/`.docx`/`.pdf`).
+- **Rename DEMO (zero alias):** `module5_reajusted_by_cct_salary_index` → `module5_readjusted_by_cct_salary_index` (grafia antiga rejeitada em `unknown_keys`).
+- **`#16` Obras Estrito & Dispatcher Allowlist (`#13`–`#16`):** `src/engineering/engineering_works_auditor.ts` rejeita aliases PT-BR/flat via `unknown_keys`; `src/mcp/tool_dispatchers.ts` aplica `assertOnlyAllowedAuditArgs` em `#13`–`#16` (wrapper ou chaves raiz canônicas).
+- **`bootstrap_case` (`!detachedCli`) & Cache de Registry:** elimina cópia dupla de PDFs e reescritas `N+1` de `state/salvaguarda_status.json`, limpa `activeBackgroundCopies`, corrige falso `"started"`/`"active"` em arquivos extraídos de ZIP/TAR, aposenta cortes legados `920/990/1015 B` (alinhado à Lei 2 Bimodal), elimina releitura de `estrutura_*.json` e adiciona cache por assinatura em `src/core/registry.ts`.
+- **`check_lines.ts` Compacto:** integrado `hasVerboseFlag` de `scripts/cli_ux.ts`; imprime apenas resumo curto em `PASS` e detalha arquivos somente em `FAIL`/`WARN` ou `--verbose`/`-v`.
+- **Equalização de `specs/` & ADRs:** atualizados `src/mcp/spec/{audit_gen6,audit_gen5,juris,docx}.ts` (`audit_gen6.md` com ~41 subcampos DEMO + exemplo JSON canônico, `unit_price_items[]`, dossiês `#13`/`#14`, `preserved_own_balance_intact` em `#12`, `juris_search_wave_NN.md`/`"LIVE"`, `outputPath` em `inspect_doc`), `ADR-E01`, `ADR-E05`, `ADR-E10` e Tabela De-Para em `docs/adr/README.md`.
+
+### Fixed
+- **`#12` ARP (`src/arp/arp_compiler.ts`):** corrigida chamada `resolveOutputPaths(resolvedOutput, format)`, retorno real de `pdf_path`, `await safeUnlink(targetDocx)` e omissão de `docx_path` fantasma em `output_format="pdf"`.
+- **`#15` DEMO & `#16` Obras:** omissão de `pdf_path` quando `output_format="docx"` e `docx_path` quando `"pdf"`.
+- **`#13` Bidding (`evaluate_bidding_proposals.ts`):** incluído `[ICT_PROPOSAL_BELOW_PROFILE_FLOOR_INEXEQUIBLE]` na classificação de `decision: "REJECTED"` (impedindo `APPROVED` falso).
+- **Humanizadores Editoriais (`contract_compiler.ts`, `bidding_opinion_sections.ts`, `direct_contracting_sections.ts`):** atualizados para ler `decision` em vez de `status` ao renderizar a conclusão jurídica em DOCX/PDF.
+
+---
+
 ## [2.0.1] - 2026-12-23 — Equalização Gen5/Gen6, Higiene de Specs & ADR-E01..E15
 
 ### Added

@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.0`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.2`)
 
 ---
 
@@ -10,7 +10,13 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.0`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.2`)
+
+### Patch `v2.0.2` — Sanitização Pós-OCR, `bootstrap_case` (`size_bytes`), Equalização `#11`–`#16` & `check:lines` Compacto
+- **A1 (OCR/Markdown):** `sanitizeControlChars()` em `src/utils/text.ts` + filtragem de streams `/Image`/binários em `ocr.ts` e `stream_fallback.ts` + cinto em `audit_view_split.ts`, `non_docx_pipeline.ts` e `markdown_artifacts.ts`.
+- **A2 (`bootstrap_case`):** novo `bootstrap_metrics.ts`, `size_bytes` em `inputs/*` e `state/*`, `indice_mestre_size_bytes` / `matrix_offload_size_bytes` em `P1`, gravação única de `salvaguarda_status.json`, fim da cópia dupla de PDFs e do falso `"started"`/`"active"`, aposentadoria de `920/990/1015 B`, fim da releitura `estrutura_*.json` e cache em `registry.ts`.
+- **A3 (`#11`–`#16` & Specs):** `status: "success" | "error"` vs. `decision` obrigatório nas 6 tools, `warning_tags` (`APPROVED_WITH_WARNINGS`) em `#11`, fix `[ICT_PROPOSAL_BELOW_PROFILE_FLOOR_INEXEQUIBLE]` em `#13`, fix phantom paths em `#12` (`await safeUnlink`) / `#15` / `#16`, rename `module5_readjusted_by_cct_salary_index`, guards recursivos `unknown_keys` em DEMO/Obras (rejeitando aliases PT-BR/flat em `#16`), allowlist no dispatcher `#13`–`#16` e equalização de `specs/{audit_gen6,audit_gen5,juris,docx}.md`.
+- **A4/A5 (`check:lines` & ADRs):** `scripts/check_lines.ts` compacto por padrão + `--verbose`/`-v`; `ADR-E01`, `ADR-E05`, `ADR-E10` e Tabela De-Para atualizados.
 
 ### Patch `v2.0.1` — Equalização Gen5/Gen6, Reescrita Semântica de Specs & Catálogo `ADR-E01..E15`
 - **Equalização MCP/CLI (C1-A):** Renomeação do servidor agregado para `docgov_engine_all`, equalização de schemas Gen5/Gen6 em `snake_case` + `workspace_dir` único (`--workspace-dir` / `-w`), poda de `proposal_decision`, `auditType` e chaves de diretório legadas.
