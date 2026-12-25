@@ -1,4 +1,5 @@
 import { getDocumentProxy } from "unpdf";
+import { sanitizeControlChars } from "./text.ts";
 import { executeHeadlessOcr } from "../core/ocr.ts";
 import type {
   DocumentForensicMeta,
@@ -201,7 +202,7 @@ export function reconstructLinesFromTextItems(
       prevItem = item;
     }
 
-    const cleaned = lineText.replace(/\s+/g, " ").trim();
+    const cleaned = sanitizeControlChars(lineText).replace(/\s+/g, " ").trim();
     if (cleaned) {
       lines.push(cleaned);
     }
@@ -302,7 +303,7 @@ export async function extractPdfPages(
     for (const rawText of pageLines) {
       const subLines = rawText.split(/\r?\n/);
       for (const sub of subLines) {
-        const text = sub.replace(/\s+/g, " ").trim();
+        const text = sanitizeControlChars(sub).replace(/\s+/g, " ").trim();
         if (!text) continue;
         globalLineCounter++;
         const coord = formatPdfCoord(pageNumber, globalLineCounter);
@@ -354,7 +355,7 @@ export async function extractPdfPages(
           }
           for (const rawLine of ocrLines) {
             for (const subLine of rawLine.split(/\r?\n/)) {
-              const text = subLine.replace(/\s+/g, " ").trim();
+              const text = sanitizeControlChars(subLine).replace(/\s+/g, " ").trim();
               if (!text) continue;
               globalLineCounter++;
               const coord = formatPdfCoord(pageNum, globalLineCounter);

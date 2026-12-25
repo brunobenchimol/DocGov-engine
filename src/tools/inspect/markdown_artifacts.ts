@@ -18,6 +18,7 @@ import type {
 } from "../../types/index.ts";
 import { formatInspectDocSyntheticResult } from "./document_pipelines.ts";
 import { toShortDocPath } from "../../utils/paths.ts";
+import { sanitizeControlChars } from "../../utils/text.ts";
 
 const TRANSIENT_AUDIT_MD = Symbol("docgov_transient_audit_md");
 const TRANSIENT_DOSSIE_MD = Symbol("docgov_transient_dossie_md");
@@ -73,7 +74,7 @@ export function writeOrDeferMarkdownArtifact(
   deferWrite?: boolean
 ): void {
   if (!deferWrite) {
-    writeFileSafeSync(filePath, content);
+    writeFileSafeSync(filePath, sanitizeControlChars(content));
   }
 }
 
@@ -110,7 +111,7 @@ export async function buildInspectHybridEnvelope(args: {
     if (dossieMd !== undefined) {
       companionWrites.push({
         filePath: args.inspection.dossie_hotspots_path,
-        content: dossieMd,
+        content: sanitizeControlChars(dossieMd),
       });
     }
   }
@@ -123,7 +124,7 @@ export async function buildInspectHybridEnvelope(args: {
     if (fullContentMd !== undefined) {
       syncCompanionWrites.push({
         filePath: args.inspection.full_content_path,
-        content: fullContentMd,
+        content: sanitizeControlChars(fullContentMd),
       });
     }
   }
@@ -135,7 +136,7 @@ export async function buildInspectHybridEnvelope(args: {
     basePayload: synthetic,
     artifactPath: auditPath,
     displayArtifactPath,
-    markdownContent: auditMd,
+    markdownContent: sanitizeControlChars(auditMd),
     writeMode: "write_behind",
     deferWrite: args.deferWrite !== false,
     companionWrites,

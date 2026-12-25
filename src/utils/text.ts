@@ -14,6 +14,17 @@ export const VULNERABILITY_ENUM_LABELS: Record<string, string> = {
     "Consistência Institucional do Órgão Destino",
 };
 
+export const CONTROL_CHARS_REGEX = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
+
+/**
+ * Remove bytes de controle não imprimíveis (0x00–0x08, 0x0B, 0x0C, 0x0E–0x1F, 0x7F),
+ * preservando tabulação (\t), quebra de linha (\n) e retorno de carro (\r).
+ */
+export function sanitizeControlChars(input: string): string {
+  if (!input) return "";
+  return input.replace(CONTROL_CHARS_REGEX, "");
+}
+
 export function cleanHumanText(input: unknown): string {
   if (input === null || input === undefined) return "";
   let text = String(input);

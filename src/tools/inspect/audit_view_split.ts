@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { dirname, join } from "node:path";
+import { sanitizeControlChars } from "../../utils/text.ts";
 
 export const VISUAL_AUDIT_MAX_BYTES = 18 * 1024; // 18432 B
 export const HOTSPOTS_DOSSIER_MAX_BYTES = 18 * 1024; // 18432 B
@@ -23,7 +24,7 @@ export interface AuditViewSplitResult {
 }
 
 function normalizeLf(raw: string): string {
-  return (raw || "").replace(/\r\n?/g, "\n");
+  return sanitizeControlChars((raw || "").replace(/\r\n?/g, "\n"));
 }
 
 function buildIndexedFullContent(

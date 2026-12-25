@@ -37,10 +37,8 @@ import {
   splitAuditViewIfNeeded,
 } from "./audit_view_split.ts";
 export { inspectTextOrMarkdownDocument } from "./text_markdown_pipeline.ts";
-import {
-  attachTransientInspectMarkdown,
-  writeOrDeferMarkdownArtifact,
-} from "./markdown_artifacts.ts";
+import { attachTransientInspectMarkdown, writeOrDeferMarkdownArtifact } from "./markdown_artifacts.ts";
+import { sanitizeControlChars } from "../../utils/text.ts";
 
 export async function inspectSpreadsheetDocument(
   resolvedDocx: string,
@@ -322,7 +320,7 @@ export async function inspectPdfDocument(
   const paragraphs: BodyParagraphInfo[] = extraction.lines.map((l, idx) => ({
     index: idx,
     style: null,
-    text: `${l.bracket_coord} ${l.text}`,
+    text: sanitizeControlChars(`${l.bracket_coord} ${l.text}`),
   }));
 
   const pdfResult: DocxInspectionResult = {

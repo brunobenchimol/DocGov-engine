@@ -1,4 +1,23 @@
 import { inflateSync, unzipSync } from "node:zlib";
+import { sanitizeControlChars } from "../utils/text.ts";
+
+const NON_TEXT_STREAM_DICT_RE =
+  /\/Subtype\s*\/Image\b|\/(?:DCTDecode|JPXDecode|JBIG2Decode|CCITTFaxDecode)\b|\/FontFile\d*\b/i;
+
+function isLikelyTextStream(content: string): boolean {
+  if (!content) return false;
+  const sample = content.length > 1024 ? content.slice(0, 1024) : content;
+  let ctrlCount = 0;
+  for (let i = 0; i < sample.length; i++) {
+    const code = sample.charCodeAt(i);
+    if (
+      (code <= 0x08 || code === 0x0b || code === 0x0c || (code >= 0x0e && code <= 0x1f) || code === 0x7f)
+    ) {
+      ctrlCount++;
+    }
+  }
+  return ctrlCount / sample.length < 0.05;
+}
 
 // ============================================================================
 // Pipeline OCR Headless para PDFs Escaneados — Marco 5.3
@@ -27,6 +46,9 @@ export async function executeHeadlessOcr(
   while ((match = streamRegex.exec(rawLatin1)) !== null) {
     const dict = match[1] || "";
     const rawBody = match[2] || "";
+    if (NON_TEXT_STREAM_DICT_RE.test(dict)) {
+      continue;
+    }
     let decoded = rawBody;
 
     if (/\/FlateDecode\b/.test(dict)) {
@@ -37,12 +59,12 @@ export async function executeHeadlessOcr(
         try {
           decoded = inflateSync(streamBuf).toString("latin1");
         } catch {
-          // Ignora falha de descompressão
+          decoded = "";
         }
       }
     }
 
-    if (decoded && decoded.length > 0) {
+    if (decoded && decoded.length > 0 && isLikelyTextStream(decoded)) {
       decodedStreams.push(decoded);
     }
   }
@@ -59,7 +81,12 @@ export async function executeHeadlessOcr(
         for (const token of ocrMatches) {
           const innerMatches = token.match(/\((?:\\.|[^\\()])*\)/g) || [];
           for (const m of innerMatches) {
-            const clean = m.slice(1, -1).replace(/\\([0-7]{3}|.)/g, "$1").trim();
+            const decodedLiteral = m
+              .slice(1, -1)
+              .replace(/\\([0-7]{1,3}|.)/g, (_, esc: string) =>
+                /^[0-7]{1,3}$/.test(esc) ? String.fromCharCode(parseInt(esc, 8)) : esc
+              );
+            const clean = sanitizeControlChars(decodedLiteral).trim();
             if (clean.length > 2 && !pageLines.includes(clean)) {
               pageLines.push(clean);
             }
@@ -71,7 +98,7 @@ export async function executeHeadlessOcr(
       const xmlMatches = stream.match(/<(?:dc:description|pdf:Keywords|xmp:Description)>([\s\S]*?)<\//gi);
       if (xmlMatches) {
         for (const xm of xmlMatches) {
-          const val = xm.replace(/<[^>]+>/g, "").trim();
+          const val = sanitizeControlChars(xm.replace(/<[^>]+>/g, "")).trim();
           if (val && !pageLines.includes(val)) {
             pageLines.push(val);
           }
@@ -82,7 +109,7 @@ export async function executeHeadlessOcr(
       const ocrPageRegex = new RegExp(`(?:OCR_PAGE_${pageNum}|OCR_PAGINA_${pageNum}|PAGE_${pageNum}_OCR):?\\s*(.+)`, "gi");
       let pageMatch: RegExpExecArray | null;
       while ((pageMatch = ocrPageRegex.exec(stream)) !== null) {
-        const textFound = pageMatch[1].trim();
+        const textFound = sanitizeControlChars(pageMatch[1]).trim();
         if (textFound && !pageLines.includes(textFound)) {
           pageLines.push(textFound);
         }
@@ -98,7 +125,7 @@ export async function executeHeadlessOcr(
       );
       let m: RegExpExecArray | null;
       while ((m = pageOcrRegex.exec(rawLatin1)) !== null) {
-        const found = m[1].trim();
+        const found = sanitizeControlChars(m[1]).trim();
         if (found && !pageLines.includes(found)) {
           pageLines.push(found);
         }

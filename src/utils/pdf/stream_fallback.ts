@@ -1,4 +1,8 @@
 import { inflateSync, unzipSync } from "node:zlib";
+import { sanitizeControlChars } from "../text.ts";
+
+const NON_TEXT_STREAM_DICT_RE =
+  /\/Subtype\s*\/Image\b|\/(?:DCTDecode|JPXDecode|JBIG2Decode|CCITTFaxDecode)\b|\/FontFile\d*\b/i;
 
 function decodePdfLiteralString(raw: string): string {
   let out = "";
@@ -33,10 +37,7 @@ function decodePdfLiteralString(raw: string): string {
           out += "\t";
           break;
         case "b":
-          out += "\b";
-          break;
         case "f":
-          out += "\f";
           break;
         case "(":
         case ")":
@@ -53,7 +54,7 @@ function decodePdfLiteralString(raw: string): string {
       i++;
     }
   }
-  return out;
+  return sanitizeControlChars(out);
 }
 
 function extractLinesFromContentStream(streamContent: string): string[] {
@@ -61,7 +62,7 @@ function extractLinesFromContentStream(streamContent: string): string[] {
   let currentLine = "";
 
   const pushCurrent = () => {
-    const cleaned = currentLine.replace(/\s+/g, " ").trim();
+    const cleaned = sanitizeControlChars(currentLine).replace(/\s+/g, " ").trim();
     if (cleaned) {
       lines.push(cleaned);
     }
@@ -115,6 +116,9 @@ export function fallbackExtractPagesFromBuffer(buffer: Buffer): string[][] {
   while ((match = streamRegex.exec(rawLatin1)) !== null) {
     const dict = match[1] || "";
     const rawBody = match[2] || "";
+    if (NON_TEXT_STREAM_DICT_RE.test(dict)) {
+      continue;
+    }
     let decodedStream = rawBody;
 
     if (/\/FlateDecode\b/.test(dict)) {
@@ -130,7 +134,7 @@ export function fallbackExtractPagesFromBuffer(buffer: Buffer): string[][] {
       }
     }
 
-    if (decodedStream && /BT\b/.test(decodedStream)) {
+    if (decodedStream && /\bBT\b[\s\S]*?\bET\b/.test(decodedStream)) {
       const extracted = extractLinesFromContentStream(decodedStream);
       if (extracted.length > 0) {
         pagesLines.push(extracted);
@@ -160,9 +164,13 @@ export function fallbackExtractPagesFromBuffer(buffer: Buffer): string[][] {
     ) {
       continue;
     }
-    const cleaned = trimmed.replace(/^%+/, "").trim();
+    const cleaned = sanitizeControlChars(trimmed.replace(/^%+/, "")).trim();
     if (cleaned) {
-      fallbackLines.push(cleaned);
+      // Ignora linhas que eram majoritariamente bytes de controle/binários
+      const strippedRatio = cleaned.length / Math.max(1, trimmed.length);
+      if (strippedRatio >= 0.5) {
+        fallbackLines.push(cleaned);
+      }
     }
   }
 
