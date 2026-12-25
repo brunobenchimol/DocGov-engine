@@ -68,7 +68,8 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
     const synthetic = JSON.parse(text);
     expect(synthetic.delivery_mode).toBe("INLINE");
     expect(synthetic.read_file_required).toBe(false);
-    expect(synthetic.status).toBe("blocked");
+    expect(synthetic.status).toBe("success");
+    expect(synthetic.decision).toBe("REJECTED");
     expect(synthetic.contract_id).toBe("CT-MCP-01");
     expect(synthetic.blocking_tags).toContain("[ADDENDUM_COMPENSATION_FORBIDDEN]");
     expect(synthetic.blocking_tags).toContain("[ADDENDUM_LIMIT_EXCEEDED_25PCT]");
@@ -115,7 +116,7 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
     const synthetic = JSON.parse(text);
     expect(synthetic.delivery_mode).toBe("INLINE");
     expect(synthetic.read_file_required).toBe(false);
-    expect(synthetic.status).toBe("blocked");
+    expect(synthetic.status).toBe("success");
     expect(synthetic.decision).toBe("REJECTED");
     expect(synthetic.blocking_tags).toContain("[ARP_INDIVIDUAL_LIMIT_EXCEEDED_50PCT]");
     expect(synthetic.dossier_json_path).toBeTruthy();
@@ -242,12 +243,15 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
       const auditSynthetic = JSON.parse(auditText);
       expect(auditSynthetic.delivery_mode).toBe("POINTER");
       expect(auditSynthetic.read_file_required).toBe(true);
-      expect(auditSynthetic.status).toBe("blocked");
+      expect(auditSynthetic.status).toBe("success");
+      expect(auditSynthetic.decision).toBe("REJECTED");
 
       const diskReport = JSON.parse(
         readFileSync(join(longTestDir, "relatorio_fiscalizacao_contratual.json"), "utf-8")
       );
-      expect(diskReport.blocking_tags.length).toBeGreaterThanOrEqual(17);
+      expect(
+        diskReport.blocking_tags.length + (diskReport.warning_tags?.length ?? 0)
+      ).toBeGreaterThanOrEqual(17);
       const hasContractOverflow = auditSynthetic.blocking_tags.some((t: string) =>
         t.endsWith("_TAGS_NO_DOSSIE]")
       );

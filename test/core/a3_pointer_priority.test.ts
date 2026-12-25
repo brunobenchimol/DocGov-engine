@@ -47,8 +47,8 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, P1/P2/P3 e syncCompani
     const primaryPath = join(dir, "state", "dossie.md");
 
     const basePayload = {
-      status: "NAO_CONFORME",
-      decision: "IMPUGNAR_ITEM",
+      status: "success",
+      decision: "REJECTED",
       full_content_path: "state/conteudo_integral_edital.md",
       adverse_hits_count: 3,
       truncated_layers: true,
@@ -97,7 +97,7 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, P1/P2/P3 e syncCompani
     expect(res.json).not.toContain("ALERTA_HOST_CAP");
 
     // P1 intocável
-    expect(res.payload.decision).toBe("IMPUGNAR_ITEM");
+    expect(res.payload.decision).toBe("REJECTED");
     expect(res.payload.artifact_path).toBe("state/dossie.md");
     expect(res.payload.full_content_path).toBe("state/conteudo_integral_edital.md");
     expect(res.payload.adverse_hits_count).toBe(3);

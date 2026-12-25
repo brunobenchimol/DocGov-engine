@@ -47,9 +47,9 @@ function formatDirectDecision(decision: string): string {
     : "Reprovada — Instrução Bloqueada até Saneamento Integral dos Óbices Legais";
 }
 
-function formatDirectStatus(status: string): string {
-  if (status === "success") return "Regular e Conforme";
-  if (status === "warning") return "Em Alerta Preventivo";
+function formatDirectStatus(decision: string): string {
+  if (decision === "APPROVED") return "Regular e Conforme";
+  if (decision === "APPROVED_WITH_WARNINGS") return "Em Alerta Preventivo";
   return "Bloqueada por Inconformidade Normativa";
 }
 
@@ -156,7 +156,7 @@ function buildSection1Summary(dossier: DirectContractingAuditDossier): string[] 
         ["Modalidade de Contratação Direta / Parceria", formatDirectModality(dossier.modality)],
         ["Regime Jurídico Regente", formatLegalRegime(dossier.legal_regime)],
         ["Valor Proposto / Contratado", displayAmount !== undefined ? formatBRL(displayAmount) : "Não informado nos autos"],
-        ["Situação da Instrução", formatDirectStatus(dossier.status)],
+        ["Situação da Instrução", formatDirectStatus(dossier.decision)],
         ["Decisão Técnico-Jurídica", formatDirectDecision(dossier.decision)],
         ["Total de Óbices Bloqueantes", `${dossier.blocking_tags.length} apontamento(s)`],
       ],

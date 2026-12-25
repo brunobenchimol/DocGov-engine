@@ -44,10 +44,10 @@ export function humanizeObjectType(objectType?: string): string {
 
 export function humanizeAuditStatus(status?: string): string {
   const norm = (status || "").trim().toUpperCase();
-  if (norm === "BLOCKED" || norm === "BLOQUEADO") {
+  if (norm === "REJECTED" || norm === "BLOCKED" || norm === "BLOQUEADO") {
     return "IMPEDIMENTO TÉCNICO-JURÍDICO IDENTIFICADO (RECOMENDAÇÃO DE NÃO ASSINATURA / RETIFICAÇÃO)";
   }
-  if (norm === "WARNING" || norm === "ALERTA") {
+  if (norm === "APPROVED_WITH_WARNINGS" || norm === "WARNING" || norm === "ALERTA") {
     return "RESSALVAS TÉCNICO-JURÍDICAS IDENTIFICADAS (RECOMENDAÇÃO DE SANEAMENTO PRÉVIO)";
   }
   return "CONFORME / APTO AO PROSSEGUIMENTO";

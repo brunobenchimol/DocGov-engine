@@ -70,6 +70,7 @@ async function buildCompactSyntheticResult(
 ): Promise<EngineeringWorksSyntheticResult> {
   const basePayload: EngineeringWorksSyntheticResult = {
     status: output.status,
+    decision: output.decision,
     engine_version: output.engine_version,
     case_id: output.case_id,
     work_typology: output.work_typology,
@@ -81,12 +82,12 @@ async function buildCompactSyntheticResult(
       output.inexequibility_summary.additional_guarantee_cents,
     json_path: toCompactWorkspacePath(output.artifacts.json_path),
     md_path: toCompactWorkspacePath(output.artifacts.md_path),
-    docx_path: basename(output.artifacts.docx_path),
-    pdf_path: basename(output.artifacts.pdf_path),
+    ...(output.artifacts.docx_path ? { docx_path: basename(output.artifacts.docx_path) } : {}),
+    ...(output.artifacts.pdf_path ? { pdf_path: basename(output.artifacts.pdf_path) } : {}),
     next_step_hint:
       output.blocking_tags.length > 0
-        ? `Auditoria Obras NAO_CONFORME (${output.blocking_tags.length} tag(s)). Veja engineering_works_audit.json.`
-        : "Orçamento de Engenharia, BDI e Cronograma CONFORMES.",
+        ? `Auditoria Obras REJECTED (${output.blocking_tags.length} tag(s)). Veja engineering_works_audit.json.`
+        : "Orçamento de Engenharia, BDI e Cronograma aprovados.",
   };
 
   const envelope = await buildHybridMcpEnvelope({
@@ -230,13 +231,12 @@ export async function auditEngineeringWorks(
     ...sinapiRes.findings,
     ...inexeqRes.findings,
   ];
-  const status: EngineeringWorksAuditOutput["status"] =
-    blocking_tags.length > 0 ? "NAO_CONFORME" : "CONFORME";
+  const status: EngineeringWorksAuditOutput["status"] = "success";
+  const decision: EngineeringWorksAuditOutput["decision"] =
+    blocking_tags.length > 0 ? "REJECTED" : "APPROVED";
 
   const jsonPath = join(outDir, "engineering_works_audit.json");
   const mdPath = join(outDir, "engineering_works_audit.md");
-  const docxPath = join(outDir, "laudo_pericial_obras_engenharia.docx");
-  const pdfPath = join(outDir, "laudo_pericial_obras_engenharia.pdf");
 
   const output: EngineeringWorksAuditOutput = {
     engine_version: VERSION,
@@ -245,6 +245,7 @@ export async function auditEngineeringWorks(
     work_typology: workTypology,
     execution_regime: executionRegime,
     status,
+    decision,
     blocking_tags,
     findings,
     bdi_summary: bdiRes,
@@ -266,8 +267,6 @@ export async function auditEngineeringWorks(
     artifacts: {
       json_path: jsonPath,
       md_path: mdPath,
-      docx_path: docxPath,
-      pdf_path: pdfPath,
     },
   };
 
@@ -278,8 +277,12 @@ export async function auditEngineeringWorks(
     outDir,
     outputFormat
   );
-  if (compiled.docx_path) output.artifacts.docx_path = compiled.docx_path;
-  if (compiled.pdf_path) output.artifacts.pdf_path = compiled.pdf_path;
+  if (outputFormat !== "pdf" && compiled.docx_path) {
+    output.artifacts.docx_path = compiled.docx_path;
+  }
+  if (outputFormat !== "docx" && compiled.pdf_path) {
+    output.artifacts.pdf_path = compiled.pdf_path;
+  }
 
   const mdContent = buildEngineeringAuditMarkdown(output, raw);
   writeFileSafeSync(jsonPath, JSON.stringify(output, null, 2));

@@ -90,10 +90,14 @@ export function formatProposalDecision(decision: string): string {
 
 export function formatDossierStatus(status: string): string {
   switch (status) {
+    case "APPROVED":
     case "success":
       return "Regular e Conforme";
+    case "DILIGENCE_REQUIRED":
+    case "APPROVED_WITH_WARNINGS":
     case "warning":
       return "Em Diligência Obrigatória / Alerta Preventivo";
+    case "REJECTED":
     case "blocked":
       return "Bloqueada por Inconformidade Técnica, Financeira ou Forense";
     default:

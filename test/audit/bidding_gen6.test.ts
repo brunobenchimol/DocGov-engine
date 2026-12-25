@@ -114,7 +114,8 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
       { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
-    expect(dossier.status).toBe("blocked");
+    expect(dossier.status).toBe("success");
+    expect(dossier.decision).toBe("REJECTED");
     expect(dossier.blocking_tags).toContain("[ICT_HIDDEN_LABOR_DEDICATION_DEMO_TRAP_BLOCK]");
     expect(dossier.blocking_tags).toContain("[ICT_UST_RAW_HOUR_EQUIVALENCE_SUMULA269_BLOCK]");
     expect(dossier.blocking_tags).toContain("[ICT_PROPOSAL_BELOW_PROFILE_FLOOR_INEXEQUIBLE]");

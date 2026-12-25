@@ -356,14 +356,21 @@ export interface RebalanceAnalysisItem {
   reason?: string;
 }
 
+export type ContractAuditDecision =
+  | "APPROVED"
+  | "APPROVED_WITH_WARNINGS"
+  | "REJECTED";
+
 export interface ContractAuditReport {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
+  decision: ContractAuditDecision;
   engine_version: string;
   contract_id: string;
   legal_regime: string;
   object_type: string;
   target_instrument: string;
   blocking_tags: string[];
+  warning_tags?: string[];
   adherence_summary: {
     gross_increase_pct: number;
     gross_decrease_pct: number;
@@ -446,11 +453,13 @@ export interface ContractAuditReport {
 
 export interface AuditContractSyntheticResult
   extends McpDeliveryEnvelopeFields {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
+  decision: ContractAuditDecision;
   engine_version: string;
   contract_id: string;
   legal_regime?: string;
   blocking_tags: string[];
+  warning_tags?: string[];
   unknown_keys?: string[];
   adherence_summary?: {
     gross_increase_pct?: number;

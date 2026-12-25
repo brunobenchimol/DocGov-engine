@@ -201,7 +201,8 @@ describe("MCP Híbrido 8 KB & Lei 2 Bimodal (mcp_limits + mcp_hybrid_output)", (
 
     const res = await buildHybridMcpEnvelope({
       basePayload: {
-        status: "NAO_CONFORME",
+        status: "success",
+        decision: "REJECTED",
         engine_version: "1.7.5",
         case_id: "PROC-ESTRESSE-2026-001",
         blocking_tags: manyTags,

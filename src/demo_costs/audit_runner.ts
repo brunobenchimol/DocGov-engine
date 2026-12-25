@@ -57,6 +57,7 @@ async function buildCompactSyntheticResult(
 ): Promise<DemoRegimeSyntheticResult> {
   const basePayload: DemoRegimeSyntheticResult = {
     status: output.status,
+    decision: output.decision,
     engine_version: output.engine_version,
     case_id: output.case_id,
     blocking_tags: [...output.blocking_tags],
@@ -64,12 +65,12 @@ async function buildCompactSyntheticResult(
       output.calculated_totals_cents.total_monthly_per_post_cents,
     json_path: toCompactWorkspacePath(output.artifacts.json_path),
     md_path: toCompactWorkspacePath(output.artifacts.md_path),
-    docx_path: basename(output.artifacts.docx_path),
-    pdf_path: basename(output.artifacts.pdf_path),
+    ...(output.artifacts.docx_path ? { docx_path: basename(output.artifacts.docx_path) } : {}),
+    ...(output.artifacts.pdf_path ? { pdf_path: basename(output.artifacts.pdf_path) } : {}),
     next_step_hint:
       output.blocking_tags.length > 0
-        ? `Auditoria DEMO NAO_CONFORME (${output.blocking_tags.length} tag(s)). Veja demo_regime_audit.json.`
-        : "Planilha DEMO e governança contratual CONFORMES.",
+        ? `Auditoria DEMO REJECTED (${output.blocking_tags.length} tag(s)). Veja demo_regime_audit.json.`
+        : "Planilha DEMO e governança contratual aprovadas.",
   };
 
   const envelope = await buildHybridMcpEnvelope({
@@ -150,13 +151,12 @@ export async function auditDemoRegime(
     new Set([...sheetRes.blocking_tags, ...execRes.blocking_tags])
   );
   const findings = [...sheetRes.findings, ...execRes.findings];
-  const status: DemoRegimeAuditOutput["status"] =
-    blocking_tags.length > 0 ? "NAO_CONFORME" : "CONFORME";
+  const status: DemoRegimeAuditOutput["status"] = "success";
+  const decision: DemoRegimeAuditOutput["decision"] =
+    blocking_tags.length > 0 ? "REJECTED" : "APPROVED";
 
   const jsonPath = join(outDir, "demo_regime_audit.json");
   const mdPath = join(outDir, "demo_regime_audit.md");
-  const docxPath = join(outDir, "laudo_pericial_planilha_demo.docx");
-  const pdfPath = join(outDir, "laudo_pericial_planilha_demo.pdf");
 
   const output: DemoRegimeAuditOutput = {
     engine_version: VERSION,
@@ -165,6 +165,7 @@ export async function auditDemoRegime(
     service_category: raw.service_category || "OUTROS_DEMO",
     tax_regime: raw.tax_regime || "LUCRO_REAL",
     status,
+    decision,
     blocking_tags,
     findings,
     calculated_totals_cents: {
@@ -185,8 +186,6 @@ export async function auditDemoRegime(
     artifacts: {
       json_path: jsonPath,
       md_path: mdPath,
-      docx_path: docxPath,
-      pdf_path: pdfPath,
     },
   };
 
@@ -197,8 +196,12 @@ export async function auditDemoRegime(
     outDir,
     outputFormat
   );
-  if (compiled.docx_path) output.artifacts.docx_path = compiled.docx_path;
-  if (compiled.pdf_path) output.artifacts.pdf_path = compiled.pdf_path;
+  if (outputFormat !== "pdf" && compiled.docx_path) {
+    output.artifacts.docx_path = compiled.docx_path;
+  }
+  if (outputFormat !== "docx" && compiled.pdf_path) {
+    output.artifacts.pdf_path = compiled.pdf_path;
+  }
 
   const mdContent = buildDemoAuditMarkdown(output, raw);
   writeFileSafeSync(jsonPath, JSON.stringify(output, null, 2));

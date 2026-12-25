@@ -87,7 +87,7 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
         linked_account_retained_bps: 3050,
         repactuation: {
           months_since_last_cct_date_base: 12,
-          module5_reajusted_by_cct_salary_index: false,
+          module5_readjusted_by_cct_salary_index: false,
           indirect_or_profit_rate_increased: false,
         },
       },
@@ -99,7 +99,8 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     const input = buildConformeLucroRealInput(ws);
     const { output, synthetic } = await auditDemoRegime(input);
 
-    expect(output.status).toBe("CONFORME");
+    expect(output.status).toBe("success");
+    expect(output.decision).toBe("APPROVED");
     expect(output.blocking_tags).toEqual([]);
     expect(output.calculated_totals_cents.module1_cents).toBe(224000);
     expect(output.calculated_totals_cents.module2_cents).toBe(212538);
@@ -184,12 +185,14 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     const parsedMcp = JSON.parse(mcpText);
     expect(parsedMcp.delivery_mode).toBe("INLINE");
     expect(parsedMcp.read_file_required).toBe(false);
-    expect(parsedMcp.status).toBe("CONFORME");
+    expect(parsedMcp.status).toBe("success");
+    expect(parsedMcp.decision).toBe("APPROVED");
     expect(parsedMcp.blocking_tags).toEqual([]);
 
     const diskAudit = JSON.parse(readFileSync(join(ws, "demo_regime_audit.json"), "utf-8"));
     expect(diskAudit.calculated_totals_cents.linked_account_monthly_provision_cents).toBe(0);
-    expect(diskAudit.status).toBe("CONFORME");
+    expect(diskAudit.status).toBe("success");
+    expect(diskAudit.decision).toBe("APPROVED");
   }, 20000);
 
   test("3. ESTRESSE EXTREMO — 16 Tags Simultâneas via MCP & CLI com Guarda <= 880B e 100% em Disco", async () => {
@@ -265,7 +268,7 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
         linked_account_retained_bps: 1500,
         repactuation: {
           months_since_last_cct_date_base: 8,
-          module5_reajusted_by_cct_salary_index: true,
+          module5_readjusted_by_cct_salary_index: true,
           indirect_or_profit_rate_increased: true,
         },
       },
@@ -283,7 +286,8 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
       const parsedMcp = JSON.parse(mcpText);
       expect(parsedMcp.delivery_mode).toBe("POINTER");
       expect(parsedMcp.read_file_required).toBe(true);
-      expect(parsedMcp.status).toBe("NAO_CONFORME");
+      expect(parsedMcp.status).toBe("success");
+      expect(parsedMcp.decision).toBe("REJECTED");
       expect(
         parsedMcp.blocking_tags.some((t: string) =>
           /^\[\+\d+_TAGS_NO_DOSSIE\]$/.test(t)
@@ -308,7 +312,8 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     const diskAudit = JSON.parse(readFileSync(jsonDiskPath, "utf-8"));
     const mdDisk = readFileSync(mdDiskPath, "utf-8");
 
-    expect(diskAudit.status).toBe("NAO_CONFORME");
+    expect(diskAudit.status).toBe("success");
+    expect(diskAudit.decision).toBe("REJECTED");
     expect(diskAudit.blocking_tags.length).toBe(16);
     for (const expectedTag of DEMO_BLOCKING_TAGS) {
       expect(diskAudit.blocking_tags).toContain(expectedTag);
@@ -355,7 +360,8 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     const cliJson = JSON.parse(cliStdout.trim());
     expect(cliJson.delivery_mode).toBe("POINTER");
     expect(cliJson.read_file_required).toBe(true);
-    expect(cliJson.status).toBe("NAO_CONFORME");
+    expect(cliJson.status).toBe("success");
+    expect(cliJson.decision).toBe("REJECTED");
     expect(existsSync(join(cliWs, "demo_regime_audit.json"))).toBe(true);
     expect(existsSync(join(cliWs, "laudo_pericial_planilha_demo.docx"))).toBe(true);
     expect(existsSync(join(cliWs, "laudo_pericial_planilha_demo.pdf"))).toBe(true);

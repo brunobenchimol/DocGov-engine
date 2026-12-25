@@ -126,7 +126,8 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     const contractJson = JSON.parse(contractText);
     expect(contractJson.delivery_mode).toBe("INLINE");
     expect(contractJson.read_file_required).toBe(false);
-    expect(contractJson.status).toBe("blocked");
+    expect(contractJson.status).toBe("success");
+    expect(contractJson.decision).toBe("REJECTED");
     expect(contractJson.engine_version).toBe(VERSION);
     expect(contractJson.blocking_tags).toContain("[ADDENDUM_LIMIT_EXCEEDED_25PCT]");
     expect(contractJson.unknown_keys).toBeUndefined();

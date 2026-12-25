@@ -133,9 +133,10 @@ export function buildEngineeringAuditMarkdown(
   const s = output.sinapi_schedule_summary;
   const x = output.inexequibility_summary;
 
+  const editorialStatus = output.decision === "APPROVED" ? "CONFORME" : "NÃO CONFORME";
   return [
     `# Dossiê Pericial de Obras e Serviços de Engenharia — ${output.case_id}`,
-    `- **Status:** \`${output.status}\` | **Regime:** \`${output.contract_regime}\` | **Tipologia (Acórdão TCU nº 2.622/2013):** \`${output.work_typology}\` | **Execução:** \`${output.execution_regime}\``,
+    `- **Conclusão:** \`${editorialStatus}\` (\`${output.decision}\`) | **Status Execução:** \`${output.status}\` | **Regime:** \`${output.contract_regime}\` | **Tipologia (Acórdão TCU nº 2.622/2013):** \`${output.work_typology}\` | **Execução:** \`${output.execution_regime}\``,
     `- **BDI Declarado vs. Calculado:** ${bpsToPctStr(b.declared_bdi_bps)} vs. ${bpsToPctStr(b.calculated_bdi_bps)} (Quartis 2.622/2013: 1ºQ=${bpsToPctStr(b.quartile_q1_bps)}, Médio=${bpsToPctStr(b.quartile_median_bps)}, 3ºQ=${bpsToPctStr(b.quartile_q3_bps)})`,
     `- **Súmula TCU nº 253 (BDI Diferenciado Equipamentos):** ${b.differentiated_equipment_bdi_bps !== undefined ? bpsToPctStr(b.differentiated_equipment_bdi_bps) : "Não informado"} (Teto 3ºQ: ${bpsToPctStr(b.equipment_q3_ceiling_bps)})`,
     `- **Referencial SINAPI/SICRO & Desoneração CPRB (Lei nº 14.973/2024):** Regime \`${s.cprb_regime}\` (Ano ${s.cprb_reference_year}) | Itens Curva ABC Sobrepreço: ${s.abc_overpriced_items_count}`,
@@ -175,7 +176,8 @@ export async function compileEngineeringPericialDocxAndPdf(
   const s = output.sinapi_schedule_summary;
   const x = output.inexequibility_summary;
   const shortLaw = formatShortLegalRegime(output.contract_regime);
-  const tone = output.status === "CONFORME" ? "ok" : "danger";
+  const editorialStatus = output.decision === "APPROVED" ? "CONFORME" : "NÃO CONFORME";
+  const tone = output.decision === "APPROVED" ? "ok" : "danger";
 
   const bodyParts: Array<string | string[]> = [
     pDocHeader(
@@ -197,12 +199,12 @@ export async function compileEngineeringPericialDocxAndPdf(
         ["Súmula TCU 253 (BDI Diferenciado)", b.differentiated_equipment_bdi_bps !== undefined ? `${bpsToPctStr(b.differentiated_equipment_bdi_bps)} (Teto Q3=${bpsToPctStr(b.equipment_q3_ceiling_bps)})` : `Não informado (Teto Q3=${bpsToPctStr(b.equipment_q3_ceiling_bps)})`],
         ["Regime Tributário SINAPI/SICRO & CPRB", `${s.cprb_regime} | Exercício ${s.cprb_reference_year} (Lei nº 14.973/2024)`],
         ["Orçado vs. Proposto (Art. 59 §§ 4º–5º)", `${centsToBRL(x.estimated_budget_cents)} vs. ${centsToBRL(x.offered_proposal_cents)} (${x.ratio_pct ?? "N/A"}%) | Garantia Adicional: ${centsToBRL(x.additional_guarantee_cents)}`],
-        ["Resultado da Auditoria", `${output.status} (${output.blocking_tags.length} óbice(s))`],
+        ["Resultado da Auditoria", `${editorialStatus} (${output.blocking_tags.length} óbice(s))`],
       ],
       [3.5, 5.5]
     ),
     pCallout(
-      `CONCLUSÃO PERICIAL — STATUS: ${output.status}`,
+      `CONCLUSÃO PERICIAL — RESULTADO: ${editorialStatus}`,
       output.blocking_tags.length > 0
         ? `Foram apurados ${output.blocking_tags.length} apontamento(s) impeditivo(s) no orçamento, BDI, Curva ABC SINAPI/SICRO, desoneração CPRB (Lei nº 14.973/2024), exequibilidade ou cronograma físico-financeiro.`
         : "Composição do BDI (Acórdão TCU 2.622/2013 e Súmula TCU 253), preços unitários SINAPI/SICRO, simetria CPRB (Lei nº 14.973/2024) e cronograma físico-financeiro em estrita conformidade normativa.",

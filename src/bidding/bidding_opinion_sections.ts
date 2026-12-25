@@ -53,7 +53,7 @@ function buildSection1ExecSummary(dossier: BiddingProposalDossier): string[] {
         ["Valor Global Estimado da Contratação", formatBRL(dossier.estimated_total_value ?? dossier.raw_context?.estimated_total_value)],
         ["Regime Jurídico Aplicável", formatLegalRegime(dossier.legal_regime)],
         ["Postura Analítica Adotada", formatEvaluationStance(dossier.evaluation_stance)],
-        ["Situação Processual Consolidada", formatDossierStatus(dossier.status)],
+        ["Situação Processual Consolidada", formatDossierStatus(dossier.decision)],
         ["Decisão Técnica Recomendada", formatProposalDecision(dossier.decision)],
         [
           "Quantitativo de Óbices e Alertas",

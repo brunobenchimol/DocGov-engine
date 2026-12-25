@@ -295,11 +295,11 @@ describe("Fiscalização Contratual Gen5.5 — PAS, ANS/IMR, Garantias e Cesta (
     expect(parsed.blocking_tags).toContain("[MULTA_BELOW_LEGAL_FLOOR_0_5PCT_OR_ABOVE_30PCT_BLOCK]");
     expect(parsed.blocking_tags).toContain("[SLA_GLOSA_MISCLASSIFIED_AS_PENALTY_BLOCK]");
     expect(parsed.blocking_tags).toContain("[SURETY_INSURER_NOTIFICATION_REQUIRED_BLOCK]");
-    expect(parsed.blocking_tags).toContain("[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]");
+    expect(parsed.warning_tags).toContain("[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]");
 
     const fullJson = readFileSync(join(outDir, "relatorio_fiscalizacao_contratual.json"), "utf-8");
     const fullMd = readFileSync(join(outDir, "dossie_fiscalizacao_contratual.md"), "utf-8");
-    for (const tag of parsed.blocking_tags) {
+    for (const tag of [...parsed.blocking_tags, ...(parsed.warning_tags || [])]) {
       expect(fullJson).toContain(tag);
       expect(fullMd).toContain(tag);
     }

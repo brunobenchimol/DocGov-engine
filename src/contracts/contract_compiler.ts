@@ -243,7 +243,7 @@ export async function compilePasNotificationDocx(
       `Regime Jurídico Aplicável: ${humanizeLegalRegime(report.legal_regime)} | Natureza do Objeto: ${humanizeObjectType(report.object_type)}`
     )
   );
-  parts.push(pBody(`Situação da Auditoria Técnica: ${humanizeAuditStatus(report.status)}`, true));
+  parts.push(pBody(`Situação da Auditoria Técnica: ${humanizeAuditStatus(report.decision)}`, true));
 
   parts.push(pHeading("1. Síntese Fática e Fundamentação Jurídica dos Apontamentos Detectados", 2));
   const pasList = report.pas_sanctions_analysis?.processes || [];
@@ -329,7 +329,7 @@ export async function compileSanctionDosimetryOpinionDocx(
       `Regime Jurídico Aplicável: ${humanizeLegalRegime(report.legal_regime)} | Natureza do Objeto: ${humanizeObjectType(report.object_type)}`
     )
   );
-  parts.push(pBody(`Conclusão Preliminar da Auditoria: ${humanizeAuditStatus(report.status)}`, true));
+  parts.push(pBody(`Conclusão Preliminar da Auditoria: ${humanizeAuditStatus(report.decision)}`, true));
 
   parts.push(
     pHeading("1. Análise de Segregação entre Glosa Remuneratória por ANS/IMR e Penalidade Sancionatória", 2)

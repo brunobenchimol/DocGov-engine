@@ -193,8 +193,7 @@ export async function auditDirectContracting(
 
   const decision: DirectContractingAuditDossier["decision"] =
     evalRes.blocking_tags.length > 0 ? "REJECTED" : "APPROVED";
-  const status: DirectContractingAuditDossier["status"] =
-    evalRes.blocking_tags.length > 0 ? "blocked" : "success";
+  const status: DirectContractingAuditDossier["status"] = "success";
 
   let outDir: string;
   if (options.workspaceDir || raw.workspace_dir) {

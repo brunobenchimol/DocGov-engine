@@ -40,7 +40,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
       { workspaceDir: outDir, compilationMode: "DIRECT_CONTRACTING_OPINION", outputFormat: "both" }
     );
 
-    expect(dossier.status).toBe("blocked");
+    expect(dossier.status).toBe("success");
     expect(dossier.decision).toBe("REJECTED");
     expect(dossier.blocking_tags).toContain("[INVALID_EXCLUSIVITY_CERTIFICATE_BLOCK]");
     expect(dossier.blocking_tags).toContain("[INEXIGIBILITY_PRICE_PROOF_INSUFFICIENT_BLOCK]");
@@ -80,7 +80,8 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
       { workspaceDir: outDir, compilationMode: "DIRECT_CONTRACTING_OPINION", outputFormat: "docx" }
     );
 
-    expect(dossier.status).toBe("blocked");
+    expect(dossier.status).toBe("success");
+    expect(dossier.decision).toBe("REJECTED");
     expect(dossier.blocking_tags).toContain("[EXPENSE_FRAGMENTATION_BLOCK]");
     expect(dossier.dispensation_summary?.fragmentation_detected).toBe(true);
     const zip = await JSZip.loadAsync(readFileSync(dossier.compiled_artifacts?.opinion_docx_path!));
@@ -105,7 +106,8 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
       },
       { workspaceDir: outDir, compilationMode: "NONE" }
     );
-    expect(blocked.dossier.status).toBe("blocked");
+    expect(blocked.dossier.status).toBe("success");
+    expect(blocked.dossier.decision).toBe("REJECTED");
     expect(blocked.dossier.blocking_tags).toContain("[STATE_ENTERPRISE_PARTNERSHIP_UNJUSTIFIED_BLOCK]");
 
     const approved = await auditDirectContracting(
@@ -248,7 +250,7 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
       { workspaceDir: outDir, compilationMode: "NONE" }
     );
 
-    expect(dossier.status).toBe("blocked");
+    expect(dossier.status).toBe("success");
     expect(dossier.decision).toBe("REJECTED");
     expect(dossier.blocking_tags).toContain("[PRICE_QUOTATION_SHARED_METADATA_SIMULATION_BLOCK]");
     expect(dossier.blocking_tags).toContain("[INEXIGIBILITY_OVERPRICING_ABOVE_SUPPLIER_MARKET_PROOF_BLOCK]");
@@ -299,7 +301,8 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
     const mcpParsed = JSON.parse(mcpText);
     expect(mcpParsed.delivery_mode).toBe("INLINE");
     expect(mcpParsed.read_file_required).toBe(false);
-    expect(mcpParsed.status).toBe("blocked");
+    expect(mcpParsed.status).toBe("success");
+    expect(mcpParsed.decision).toBe("REJECTED");
   }, 20000);
 
   it("deve aceitar supplier_cnpj em quotations_forensic_meta sem gerar unknown_keys", async () => {

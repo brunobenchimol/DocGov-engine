@@ -125,7 +125,7 @@ export async function compileArpAdhesionGrantNote(
   dossier: ArpGovernDossier,
   outputPath: string,
   options: { outputFormat?: "docx" | "pdf" | "both" } = {}
-): Promise<{ docx_path: string; pdf_path?: string }> {
+): Promise<{ docx_path?: string; pdf_path?: string }> {
   const parts: string[] = [];
 
   parts.push(pHeading("NOTA TÉCNICA DE ANUÊNCIA / INDEFERIMENTO DE ADESÃO A ARP", 1));
@@ -160,27 +160,37 @@ export async function compileArpAdhesionGrantNote(
   const documentXml = buildEditorialA4PackageXml(parts.join("\n"));
   const buffer = await packageDocxZip(documentXml);
 
+  const format = options.outputFormat || "both";
   const resolvedOutput = resolve(outputPath);
   mkdirSync(dirname(resolvedOutput), { recursive: true });
-  writeFileSync(resolvedOutput, buffer);
+  const { docxPath: targetDocx, pdfPath: targetPdf, isExclusivePdf } =
+    resolveOutputPaths(resolvedOutput, format);
+  writeFileSync(targetDocx, buffer);
 
   let pdfPath: string | undefined;
-  const format = options.outputFormat || "both";
   if (format === "pdf" || format === "both") {
-    const { pdfPath: pPath } = resolveOutputPaths(resolvedOutput);
-    const converted = await convertDocxToPdf(resolvedOutput, pPath);
-    if (converted) pdfPath = pPath;
-    if (format === "pdf") safeUnlink(resolvedOutput);
+    const converted = await convertDocxToPdf(targetDocx, targetPdf);
+    if (converted.success && converted.pdfPath) {
+      pdfPath = converted.pdfPath;
+    } else if (targetPdf && existsSync(targetPdf)) {
+      pdfPath = targetPdf;
+    }
+    if (isExclusivePdf) {
+      await safeUnlink(targetDocx);
+    }
   }
 
-  return { docx_path: resolvedOutput, pdf_path: pdfPath };
+  return {
+    ...(isExclusivePdf ? {} : { docx_path: targetDocx }),
+    ...(pdfPath ? { pdf_path: pdfPath } : {}),
+  };
 }
 
 export async function compileArpAdvantageStudy(
   dossier: ArpGovernDossier,
   outputPath: string,
   options: { outputFormat?: "docx" | "pdf" | "both" } = {}
-): Promise<{ docx_path: string; pdf_path?: string }> {
+): Promise<{ docx_path?: string; pdf_path?: string }> {
   const parts: string[] = [];
 
   parts.push(pHeading("ESTUDO TÉCNICO DE VANTAJOSIDADE E INSTRUÇÃO DE ADESÃO À ARP", 1));
@@ -209,18 +219,28 @@ export async function compileArpAdvantageStudy(
   const documentXml = buildEditorialA4PackageXml(parts.join("\n"));
   const buffer = await packageDocxZip(documentXml);
 
+  const format = options.outputFormat || "both";
   const resolvedOutput = resolve(outputPath);
   mkdirSync(dirname(resolvedOutput), { recursive: true });
-  writeFileSync(resolvedOutput, buffer);
+  const { docxPath: targetDocx, pdfPath: targetPdf, isExclusivePdf } =
+    resolveOutputPaths(resolvedOutput, format);
+  writeFileSync(targetDocx, buffer);
 
   let pdfPath: string | undefined;
-  const format = options.outputFormat || "both";
   if (format === "pdf" || format === "both") {
-    const { pdfPath: pPath } = resolveOutputPaths(resolvedOutput);
-    const converted = await convertDocxToPdf(resolvedOutput, pPath);
-    if (converted) pdfPath = pPath;
-    if (format === "pdf") safeUnlink(resolvedOutput);
+    const converted = await convertDocxToPdf(targetDocx, targetPdf);
+    if (converted.success && converted.pdfPath) {
+      pdfPath = converted.pdfPath;
+    } else if (targetPdf && existsSync(targetPdf)) {
+      pdfPath = targetPdf;
+    }
+    if (isExclusivePdf) {
+      await safeUnlink(targetDocx);
+    }
   }
 
-  return { docx_path: resolvedOutput, pdf_path: pdfPath };
+  return {
+    ...(isExclusivePdf ? {} : { docx_path: targetDocx }),
+    ...(pdfPath ? { pdf_path: pdfPath } : {}),
+  };
 }

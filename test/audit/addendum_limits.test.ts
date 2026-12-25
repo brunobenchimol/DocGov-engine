@@ -147,8 +147,10 @@ describe("Fiscalização Contratual — Limites de Aditamento e Vedações (Marc
       { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
-    expect(report.status).toBe("blocked");
-    expect(synthetic.status).toBe("blocked");
+    expect(report.status).toBe("success");
+    expect(report.decision).toBe("REJECTED");
+    expect(synthetic.status).toBe("success");
+    expect(synthetic.decision).toBe("REJECTED");
     expect(synthetic.blocking_tags).toContain("[ADDENDUM_COMPENSATION_FORBIDDEN]");
     expect(synthetic.blocking_tags).toContain("[ADDENDUM_LIMIT_EXCEEDED_25PCT]");
     expect(synthetic.adherence_summary.gross_increase_pct).toBe(30.0);

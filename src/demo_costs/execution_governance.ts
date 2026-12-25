@@ -102,7 +102,7 @@ export function evaluateDemoExecutionGovernance(
           `repactuação por CCT com interregno inferior a 12 meses (${rep.months_since_last_cct_date_base} meses — Art. 135 § 3º Lei 14.133/2021)`
         );
       }
-      if (rep.module5_reajusted_by_cct_salary_index === true) {
+      if (rep.module5_readjusted_by_cct_salary_index === true) {
         breachReasons.push(
           "reajuste ilícito de insumos/equipamentos (Módulo 5) pelo índice salarial da CCT"
         );

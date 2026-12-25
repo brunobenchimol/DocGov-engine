@@ -118,7 +118,7 @@ describe("Governança de ARP — Livro-Razão e Travas 50% / 200% (Marco 8.4)", 
       { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
-    expect(dossier.status).toBe("blocked");
+    expect(dossier.status).toBe("success");
     expect(dossier.decision).toBe("REJECTED");
     expect(synthetic.decision).toBe("REJECTED");
     expect(synthetic.blocking_tags).toContain("[ARP_GLOBAL_LIMIT_EXCEEDED_200PCT]");

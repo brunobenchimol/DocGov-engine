@@ -73,8 +73,7 @@ export async function governArpExecution(
 
   const decision: "APPROVED" | "REJECTED" =
     blocking_tags.length > 0 ? "REJECTED" : "APPROVED";
-  const status: "success" | "blocked" | "warning" =
-    blocking_tags.length > 0 ? "blocked" : "success";
+  const status: "success" | "error" = "success";
 
   // Resolução do diretório de saída (direto via workspace_dir; zero /state implícito)
   let outDir: string;
@@ -146,15 +145,15 @@ export async function governArpExecution(
     const compRes = await compileArpAdhesionGrantNote(dossier, docxOut, { outputFormat: outFormat });
     compiledDocxPath = compRes.docx_path;
     compiledPdfPath = compRes.pdf_path;
-    compilation.docx_path = compiledDocxPath;
-    compilation.pdf_path = compiledPdfPath;
+    if (compiledDocxPath) compilation.docx_path = compiledDocxPath;
+    if (compiledPdfPath) compilation.pdf_path = compiledPdfPath;
   } else if (rawMode === "ARP_ADVANTAGE_STUDY") {
     const docxOut = join(outDir, "Estudo_Tecnico_Vantajosidade_Adesao_ARP.docx");
     const compRes = await compileArpAdvantageStudy(dossier, docxOut, { outputFormat: outFormat });
     compiledDocxPath = compRes.docx_path;
     compiledPdfPath = compRes.pdf_path;
-    compilation.docx_path = compiledDocxPath;
-    compilation.pdf_path = compiledPdfPath;
+    if (compiledDocxPath) compilation.docx_path = compiledDocxPath;
+    if (compiledPdfPath) compilation.pdf_path = compiledPdfPath;
   }
 
   const synthetic = await buildCompactArpSyntheticResult(

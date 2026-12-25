@@ -113,7 +113,7 @@ export interface DemoDecree12174Input {
 
 export interface DemoRepactuationInput {
   months_since_last_cct_date_base: number;
-  module5_reajusted_by_cct_salary_index?: boolean;
+  module5_readjusted_by_cct_salary_index?: boolean;
   indirect_or_profit_rate_increased?: boolean;
 }
 
@@ -198,7 +198,8 @@ export interface DemoRegimeAuditOutput {
   contract_regime: "LEI_14133" | "LEI_13303";
   service_category: DemoServiceCategory;
   tax_regime: DemoTaxRegime;
-  status: "CONFORME" | "NAO_CONFORME";
+  status: "success" | "error";
+  decision: "APPROVED" | "REJECTED";
   blocking_tags: string[];
   findings: string[];
   calculated_totals_cents: DemoCalculatedTotalsCents;
@@ -207,13 +208,14 @@ export interface DemoRegimeAuditOutput {
   artifacts: {
     json_path: string;
     md_path: string;
-    docx_path: string;
-    pdf_path: string;
+    docx_path?: string;
+    pdf_path?: string;
   };
 }
 
 export interface DemoRegimeSyntheticResult extends McpDeliveryEnvelopeFields {
-  status: "CONFORME" | "NAO_CONFORME";
+  status: "success" | "error";
+  decision: "APPROVED" | "REJECTED";
   engine_version: string;
   case_id: string;
   blocking_tags: string[];

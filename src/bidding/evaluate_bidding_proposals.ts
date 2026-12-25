@@ -202,6 +202,7 @@ export async function evaluateBiddingProposals(
     !ictRes.metric_compliance_ok ||
     !qualRes.tech_rules_ok ||
     !qualRes.financial_rules_ok ||
+    blocking_tags.includes("[ICT_PROPOSAL_BELOW_PROFILE_FLOOR_INEXEQUIBLE]") ||
     blocking_tags.includes("[UNIT_PRICE_OVERPRICING_JOGO_DE_PLANILHA_BLOCK]") ||
     blocking_tags.includes("[ACT_CHRONOLOGY_OR_INACTIVE_CNPJ_FRAUD_BLOCK]") ||
     blocking_tags.includes("[FORENSIC_SIGNER_IDENTITY_MISMATCH_BLOCK]") ||
@@ -219,8 +220,7 @@ export async function evaluateBiddingProposals(
     decision = "REJECTED";
   }
 
-  const status: BiddingProposalDossier["status"] =
-    blocking_tags.length > 0 ? "blocked" : "success";
+  const status: BiddingProposalDossier["status"] = "success";
 
   let outDir: string;
   if (options.workspaceDir || raw.workspace_dir) {

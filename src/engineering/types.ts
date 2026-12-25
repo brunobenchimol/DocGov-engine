@@ -203,7 +203,8 @@ export interface EngineeringWorksAuditOutput {
   contract_regime: "LEI_14133" | "LEI_13303";
   work_typology: EngineeringWorkTypology;
   execution_regime: EngineeringExecutionRegime;
-  status: "CONFORME" | "NAO_CONFORME";
+  status: "success" | "error";
+  decision: "APPROVED" | "REJECTED";
   blocking_tags: string[];
   findings: string[];
   bdi_summary: EngineeringBdiEvaluationSummary;
@@ -220,14 +221,15 @@ export interface EngineeringWorksAuditOutput {
   artifacts: {
     json_path: string;
     md_path: string;
-    docx_path: string;
-    pdf_path: string;
+    docx_path?: string;
+    pdf_path?: string;
   };
 }
 
 export interface EngineeringWorksSyntheticResult
   extends McpDeliveryEnvelopeFields {
-  status: "CONFORME" | "NAO_CONFORME";
+  status: "success" | "error";
+  decision: "APPROVED" | "REJECTED";
   engine_version: string;
   case_id: string;
   work_typology?: EngineeringWorkTypology;

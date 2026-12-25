@@ -140,7 +140,7 @@ export interface ArpGovernOptions {
 }
 
 export interface ArpGovernDossier {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
   engine_version: string;
   arp_number: string;
   decision: "APPROVED" | "REJECTED";
@@ -193,7 +193,7 @@ export interface ArpGovernDossier {
 }
 
 export interface ArpGovernSyntheticResult extends McpDeliveryEnvelopeFields {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
   engine_version: string;
   arp_number: string;
   decision: "APPROVED" | "REJECTED";

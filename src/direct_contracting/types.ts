@@ -108,7 +108,7 @@ export interface AuditDirectContractingOptions {
 }
 
 export interface DirectContractingAuditDossier {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
   engine_version: string;
   process_id: string;
   modality: DirectContractingModality;
@@ -150,7 +150,7 @@ export interface DirectContractingAuditDossier {
 
 export interface DirectContractingSyntheticResult
   extends McpDeliveryEnvelopeFields {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
   engine_version: string;
   process_id: string;
   modality?: string;

@@ -149,7 +149,8 @@ describe("Fiscalização Contratual — Batimento Tripartite e Reajustes (Marcos
       { workspaceDir: tempOutDir, compilationMode: "NONE" }
     );
 
-    expect(report.status).toBe("blocked");
+    expect(report.status).toBe("success");
+    expect(report.decision).toBe("REJECTED");
     expect(synthetic.blocking_tags).toContain("[TRIPARTITE_OVERPRICING_DETECTED]");
     expect(synthetic.blocking_tags).toContain("[READJUSTMENT_INTERREGNUM_VIOLATION_12M]");
 

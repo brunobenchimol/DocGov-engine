@@ -52,10 +52,14 @@ async function buildCompactSyntheticResult(
   const s = report.adherence_summary;
   const basePayload: AuditContractSyntheticResult = {
     status: report.status,
+    decision: report.decision,
     engine_version: report.engine_version,
     contract_id: report.contract_id,
     legal_regime: report.legal_regime,
     blocking_tags: [...report.blocking_tags],
+    ...(report.warning_tags && report.warning_tags.length > 0
+      ? { warning_tags: [...report.warning_tags] }
+      : {}),
     ...(report.unknown_keys && report.unknown_keys.length > 0
       ? { unknown_keys: report.unknown_keys.slice(0, 5) }
       : {}),
@@ -78,7 +82,9 @@ async function buildCompactSyntheticResult(
     ...(compiledNames.length > 0 ? { compiled_artifacts: compiledNames } : {}),
     next_step_hint:
       report.blocking_tags.length > 0
-        ? `Bloqueio ativo (${report.blocking_tags.length} apontamento(s)). Inspecione o dossiê.`
+        ? `Rejeitado (${report.blocking_tags.length} bloqueio(s)). Inspecione o dossiê.`
+        : report.warning_tags && report.warning_tags.length > 0
+        ? `Aprovado com ressalvas (${report.warning_tags.length} alerta(s)). Inspecione o dossiê.`
         : "Auditoria concluída com conformidade plena.",
   };
 
@@ -173,17 +179,36 @@ export async function auditContractExecution(
   const pasRes = auditPasSanctionsAndGuarantees(rawData);
   const basketRes = auditPriceBasketAndRebalance(rawData);
 
-  // Consolidação de tags de bloqueio determinísticas
+  // Segregação determinística entre bloqueios reais e alertas não-bloqueantes (v2.0.2)
+  const NON_BLOCKING_WARNING_TAGS = new Set<string>([
+    "[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]",
+    "[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]",
+    "[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]",
+  ]);
   const blockingTagsSet = new Set<string>();
-  addendumRes.blocking_tags.forEach((t) => blockingTagsSet.add(t));
-  tripartiteRes.blocking_tags.forEach((t) => blockingTagsSet.add(t));
-  readjustmentRes.blocking_tags.forEach((t) => blockingTagsSet.add(t));
-  pasRes.blocking_tags.forEach((t) => blockingTagsSet.add(t));
-  basketRes.blocking_tags.forEach((t) => blockingTagsSet.add(t));
+  const warningTagsSet = new Set<string>();
+  const classifyTag = (t: string) => {
+    if (NON_BLOCKING_WARNING_TAGS.has(t)) {
+      warningTagsSet.add(t);
+    } else {
+      blockingTagsSet.add(t);
+    }
+  };
+  addendumRes.blocking_tags.forEach(classifyTag);
+  tripartiteRes.blocking_tags.forEach(classifyTag);
+  readjustmentRes.blocking_tags.forEach(classifyTag);
+  pasRes.blocking_tags.forEach(classifyTag);
+  basketRes.blocking_tags.forEach(classifyTag);
   const blocking_tags = Array.from(blockingTagsSet);
+  const warning_tags = Array.from(warningTagsSet);
 
-  const status: "success" | "blocked" | "warning" =
-    blocking_tags.length > 0 ? "blocked" : "success";
+  const status: "success" | "error" = "success";
+  const decision: ContractAuditReport["decision"] =
+    blocking_tags.length > 0
+      ? "REJECTED"
+      : warning_tags.length > 0
+      ? "APPROVED_WITH_WARNINGS"
+      : "APPROVED";
 
   // Resolução do diretório de saída (direto via workspace_dir; zero /state implícito)
   let outDir: string;
@@ -201,12 +226,14 @@ export async function auditContractExecution(
 
   const report: ContractAuditReport = {
     status,
+    decision,
     engine_version: VERSION,
     contract_id: contractId,
     legal_regime: legalRegime,
     object_type: objectType,
     target_instrument: targetInstrument,
     blocking_tags,
+    ...(warning_tags.length > 0 ? { warning_tags } : {}),
     adherence_summary: {
       gross_increase_pct: addendumRes.gross_increase_pct,
       gross_decrease_pct: addendumRes.gross_decrease_pct,
@@ -304,11 +331,21 @@ function generateDossierMarkdown(report: ContractAuditReport): string {
   const lines: string[] = [];
   lines.push(`# Dossiê Pericial de Fiscalização Contratual — docgov-engine v${report.engine_version}`);
   lines.push(`\n**Instrumento:** \`${report.contract_id}\` | **Regime:** \`${report.legal_regime}\` | **Tipo:** \`${report.object_type}\``);
-  lines.push(`**Status Geral:** **${report.status.toUpperCase()}**`);
+  const editorialLabel =
+    report.decision === "REJECTED"
+      ? "NÃO CONFORME"
+      : report.decision === "APPROVED_WITH_WARNINGS"
+      ? "APROVADO COM RESSALVAS"
+      : "CONFORME";
+  lines.push(`**Decisão:** **${editorialLabel}** (\`${report.decision}\`) | **Status Execução:** \`${report.status}\``);
 
   if (report.blocking_tags.length > 0) {
     lines.push(`\n## ⚠️ Apontamentos Críticos e Tags de Bloqueio`);
     report.blocking_tags.forEach((tag) => lines.push(`- \`${tag}\``));
+  }
+  if (report.warning_tags && report.warning_tags.length > 0) {
+    lines.push(`\n## ℹ️ Alertas Não-Bloqueantes (Ressalvas)`);
+    report.warning_tags.forEach((tag) => lines.push(`- \`${tag}\``));
   }
 
   if (report.unknown_keys && report.unknown_keys.length > 0) {

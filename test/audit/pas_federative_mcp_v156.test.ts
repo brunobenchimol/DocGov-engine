@@ -75,7 +75,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     const parsed = JSON.parse(rawStdout);
     expect(parsed.delivery_mode).toBe("INLINE");
     expect(parsed.blocking_tags).toContain("[PAS_SANCTION_TERRITORIAL_SCOPE_MISMATCH_BLOCK]");
-    expect(parsed.blocking_tags).toContain("[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]");
+    expect(parsed.warning_tags).toContain("[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]");
     expect(parsed.blocking_tags).toContain("[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]");
 
     const reportJson = JSON.parse(
@@ -163,19 +163,25 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     expect(Buffer.byteLength(rawStdout, "utf-8")).toBeLessThanOrEqual(8192);
     const parsed = JSON.parse(rawStdout);
     expect(parsed.delivery_mode).toBe("INLINE");
-    const expected12Tags = [
+    const expectedBlockingTags = [
       "[SLA_GLOSA_MISCLASSIFIED_AS_PENALTY_BLOCK]", "[MULTA_BELOW_LEGAL_FLOOR_0_5PCT_OR_ABOVE_30PCT_BLOCK]",
       "[PAS_CONTRADICTORY_15_DAYS_VIOLATION_BLOCK]", "[SURETY_INSURER_NOTIFICATION_REQUIRED_BLOCK]",
-      "[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]", "[EXTRAORDINARY_RISK_ALLOCATED_TO_CONTRACTOR_BLOCK]",
+      "[EXTRAORDINARY_RISK_ALLOCATED_TO_CONTRACTOR_BLOCK]",
       "[PAS_SANCTION_TERRITORIAL_SCOPE_MISMATCH_BLOCK]", "[PAS_STATE_ENTERPRISE_SANCTION_REGIME_MISMATCH_BLOCK]",
-      "[PAS_INCOMPETENT_AUTHORITY_FOR_DEBARMENT_BLOCK]", "[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]",
-      "[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]", "[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]",
+      "[PAS_INCOMPETENT_AUTHORITY_FOR_DEBARMENT_BLOCK]", "[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]",
     ];
-    for (const tag of expected12Tags) expect(parsed.blocking_tags).toContain(tag);
+    const expectedWarningTags = [
+      "[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]",
+      "[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]",
+      "[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]",
+    ];
+    for (const tag of expectedBlockingTags) expect(parsed.blocking_tags).toContain(tag);
+    for (const tag of expectedWarningTags) expect(parsed.warning_tags).toContain(tag);
 
     const reportJson = JSON.parse(readFileSync(join(outDir, "relatorio_fiscalizacao_contratual.json"), "utf-8"));
-    expect(reportJson.blocking_tags.length).toBeGreaterThanOrEqual(12);
-    for (const tag of expected12Tags) expect(reportJson.blocking_tags).toContain(tag);
+    expect(reportJson.blocking_tags.length + (reportJson.warning_tags?.length ?? 0)).toBeGreaterThanOrEqual(12);
+    for (const tag of expectedBlockingTags) expect(reportJson.blocking_tags).toContain(tag);
+    for (const tag of expectedWarningTags) expect(reportJson.warning_tags).toContain(tag);
   });
 
   it("Gen5.6+ Humanização Jurídica (Lei 13.303) & Dosimetria Não Calibrada (>=20% sem agravantes): prosa vernácula e zero falso PROPORCIONAL", async () => {
@@ -220,7 +226,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
 
     const reportJson = JSON.parse(readFileSync(join(outDir, "relatorio_fiscalizacao_contratual.json"), "utf-8"));
     expect(reportJson.blocking_tags).toContain("[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]");
-    expect(reportJson.blocking_tags).toContain("[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]");
+    expect(reportJson.warning_tags).toContain("[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]");
     const proc0 = reportJson.pas_sanctions_analysis.processes[0];
     expect(proc0.federative_adequacy.signing_authority_role).toBe("ORDENADOR_DESPESA");
     expect(proc0.dosimetry_calibration.proportionality_ok).toBe(false);
@@ -286,16 +292,16 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(8192);
     expect(synthetic.delivery_mode).toBe("INLINE");
     for (const tag of [
-      "[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]",
       "[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]",
       "[SLA_GLOSA_MISCLASSIFIED_AS_PENALTY_BLOCK]",
       "[PAS_CONTRADICTORY_15_DAYS_VIOLATION_BLOCK]",
-      "[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]",
       "[SURETY_INSURER_NOTIFICATION_REQUIRED_BLOCK]",
       "[EXTRAORDINARY_RISK_ALLOCATED_TO_CONTRACTOR_BLOCK]",
     ]) {
       expect(report.blocking_tags).toContain(tag);
     }
+    expect(report.warning_tags).toContain("[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]");
+    expect(report.warning_tags).toContain("[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]");
     const cal = report.pas_sanctions_analysis?.processes[0]?.dosimetry_calibration;
     expect(cal?.benchmark_median_pct).toBe(3.5);
     expect(cal?.benchmark_range_pct).toEqual([2, 5]);
@@ -319,11 +325,11 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     for (const tag of [
       "[SLA_GLOSA_MISCLASSIFIED_AS_PENALTY_BLOCK]",
       "[PAS_CONTRADICTORY_15_DAYS_VIOLATION_BLOCK]",
-      "[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]",
-      "[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]",
       "[EXTRAORDINARY_RISK_ALLOCATED_TO_CONTRACTOR_BLOCK]",
     ]) {
       expect(rep2.blocking_tags).toContain(tag);
     }
+    expect(rep2.warning_tags).toContain("[PAS_EXTERNAL_CONTROL_REGISTRY_OMISSION_ALERT]");
+    expect(rep2.warning_tags).toContain("[PRICE_BASKET_HIGH_DISPERSION_USE_MEDIAN]");
   });
 });

@@ -139,9 +139,10 @@ export function buildDemoAuditMarkdown(
   const b = output.sheet_breakdown;
   const e = output.execution_summary;
 
+  const editorialStatus = output.decision === "APPROVED" ? "CONFORME" : "NÃO CONFORME";
   return [
     `# Dossiê Técnico-Pericial de Auditoria DEMO — ${output.case_id}`,
-    `- **Status:** \`${output.status}\` | **Regime:** \`${output.contract_regime}\` | **Categoria:** \`${output.service_category}\` | **Regime Tributário:** \`${output.tax_regime}\``,
+    `- **Conclusão:** \`${editorialStatus}\` (\`${output.decision}\`) | **Status Execução:** \`${output.status}\` | **Regime:** \`${output.contract_regime}\` | **Categoria:** \`${output.service_category}\` | **Regime Tributário:** \`${output.tax_regime}\``,
     `- **Total Mensal por Posto (Gross-Up):** **${centsToBRL(t.total_monthly_per_post_cents)}**`,
     "",
     "## Tags Bloqueantes Identificadas",
@@ -186,7 +187,8 @@ export async function compileDemoPericialDocxAndPdf(
   const b = output.sheet_breakdown;
   const e = output.execution_summary;
   const shortLaw = formatShortLegalRegime(output.contract_regime);
-  const tone = output.status === "CONFORME" ? "ok" : "danger";
+  const editorialStatus = output.decision === "APPROVED" ? "CONFORME" : "NÃO CONFORME";
+  const tone = output.decision === "APPROVED" ? "ok" : "danger";
 
   const bodyParts: Array<string | string[]> = [
     pDocHeader(
@@ -205,13 +207,13 @@ export async function compileDemoPericialDocxAndPdf(
         ["Categoria do Serviço DEMO", output.service_category],
         ["Regime Tributário da Contratada", output.tax_regime],
         ["Valor Mensal Total por Posto (Gross-Up)", centsToBRL(t.total_monthly_per_post_cents)],
-        ["Resultado da Auditoria", output.status],
+        ["Resultado da Auditoria", editorialStatus],
         ["Total de Óbices Bloqueantes", `${output.blocking_tags.length} apontamento(s)`],
       ],
       [3.6, 5.4]
     ),
     pCallout(
-      `CONCLUSÃO SINTÉTICA — STATUS: ${output.status}`,
+      `CONCLUSÃO SINTÉTICA — RESULTADO: ${editorialStatus}`,
       output.blocking_tags.length > 0
         ? `Foram detectados ${output.blocking_tags.length} óbice(s) normativo(s) ou aritmético(s) impeditivo(s), exigindo saneamento integral da planilha ou glosa de faturamento antes da aceitação ou prorrogação contratual.`
         : "Planilha de custos, produtividade por m², cláusulas do Decreto nº 12.174/2024 e mecanismos de mitigação de risco trabalhista validados em estrita conformidade normativa.",
@@ -311,7 +313,7 @@ export async function compileDemoPericialDocxAndPdf(
         [
           "Repactuação Anual por CCT (Art. 135 Lei nº 14.133/2021)",
           input.execution_governance?.repactuation
-            ? `Interregno=${input.execution_governance.repactuation.months_since_last_cct_date_base} meses | Reajuste ilícito M5=${Boolean(input.execution_governance.repactuation.module5_reajusted_by_cct_salary_index)} | Majoração CI/Lucro=${Boolean(input.execution_governance.repactuation.indirect_or_profit_rate_increased)}`
+            ? `Interregno=${input.execution_governance.repactuation.months_since_last_cct_date_base} meses | Reajuste ilícito M5=${Boolean(input.execution_governance.repactuation.module5_readjusted_by_cct_salary_index)} | Majoração CI/Lucro=${Boolean(input.execution_governance.repactuation.indirect_or_profit_rate_increased)}`
             : "Sem pleito de repactuação submetido",
         ],
       ],

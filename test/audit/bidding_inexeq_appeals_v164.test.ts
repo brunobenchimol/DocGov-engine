@@ -71,7 +71,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
     const synthetic = JSON.parse(text);
     expect(synthetic.delivery_mode).toBe("INLINE");
     expect(synthetic.read_file_required).toBe(false);
-    expect(synthetic.status).toBe("blocked");
+    expect(synthetic.status).toBe("success");
     expect(synthetic.decision).toBe("REJECTED");
     expect(synthetic.blocking_tags).toContain("[APPEAL_INTENTION_SUMMARY_REJECTION_ILLEGAL_BLOCK]");
     expect(synthetic.blocking_tags).toContain("[APPEAL_UNTIMELY_3_BUSINESS_DAYS_BLOCK]");
@@ -200,7 +200,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
       const synthetic = JSON.parse(text);
       expect(synthetic.delivery_mode).toBe("POINTER");
       expect(synthetic.read_file_required).toBe(true);
-      expect(synthetic.status).toBe("blocked");
+      expect(synthetic.status).toBe("success");
       expect(synthetic.decision).toBe("REJECTED");
       const hasOverflowSentinel = synthetic.blocking_tags.some((t: string) =>
         t.endsWith("_TAGS_NO_DOSSIE]")

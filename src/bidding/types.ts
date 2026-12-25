@@ -333,7 +333,7 @@ export interface ActForensicEvaluation {
 }
 
 export interface BiddingProposalDossier {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
   engine_version: string;
   process_id: string;
   bidder_name: string;
@@ -365,7 +365,7 @@ export interface BiddingProposalDossier {
 }
 
 export interface BiddingSyntheticResult extends McpDeliveryEnvelopeFields {
-  status: "success" | "blocked" | "warning";
+  status: "success" | "error";
   engine_version: string;
   process_id: string;
   decision: string;

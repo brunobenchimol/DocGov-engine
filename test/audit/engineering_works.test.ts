@@ -108,7 +108,8 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     const input = buildConformeInput(ws);
     const { output, synthetic } = await auditEngineeringWorks(input);
 
-    expect(output.status).toBe("CONFORME");
+    expect(output.status).toBe("success");
+    expect(output.decision).toBe("APPROVED");
     expect(output.blocking_tags).toEqual([]);
     expect(output.bdi_summary.calculated_bdi_bps).toBe(2359);
     expect(output.bdi_summary.quartile_q3_bps).toBe(2500);
@@ -119,17 +120,19 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
 
     expect(existsSync(output.artifacts.json_path)).toBe(true);
     expect(existsSync(output.artifacts.md_path)).toBe(true);
-    expect(existsSync(output.artifacts.docx_path)).toBe(true);
-    expect(existsSync(output.artifacts.pdf_path)).toBe(true);
+    expect(output.artifacts.docx_path).toBeDefined();
+    expect(output.artifacts.pdf_path).toBeDefined();
+    expect(existsSync(output.artifacts.docx_path!)).toBe(true);
+    expect(existsSync(output.artifacts.pdf_path!)).toBe(true);
 
-    const docxZip = await JSZip.loadAsync(readFileSync(output.artifacts.docx_path));
+    const docxZip = await JSZip.loadAsync(readFileSync(output.artifacts.docx_path!));
     const docXml = await docxZip.file("word/document.xml")!.async("string");
     expect(docXml).toContain("2.622/2013");
     expect(docXml).toContain("253");
     expect(docXml).toContain("SINAPI");
     expect(docXml).toContain("14.973/2024");
 
-    const pdfBuf = readFileSync(output.artifacts.pdf_path);
+    const pdfBuf = readFileSync(output.artifacts.pdf_path!);
     expect(pdfBuf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
 
     const syntheticText = JSON.stringify(synthetic);
@@ -185,7 +188,8 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     const parsedMcp = JSON.parse(mcpText);
     expect(parsedMcp.delivery_mode).toBe("INLINE");
     expect(parsedMcp.read_file_required).toBe(false);
-    expect(parsedMcp.status).toBe("CONFORME");
+    expect(parsedMcp.status).toBe("success");
+    expect(parsedMcp.decision).toBe("APPROVED");
     expect(parsedMcp.blocking_tags).toEqual([]);
   }, 20000);
 
@@ -274,7 +278,8 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
       const parsedMcp = JSON.parse(mcpText);
       expect(parsedMcp.delivery_mode).toBe("POINTER");
       expect(parsedMcp.read_file_required).toBe(true);
-      expect(parsedMcp.status).toBe("NAO_CONFORME");
+      expect(parsedMcp.status).toBe("success");
+      expect(parsedMcp.decision).toBe("REJECTED");
       expect(
         parsedMcp.blocking_tags.some((t: string) =>
           /^\[\+\d+_TAGS_NO_DOSSIE\]$/.test(t)
@@ -299,7 +304,8 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     const diskAudit = JSON.parse(readFileSync(jsonDiskPath, "utf-8"));
     const mdDisk = readFileSync(mdDiskPath, "utf-8");
 
-    expect(diskAudit.status).toBe("NAO_CONFORME");
+    expect(diskAudit.status).toBe("success");
+    expect(diskAudit.decision).toBe("REJECTED");
     expect(diskAudit.blocking_tags.length).toBe(15);
     expect(ENGINEERING_BLOCKING_TAGS.length).toBe(11);
     for (const expectedTag of ENGINEERING_ALL_TAGS) {
@@ -345,7 +351,8 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     const cliJson = JSON.parse(cliStdout.trim());
     expect(cliJson.delivery_mode).toBe("POINTER");
     expect(cliJson.read_file_required).toBe(true);
-    expect(cliJson.status).toBe("NAO_CONFORME");
+    expect(cliJson.status).toBe("success");
+    expect(cliJson.decision).toBe("REJECTED");
     expect(
       cliJson.blocking_tags.some((t: string) =>
         /^\[\+\d+_TAGS_NO_DOSSIE\]$/.test(t)
@@ -388,7 +395,10 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     const { output, synthetic } = await auditEngineeringWorks(aliasPayload, {
       outputFormat: "docx",
     });
-    expect(output.status).toBe("NAO_CONFORME");
+    expect(output.status).toBe("success");
+    expect(output.decision).toBe("REJECTED");
+    expect(output.artifacts.pdf_path).toBeUndefined();
+    expect(synthetic.pdf_path).toBeUndefined();
     expect(output.blocking_tags).toContain(
       "[ENG_SCHEDULE_FRONT_LOADING_CASHFLOW_MANIPULATION_BLOCK]"
     );
