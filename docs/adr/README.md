@@ -1,6 +1,6 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.1`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.2`).
 
 > **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E15`) e a camada cognitiva/operacional.
 
@@ -24,9 +24,9 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) | Normalização Universal Unicode `NFD -> NFC` na Ingestão | Ativo | `src/utils/text.ts`, `src/utils/archives.ts` |
 | [ADR-E15](ADR-E15-dual-modularity-guard.md) | Guard Duplo de Modularidade (`<= 500L` e `<= 43 KB`) | Ativo | `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts` |
 
-## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.1`)
+## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.2`)
 
-| Termo / Referência Legada | Contrato / Referência Atual (`v2.0.1`) | ADR |
+| Termo / Referência Legada | Contrato / Referência Atual (`v2.0.2`) | ADR |
 | :--- | :--- | :---: |
 | `Itens 5..33` (`core_protocol.md`) | Seções semânticas organizadas por domínio técnico | [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) |
 | `ENG-01..08`, `ENG-11..16` (códigos soltos) | Contratos descritos em `specs/core_protocol.md` e `ADR-E01..E15` | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
@@ -44,3 +44,7 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | `auditType` / `audit_type` (Gen5) | Antigo no-op removido na equalização `v2.0.1` (`unknown_keys` rejeita) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `raw.output_dir` / `outputDir` / `caseDir` (Gen5/Gen6) | Parâmetro único `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `docgov_engine` (servidor agregado `--domain=all`) | **`docgov_engine_all`** (`--domain=all`, 16 ferramentas) | [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) |
+| `module5_reajusted_by_cct_salary_index` (`#15` DEMO) | **`module5_readjusted_by_cct_salary_index`** (`unknown_keys` rejeita typo antigo) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `status: "CONFORME" \| "NAO_CONFORME" \| "blocked"` (`#11`–`#16`) | `status: "success" \| "error"` + **`decision`** (`APPROVED` / `APPROVED_WITH_WARNINGS` / `DILIGENCE_REQUIRED` / `REJECTED`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `background_copy.status: "started" \| "active"` (MCP `bootstrap_case`) | **`"completed"`** (ou `"idle"` quando vazio; `"started"` apenas em `detachedCli`) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
+| Cortes legados `920 / 990 / 1015 B` (`bootstrap_case`) | Orçamento bimodal Lei 2 (`INLINE <= 8192 B` / `POINTER <= 1800 B` margem / `2048 B` hard) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
