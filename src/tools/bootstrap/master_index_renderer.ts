@@ -9,6 +9,11 @@ import {
   formatArchiveSavedList,
 } from "./master_index_sections.ts";
 import {
+  formatBytesCompact,
+  type StateArtifactSizeMap,
+} from "./bootstrap_metrics.ts";
+import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../config/mcp_limits.ts";
+import {
   buildHybridMcpEnvelope,
   buildSummaryMcpEnvelope,
   type BuiltMcpEnvelope,
@@ -23,11 +28,14 @@ export interface MasterIndexEntry {
   fileName: string;
   type: string;
   status?: "inspected" | "error" | "attachment";
+  sizeBytes?: number;
   errorMessage?: string;
   volumeSummary: string;
   structureRelPath?: string;
   auditViewRelPath?: string;
   dossieRelPath?: string;
+  fullContentRelPath?: string;
+  stateArtifactSizes?: StateArtifactSizeMap;
   activeZonesCount: number;
   scannedPages?: number[];
   hybridScanPages?: number[];
@@ -71,10 +79,10 @@ export function generateCaseMasterIndexWithOffload(
   lines.push("## 1. Inventário de Documentos do Processo");
   lines.push("");
   lines.push(
-    "| Arquivo | Tipo | Volume | Estrutura JSON | Visão de Auditoria | Dossiê de Hotspots | Zonas Ativas |"
+    "| Arquivo | Tipo | Tamanho (`size_bytes`) | Volume | Estrutura JSON | Visão de Auditoria | Dossiê de Hotspots | Conteúdo Integral | Zonas Ativas |"
   );
   lines.push(
-    "| :--- | :---: | :--- | :--- | :--- | :--- | :---: |"
+    "| :--- | :---: | :---: | :--- | :--- | :--- | :--- | :--- | :---: |"
   );
 
   for (const entry of sortedEntries) {
@@ -82,6 +90,9 @@ export function generateCaseMasterIndexWithOffload(
       entry.scannedPages && entry.scannedPages.length > 0
         ? ` <br>⚠️ **Escaneado (Pág ${entry.scannedPages.join(", ")})**`
         : "";
+    const sSizes = entry.stateArtifactSizes;
+    const fmtArtifact = (rel?: string, sz?: number) =>
+      rel ? `\`${rel}\`${sz !== undefined ? ` (${sz} B)` : ""}` : "-";
 
     let structCol = "-";
     let activeZonesCol = `**${entry.activeZonesCount} / 14**`;
@@ -93,18 +104,16 @@ export function generateCaseMasterIndexWithOffload(
       structCol = `📊 *Anexo de dados (não inspecionado)*`;
       activeZonesCol = "-";
     } else if (entry.structureRelPath) {
-      structCol = `\`${entry.structureRelPath}\``;
+      structCol = fmtArtifact(entry.structureRelPath, sSizes?.structureSizeBytes);
     }
 
-    const auditLink = entry.auditViewRelPath
-      ? `\`${entry.auditViewRelPath}\``
-      : "-";
-    const dossieLink = entry.dossieRelPath
-      ? `\`${entry.dossieRelPath}\``
-      : "-";
+    const auditLink = fmtArtifact(entry.auditViewRelPath, sSizes?.auditViewSizeBytes);
+    const dossieLink = fmtArtifact(entry.dossieRelPath, sSizes?.dossieHotspotsSizeBytes);
+    const fullLink = fmtArtifact(entry.fullContentRelPath, sSizes?.fullContentSizeBytes);
+    const sizeCell = formatBytesCompact(entry.sizeBytes);
 
     lines.push(
-      `| **${entry.fileName}**${scannedBadge} | \`.${entry.type}\` | ${entry.volumeSummary} | ${structCol} | ${auditLink} | ${dossieLink} | ${activeZonesCol} |`
+      `| **${entry.fileName}**${scannedBadge} | \`.${entry.type}\` | ${sizeCell} | ${entry.volumeSummary} | ${structCol} | ${auditLink} | ${dossieLink} | ${fullLink} | ${activeZonesCol} |`
     );
   }
   lines.push("");
@@ -212,6 +221,9 @@ export function formatBootstrapCaseSyntheticResult(
   const relMasterIndex = res.indice_mestre_path
     ? relative(res.caseDir, res.indice_mestre_path).replace(/\\/g, "/")
     : undefined;
+  const relMatrixOffload = res.matrix_offload_path
+    ? relative(res.caseDir, res.matrix_offload_path).replace(/\\/g, "/")
+    : undefined;
 
   const buildResult = (
     ingestedCount: number,
@@ -223,6 +235,13 @@ export function formatBootstrapCaseSyntheticResult(
     engine_version: VERSION,
     caseDir: userCaseDir ? userCaseDir.replace(/\\/g, "/") : res.caseDir,
     ...(relMasterIndex ? { master_index_path: relMasterIndex } : {}),
+    ...(res.indice_mestre_size_bytes !== undefined
+      ? { indice_mestre_size_bytes: res.indice_mestre_size_bytes }
+      : {}),
+    ...(relMatrixOffload ? { matrix_offload_path: relMatrixOffload } : {}),
+    ...(res.matrix_offload_size_bytes !== undefined
+      ? { matrix_offload_size_bytes: res.matrix_offload_size_bytes }
+      : {}),
     ...(res.unpacked_archives && res.unpacked_archives.length > 0
       ? {
           unpacked_archives_count: res.unpacked_archives.length,
@@ -240,6 +259,7 @@ export function formatBootstrapCaseSyntheticResult(
               original: item.original_name,
               saved_as: item.saved_as,
               type: item.detected_type,
+              ...(item.size_bytes !== undefined ? { size_bytes: item.size_bytes } : {}),
               ...(item.structure_json &&
               (includeStructureOnAllIngested || idx < 2)
                 ? { structure: item.structure_json }
@@ -283,14 +303,15 @@ export function formatBootstrapCaseSyntheticResult(
         }
       : {}),
     background_copy: {
-      status:
-        res.backgroundCopy.status === "started"
-          ? "active"
-          : res.backgroundCopy.status,
+      status: res.backgroundCopy.status,
       message:
-        res.backgroundFiles.length > 0
+        res.backgroundCopy.status === "idle"
+          ? "Sem pendências."
+          : res.backgroundCopy.status === "started"
           ? "Salvaguarda ativa em 2º plano."
-          : "Sem pendências.",
+          : res.backgroundCopy.status === "partial_error"
+          ? "Salvaguarda com falha parcial."
+          : "Salvaguarda concluída.",
     },
     ...(res.failed_inspections && res.failed_inspections.length > 0
       ? { inspection_errors_count: res.failed_inspections.length }
@@ -301,15 +322,12 @@ export function formatBootstrapCaseSyntheticResult(
         : "Estrutura pronta. Elabore slots_manifest.json e chame build_docx_template.",
   });
 
-  let result = buildResult(4, true, docxLimit, pdfLimit);
-  if (Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 920) {
-    result = buildResult(4, false, 0, 0);
-  }
-  if (Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 990) {
-    result = buildResult(2, false, 0, 0);
-  }
-  if (Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 1015) {
-    result = buildResult(1, false, 0, 0);
+  // Lei 2 Bimodal (v2.0.2): aposenta cortes legados 920/990/1015 B.
+  // Preserva todos os ingested_files dentro da margem segura POINTER (1.800 B).
+  const totalIngested = res.ingestedFiles?.length ?? 0;
+  let result = buildResult(totalIngested, true, docxLimit, pdfLimit);
+  if (Buffer.byteLength(JSON.stringify(result), "utf-8") > DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
+    result = buildResult(totalIngested, false, 0, 0);
   }
 
   return result;

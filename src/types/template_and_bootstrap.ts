@@ -72,7 +72,7 @@ export interface SelfUpdateResult {
 }
 
 export interface BackgroundCopyInfo {
-  status: "started" | "idle" | "completed";
+  status: "started" | "idle" | "completed" | "partial_error";
   totalFiles: number;
   files: string[];
   message: string;
@@ -100,6 +100,7 @@ export interface IngestedFileSummary {
   saved_as: string;
   detected_type: string;
   structure_json?: string;
+  size_bytes?: number;
 }
 
 export interface IngestedFileSyntheticItem {
@@ -107,6 +108,7 @@ export interface IngestedFileSyntheticItem {
   saved_as: string;
   type: string;
   structure?: string;
+  size_bytes?: number;
 }
 
 export interface BootstrapCaseOptions {
@@ -119,24 +121,31 @@ export interface BootstrapCaseInspectedDocx {
   fileName: string;
   docxPath: string;
   structurePath: string;
+  size_bytes?: number;
   tablesCount: number;
   paragraphsCount: number;
   compactStructure: DocxInspectionResult;
   forensic_meta?: DocumentForensicMeta;
   template_match?: TemplateMatchResult;
   audit_view_path?: string;
+  dossie_hotspots_path?: string;
+  full_content_path?: string;
 }
 
 export interface BootstrapCaseInspectedPdf {
   fileName: string;
   pdfPath: string;
   structurePath: string;
+  size_bytes?: number;
   audit_view_path?: string;
   dossie_hotspots_path?: string;
+  full_content_path?: string;
   scanned_pages_detected?: number[];
   hybrid_scan_pages?: number[];
   assets_extracted_count?: number;
   forensic_meta?: DocumentForensicMeta;
+  impugnation_zones?: DocxInspectionResult["impugnation_zones"];
+  page_signals?: DocxInspectionResult["page_signals"];
   pageCount: number;
   lineCount: number;
   outlineHeadingsCount: number;
@@ -153,10 +162,22 @@ export interface BootstrapCaseResult {
   inspectedPdf?: BootstrapCaseInspectedPdf[];
   ingestedFiles?: IngestedFileSummary[];
   unpacked_archives?: UnpackedArchiveSummary[];
-  failed_inspections?: Array<{ fileName: string; type: string; error: string }>;
-  other_files?: Array<{ fileName: string; extension: string; size: number }>;
+  failed_inspections?: Array<{
+    fileName: string;
+    type: string;
+    error: string;
+    size_bytes?: number;
+  }>;
+  other_files?: Array<{
+    fileName: string;
+    extension: string;
+    size: number;
+    size_bytes?: number;
+  }>;
   indice_mestre_path?: string;
+  indice_mestre_size_bytes?: number;
   matrix_offload_path?: string;
+  matrix_offload_size_bytes?: number;
 }
 
 export interface BootstrapCaseSyntheticDocx {
@@ -177,7 +198,9 @@ export interface BootstrapCaseSyntheticResult extends McpDeliveryEnvelopeFields 
   engine_version: string;
   caseDir: string;
   master_index_path?: string;
+  indice_mestre_size_bytes?: number;
   matrix_offload_path?: string;
+  matrix_offload_size_bytes?: number;
   unpacked_archives_count?: number;
   extracted_files_count?: number;
   ingested_files?: IngestedFileSyntheticItem[];

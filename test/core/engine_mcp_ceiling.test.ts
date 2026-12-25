@@ -18,10 +18,10 @@ describe("Testes Unitários v1.0.0: engine_version e Teto Estrito MCP (< 1024 by
         copiedFiles: ["minuta_edital.docx"],
         backgroundFiles: ["termo_referencia.pdf"],
         backgroundCopy: {
-          status: "started",
+          status: "completed",
           totalFiles: 1,
           files: ["termo_referencia.pdf"],
-          message: "Salvaguarda ativa",
+          message: "Salvaguarda concluída",
         },
         inspectedDocx: [
           {

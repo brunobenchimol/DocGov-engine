@@ -41,7 +41,7 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
     expect(res.status).toBe("success");
     expect(res.copiedFiles).toEqual(["modelo_etp_base.docx"]);
     expect(res.backgroundFiles).toEqual(["dfd_assinado.pdf"]);
-    expect(res.backgroundCopy.status).toBe("started");
+    expect(res.backgroundCopy.status).toBe("completed");
     expect(res.inspectedDocx.length).toBe(1);
     expect(res.inspectedDocx[0].fileName).toBe("modelo_etp_base.docx");
     expect(res.inspectedDocx[0].tablesCount).toBe(2);
@@ -62,7 +62,7 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
       tables_count: 2,
       paragraphs_count: 5,
     });
-    expect(syntheticMcp.background_copy.status).toBe("active");
+    expect(syntheticMcp.background_copy.status).toBe("completed");
     expect(syntheticMcp.next_step_hint).toContain("build_docx_template");
 
     // O status inicial de salvaguarda foi gravado em state/salvaguarda_status.json
@@ -125,12 +125,12 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
     expect(res.ingestedFiles).toBeDefined();
     expect(res.ingestedFiles!.length).toBe(4);
 
-    // Valida payload sintético MCP (< 1024 bytes estrito)
+    // Valida payload sintético MCP alinhado ao orçamento Lei 2 Bimodal (POINTER <= 1800 B margem segura)
     const synthetic = formatBootstrapCaseSyntheticResult(res, "cases/v051");
-    const jsonStr = JSON.stringify(synthetic, null, 2);
+    const jsonStr = JSON.stringify(synthetic);
     const byteLength = Buffer.byteLength(jsonStr, "utf-8");
 
-    expect(byteLength).toBeLessThan(1024);
+    expect(byteLength).toBeLessThanOrEqual(1800);
     expect(synthetic.engine_version).toBe(VERSION);
     expect(synthetic.ingested_files).toBeDefined();
     expect(synthetic.ingested_files!.length).toBe(4);

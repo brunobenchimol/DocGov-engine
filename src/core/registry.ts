@@ -186,49 +186,78 @@ export function saveTemplateToRegistry(
   return filePath;
 }
 
+const registryTemplatesCache = new Map<
+  string,
+  { signature: string; entries: TemplateRegistryEntry[] }
+>();
+
+export function clearRegistryCache(): void {
+  registryTemplatesCache.clear();
+}
+
+function computeRegistryDirSignature(dir: string, fileNames: string[]): string {
+  const parts: string[] = [];
+  for (const name of fileNames) {
+    try {
+      const st = statSync(resolve(dir, name));
+      parts.push(`${name}:${st.size}:${st.mtimeMs}`);
+    } catch {
+      parts.push(`${name}:err`);
+    }
+  }
+  return parts.join("|");
+}
+
 export function loadAllRegistryTemplates(
   hintPath?: string,
   registryDir?: string
 ): TemplateRegistryEntry[] {
   const dir = getTemplateRegistryDir(hintPath, registryDir);
   if (!existsSync(dir)) return [];
-  const entries: TemplateRegistryEntry[] = [];
   try {
-    const files = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name)
-    );
-    for (const f of files) {
-      if (f.isFile() && f.name.toLowerCase().endsWith(".json")) {
-        const fullPath = resolve(dir, f.name);
-        try {
-          const item = safeReadJsonFile<TemplateRegistryEntry>(fullPath);
-          if (
-            item &&
-            item.template_id &&
-            item.structure_fingerprint &&
-            item.manifest
-          ) {
-            item.manifest = normalizeSlotsManifest(item.manifest);
-            const ruleCount = countManifestRules(item.manifest);
-            if (ruleCount > 0) {
-              const meta = extractCacheTemporalMetadata(item);
-              item.created_at = meta.created_at;
-              item.updated_at = meta.updated_at;
-              item.engine_version = meta.engine_version;
-              item.slots_count = meta.slots_count;
-              item.registry_path = fullPath;
-              entries.push(item);
-            }
+    const jsonNames = readdirSync(dir, { withFileTypes: true })
+      .filter((f) => f.isFile() && f.name.toLowerCase().endsWith(".json"))
+      .map((f) => f.name)
+      .sort((a, b) => a.localeCompare(b));
+    const sig = computeRegistryDirSignature(dir, jsonNames);
+    const cached = registryTemplatesCache.get(dir);
+    if (cached && cached.signature === sig) {
+      return cached.entries;
+    }
+
+    const entries: TemplateRegistryEntry[] = [];
+    for (const name of jsonNames) {
+      const fullPath = resolve(dir, name);
+      try {
+        const item = safeReadJsonFile<TemplateRegistryEntry>(fullPath);
+        if (
+          item &&
+          item.template_id &&
+          item.structure_fingerprint &&
+          item.manifest
+        ) {
+          item.manifest = normalizeSlotsManifest(item.manifest);
+          const ruleCount = countManifestRules(item.manifest);
+          if (ruleCount > 0) {
+            const meta = extractCacheTemporalMetadata(item);
+            item.created_at = meta.created_at;
+            item.updated_at = meta.updated_at;
+            item.engine_version = meta.engine_version;
+            item.slots_count = meta.slots_count;
+            item.registry_path = fullPath;
+            entries.push(item);
           }
-        } catch {
-          // ignora template com erro
         }
+      } catch {
+        // ignora template com erro
       }
     }
+    registryTemplatesCache.set(dir, { signature: sig, entries });
+    return entries;
   } catch {
     // ignora erro de leitura
+    return [];
   }
-  return entries;
 }
 
 export function findBestTemplateMatch(

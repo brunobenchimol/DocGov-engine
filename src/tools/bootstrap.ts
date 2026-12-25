@@ -1,6 +1,5 @@
 import {
   readFileSync,
-  writeFileSync,
   existsSync,
   mkdirSync,
   copyFileSync,
@@ -37,6 +36,10 @@ import {
   generateCaseMasterIndexMarkdown,
   generateCaseMasterIndexWithOffload,
 } from "./bootstrap/master_index_renderer.ts";
+import {
+  collectStateArtifactSizes,
+  getFileSizeBytes,
+} from "./bootstrap/bootstrap_metrics.ts";
 
 export {
   activeBackgroundCopies,
@@ -84,6 +87,9 @@ export async function bootstrapCase(
   const ingestedFiles: IngestedFileSummary[] = [];
   const unpackedArchives: UnpackedArchiveSummary[] = [];
   const bgItems: BackgroundCopyFileItem[] = [];
+  let inProcessCopyStatus: "completed" | "partial_error" | undefined;
+  const bgCopyWasCompleted = () => inProcessCopyStatus !== undefined;
+  const bgCopyWasPartialError = () => inProcessCopyStatus === "partial_error";
 
   const NON_ARCHIVE_EXTENSIONS = new Set([
     ".docx",
@@ -185,71 +191,48 @@ export async function bootstrapCase(
       }
     }
 
-    // 2. Inicia cópia de PDFs e anexos (garantindo disponibilidade para inspeção de %PDF-)
+    // 2. Cópia de PDFs e anexos (detachedCli preserva cópia em 2º plano; fluxo MCP copia 1 única vez sem reescritas N+1)
+    let inProcessCopyStatus: "completed" | "partial_error" | undefined;
     if (bgItems.length > 0) {
-      // Garante que qualquer PDF válido (%PDF-) esteja disponível em inputs/ para inspeção imediata
-      for (const item of bgItems) {
-        const src = resolve(resolvedUploadsDir, item.source);
-        const dest = resolve(inputsDir, item.target);
-        try {
-          if (existsSync(src) && !existsSync(dest)) {
-            const buf = readFileSync(src);
-            if (isPdfBuffer(buf)) {
-              copyFileSync(src, dest);
-            }
-          }
-        } catch {
-          // Segue fluxo normal da salvaguarda
-        }
-      }
-
       if (options.detachedCli) {
+        // Pré-cópia de PDFs válidos para inspeção imediata no fluxo detachedCli
+        for (const item of bgItems) {
+          const src = resolve(resolvedUploadsDir, item.source);
+          const dest = resolve(inputsDir, item.target);
+          try {
+            if (existsSync(src) && !existsSync(dest)) {
+              const buf = readFileSync(src);
+              if (isPdfBuffer(buf)) copyFileSync(src, dest);
+            }
+          } catch {
+            // Segue fluxo normal da salvaguarda
+          }
+        }
         try {
           const binPath = resolveSelfBinaryPath();
           const child = spawn(
             binPath,
-            [
-              "--internal-bg-copy",
-              "--source",
-              resolvedUploadsDir,
-              "--dest",
-              inputsDir,
-              "--state",
-              stateDir,
-              "--files",
-              JSON.stringify(bgItems),
-            ],
-            {
-              detached: true,
-              stdio: "ignore",
-              windowsHide: true,
-            }
+            ["--internal-bg-copy", "--source", resolvedUploadsDir, "--dest", inputsDir, "--state", stateDir, "--files", JSON.stringify(bgItems)],
+            { detached: true, stdio: "ignore", windowsHide: true }
           );
           child.unref();
         } catch {
-          // Fallback para execução in-process caso spawn falhe
-          const bgPromise = executeBackgroundCopyTask(
-            resolvedUploadsDir,
-            inputsDir,
-            stateDir,
-            bgItems
-          );
+          const bgPromise = executeBackgroundCopyTask(resolvedUploadsDir, inputsDir, stateDir, bgItems, { singleStatusWrite: true }).then((r) => {
+            inProcessCopyStatus = r.status;
+          }).finally(() => {
+            activeBackgroundCopies.delete(resolvedCaseDir);
+          });
           activeBackgroundCopies.set(resolvedCaseDir, bgPromise);
-          if (options.waitBackground) {
-            await bgPromise;
-          }
-        }
-      } else {
-        const bgPromise = executeBackgroundCopyTask(
-          resolvedUploadsDir,
-          inputsDir,
-          stateDir,
-          bgItems
-        );
-        activeBackgroundCopies.set(resolvedCaseDir, bgPromise);
-        if (options.waitBackground) {
           await bgPromise;
         }
+      } else {
+        const bgPromise = executeBackgroundCopyTask(resolvedUploadsDir, inputsDir, stateDir, bgItems, { singleStatusWrite: true }).then((r) => {
+          inProcessCopyStatus = r.status;
+        }).finally(() => {
+          activeBackgroundCopies.delete(resolvedCaseDir);
+        });
+        activeBackgroundCopies.set(resolvedCaseDir, bgPromise);
+        await bgPromise;
       }
     }
   }
@@ -274,14 +257,26 @@ export async function bootstrapCase(
       ingestedFiles,
     });
 
+  const resolvedBgStatus: BackgroundCopyInfo["status"] =
+    backgroundFiles.length === 0
+      ? "idle"
+      : options.detachedCli && !bgCopyWasCompleted()
+      ? "started"
+      : bgCopyWasPartialError()
+      ? "partial_error"
+      : "completed";
   const bgCopyInfo: BackgroundCopyInfo = {
-    status: backgroundFiles.length > 0 ? "started" : "idle",
+    status: resolvedBgStatus,
     totalFiles: backgroundFiles.length,
     files: backgroundFiles,
     message:
-      backgroundFiles.length > 0
+      resolvedBgStatus === "idle"
+        ? "Nenhum arquivo pesado pendente de cópia em segundo plano."
+        : resolvedBgStatus === "started"
         ? `Salvaguarda de ${backgroundFiles.length} arquivo(s) volumoso(s) (.pdf e anexos) iniciada em segundo plano para inputs/. Acompanhe em state/salvaguarda_status.json.`
-        : "Nenhum arquivo pesado pendente de cópia em segundo plano.",
+        : resolvedBgStatus === "partial_error"
+        ? `Salvaguarda concluída com falha parcial em state/salvaguarda_status.json.`
+        : `Salvaguarda de ${backgroundFiles.length} arquivo(s) concluída em state/salvaguarda_status.json.`,
   };
 
   // 4. Consolidação do Índice Cartográfico Unificado do Caso (state/indice_mestre_caso.md v0.9.0 / v1.1.1)
@@ -310,13 +305,29 @@ export async function bootstrapCase(
       ? `${docx.tablesCount} aba(s)/tabela(s), ${docx.paragraphsCount} linha(s) de dados`
       : `${docx.paragraphsCount} parágrafo(s), ${docx.tablesCount} tabela(s)`;
 
+    const relDossie = docx.dossie_hotspots_path
+      ? relative(resolvedCaseDir, docx.dossie_hotspots_path).replace(/\\/g, "/")
+      : undefined;
+    const relFullContent = docx.full_content_path
+      ? relative(resolvedCaseDir, docx.full_content_path).replace(/\\/g, "/")
+      : undefined;
+    const stateSizes = collectStateArtifactSizes({
+      structurePath: docx.structurePath,
+      auditViewPath: docx.audit_view_path,
+      dossieHotspotsPath: docx.dossie_hotspots_path,
+      fullContentPath: docx.full_content_path,
+    });
     masterIndexEntries.push({
       fileName: docx.fileName,
       type: docType,
       status: "inspected",
+      sizeBytes: docx.size_bytes,
       volumeSummary,
       structureRelPath: relStructure,
       auditViewRelPath: relAudit,
+      dossieRelPath: relDossie,
+      fullContentRelPath: relFullContent,
+      stateArtifactSizes: stateSizes,
       activeZonesCount: activeCount,
       forensicMeta: docx.forensic_meta ?? docx.compactStructure.forensic_meta,
       impugnationZones: docx.compactStructure.impugnation_zones || {},
@@ -325,53 +336,50 @@ export async function bootstrapCase(
   }
 
   for (const pdf of inspectedPdf) {
-    const relStructure = relative(resolvedCaseDir, pdf.structurePath).replace(
-      /\\/g,
-      "/"
-    );
+    const relStructure = relative(resolvedCaseDir, pdf.structurePath).replace(/\\/g, "/");
     const relAudit = pdf.audit_view_path
       ? relative(resolvedCaseDir, pdf.audit_view_path).replace(/\\/g, "/")
       : undefined;
     const relDossie = pdf.dossie_hotspots_path
       ? relative(resolvedCaseDir, pdf.dossie_hotspots_path).replace(/\\/g, "/")
       : undefined;
-
-    let impugnationZones: any = {};
-    let pageSignals: any = [];
-    try {
-      if (existsSync(pdf.structurePath)) {
-        const parsed = JSON.parse(readFileSync(pdf.structurePath, "utf-8"));
-        impugnationZones = parsed.impugnation_zones || {};
-        pageSignals = parsed.page_signals || [];
-      }
-    } catch {
-      // Ignora erro de leitura caso estrutura não esteja no disco
-    }
+    const relFullContent = pdf.full_content_path
+      ? relative(resolvedCaseDir, pdf.full_content_path).replace(/\\/g, "/")
+      : undefined;
+    const stateSizes = collectStateArtifactSizes({
+      structurePath: pdf.structurePath,
+      auditViewPath: pdf.audit_view_path,
+      dossieHotspotsPath: pdf.dossie_hotspots_path,
+      fullContentPath: pdf.full_content_path,
+    });
 
     masterIndexEntries.push({
       fileName: pdf.fileName,
       type: "pdf",
       status: "inspected",
+      sizeBytes: pdf.size_bytes,
       volumeSummary: `${pdf.pageCount} página(s), ${pdf.lineCount} linha(s)`,
       structureRelPath: relStructure,
       auditViewRelPath: relAudit,
       dossieRelPath: relDossie,
+      fullContentRelPath: relFullContent,
+      stateArtifactSizes: stateSizes,
       activeZonesCount: pdf.activeZonesCount,
       scannedPages: pdf.scanned_pages_detected,
       hybridScanPages: pdf.hybrid_scan_pages,
       assetsExtractedCount: pdf.assets_extracted_count,
       forensicMeta: pdf.forensic_meta,
-      impugnationZones,
-      pageSignals,
+      impugnationZones: pdf.impugnation_zones || {},
+      pageSignals: pdf.page_signals || [],
     });
   }
 
-  // Documentos que falharam na inspeção isolada (Resiliência Forense v1.1.1)
   for (const failed of failedInspections) {
     masterIndexEntries.push({
       fileName: failed.fileName,
       type: failed.type,
       status: "error",
+      sizeBytes: failed.size_bytes,
       errorMessage: failed.error,
       volumeSummary: "Falha na extração estrutural",
       activeZonesCount: 0,
@@ -380,13 +388,13 @@ export async function bootstrapCase(
     });
   }
 
-  // Anexos probatórios e planilhas de outros formatos (Inventário Completo v1.1.1)
   for (const other of otherFiles) {
     const sizeKb = (other.size / 1024).toFixed(1);
     masterIndexEntries.push({
       fileName: other.fileName,
       type: other.extension,
       status: "attachment",
+      sizeBytes: other.size_bytes ?? other.size,
       volumeSummary: `${sizeKb} KB (Anexo/Planilha)`,
       activeZonesCount: 0,
       impugnationZones: {},
@@ -395,8 +403,10 @@ export async function bootstrapCase(
   }
 
   let masterIndexPath: string | undefined;
+  let masterIndexSizeBytes: number | undefined;
   let masterIndexMarkdown: string | undefined;
   let matrixOffloadPath: string | undefined;
+  let matrixOffloadSizeBytes: number | undefined;
   if (masterIndexEntries.length > 0 || unpackedArchives.length > 0) {
     masterIndexPath = resolve(stateDir, "indice_mestre_caso.md");
     const built = generateCaseMasterIndexWithOffload(
@@ -406,10 +416,11 @@ export async function bootstrapCase(
     );
     masterIndexMarkdown = built.markdown;
     writeFileSafeSync(masterIndexPath, masterIndexMarkdown);
-    // Zero race condition (Adendo A3): offload matriz_zonas_caso.md sempre síncrono
+    masterIndexSizeBytes = getFileSizeBytes(masterIndexPath);
     if (built.matrixOffloadMarkdown !== undefined) {
       matrixOffloadPath = resolve(stateDir, "matriz_zonas_caso.md");
       writeFileSafeSync(matrixOffloadPath, built.matrixOffloadMarkdown);
+      matrixOffloadSizeBytes = getFileSizeBytes(matrixOffloadPath);
     }
   }
 
@@ -426,7 +437,9 @@ export async function bootstrapCase(
     ...(failedInspections.length > 0 ? { failed_inspections: failedInspections } : {}),
     ...(otherFiles.length > 0 ? { other_files: otherFiles } : {}),
     ...(masterIndexPath ? { indice_mestre_path: masterIndexPath } : {}),
+    ...(masterIndexSizeBytes !== undefined ? { indice_mestre_size_bytes: masterIndexSizeBytes } : {}),
     ...(matrixOffloadPath ? { matrix_offload_path: matrixOffloadPath } : {}),
+    ...(matrixOffloadSizeBytes !== undefined ? { matrix_offload_size_bytes: matrixOffloadSizeBytes } : {}),
   };
   if (masterIndexMarkdown !== undefined) {
     Object.defineProperty(bootstrapRes, "indice_mestre_markdown", {

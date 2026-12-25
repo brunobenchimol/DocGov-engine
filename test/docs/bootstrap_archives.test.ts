@@ -142,8 +142,8 @@ describe("Testes de Integração v1.3.3: Descompactação Automática de Pacotes
     expect(synthetic.unpacked_archives_count).toBe(1);
     expect(synthetic.extracted_files_count).toBe(2);
 
-    const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(payloadBytes).toBeLessThan(900);
+    const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(payloadBytes).toBeLessThanOrEqual(1800);
   });
 
   it("2. Deve extrair pacote TAR.GZ contendo subpastas, achatar nomes e inspecionar", async () => {

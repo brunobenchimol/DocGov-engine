@@ -3,6 +3,7 @@ import { resolve, relative, extname } from "node:path";
 import JSZip from "jszip";
 import { isPdfBuffer } from "../../utils/pdf.ts";
 import { inspectDocx, compactInspectionResult } from "../inspect.ts";
+import { getFileSizeBytes } from "./bootstrap_metrics.ts";
 import type {
   IngestedFileSummary,
   BootstrapCaseResult,
@@ -20,8 +21,18 @@ export interface InspectCaseInputsParams {
 export interface InspectCaseInputsOutput {
   inspectedDocx: BootstrapCaseResult["inspectedDocx"];
   inspectedPdf: BootstrapCaseInspectedPdf[];
-  failedInspections: Array<{ fileName: string; type: string; error: string }>;
-  otherFiles: Array<{ fileName: string; extension: string; size: number }>;
+  failedInspections: Array<{
+    fileName: string;
+    type: string;
+    error: string;
+    size_bytes?: number;
+  }>;
+  otherFiles: Array<{
+    fileName: string;
+    extension: string;
+    size: number;
+    size_bytes?: number;
+  }>;
 }
 
 export async function inspectCaseInputsDirectory(
@@ -53,16 +64,18 @@ export async function inspectCaseInputsDirectory(
   );
   const inspectedDocx: BootstrapCaseResult["inspectedDocx"] = [];
   const inspectedPdf: BootstrapCaseInspectedPdf[] = [];
-  const failedInspections: Array<{ fileName: string; type: string; error: string }> = [];
-  const otherFiles: Array<{ fileName: string; extension: string; size: number }> = [];
+  const failedInspections: InspectCaseInputsOutput["failedInspections"] = [];
+  const otherFiles: InspectCaseInputsOutput["otherFiles"] = [];
 
   for (const entry of inputEntries) {
     if (!entry.isFile() || entry.name.startsWith("~$")) continue;
     const normalizedEntryName = entry.name.normalize("NFC");
+    const entryFullPath = resolve(inputsDir, entry.name);
+    const entrySizeBytes = getFileSizeBytes(entryFullPath);
 
     if (normalizedEntryName.toLowerCase().endsWith(".docx")) {
       try {
-        const docxPath = resolve(inputsDir, entry.name);
+        const docxPath = entryFullPath;
         const base = normalizedEntryName.replace(/\.docx$/i, "").normalize("NFC");
         const structurePath = resolve(stateDir, `estrutura_${base}.json`);
         const full = await inspectDocx(docxPath, structurePath);
@@ -71,12 +84,15 @@ export async function inspectCaseInputsDirectory(
           fileName: normalizedEntryName,
           docxPath,
           structurePath,
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
           tablesCount: compact.tables.length,
           paragraphsCount: compact.paragraphs.length,
           compactStructure: compact,
           ...(compact.forensic_meta ? { forensic_meta: compact.forensic_meta } : {}),
           ...(compact.template_match ? { template_match: compact.template_match } : {}),
           ...(compact.audit_view_path ? { audit_view_path: compact.audit_view_path } : {}),
+          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+          ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
         });
 
         const relStructure = relative(resolvedCaseDir, structurePath).replace(
@@ -88,17 +104,19 @@ export async function inspectCaseInputsDirectory(
         );
         if (match) {
           match.structure_json = relStructure;
+          if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
         }
       } catch (err: any) {
         failedInspections.push({
           fileName: normalizedEntryName,
           type: "docx",
           error: err?.message || "Falha desconhecida na extração de DOCX",
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
         });
       }
     } else if (normalizedEntryName.toLowerCase().endsWith(".pdf")) {
       try {
-        const pdfPath = resolve(inputsDir, entry.name);
+        const pdfPath = entryFullPath;
         const buf = readFileSync(pdfPath);
         if (isPdfBuffer(buf)) {
           const base = normalizedEntryName.replace(/\.pdf$/i, "").normalize("NFC");
@@ -112,10 +130,12 @@ export async function inspectCaseInputsDirectory(
             fileName: normalizedEntryName,
             pdfPath,
             structurePath,
+            ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
             ...(full.audit_view_path ? { audit_view_path: full.audit_view_path } : {}),
             ...(full.dossie_hotspots_path
               ? { dossie_hotspots_path: full.dossie_hotspots_path }
               : {}),
+            ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
             ...(full.scanned_pages_detected &&
             full.scanned_pages_detected.length > 0
               ? { scanned_pages_detected: full.scanned_pages_detected }
@@ -130,6 +150,8 @@ export async function inspectCaseInputsDirectory(
                 }
               : {}),
             ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
+            ...(full.impugnation_zones ? { impugnation_zones: full.impugnation_zones } : {}),
+            ...(full.page_signals ? { page_signals: full.page_signals } : {}),
             pageCount: full.page_count ?? 0,
             lineCount: full.line_count ?? 0,
             outlineHeadingsCount: full.outline_headings?.length ?? 0,
@@ -145,12 +167,14 @@ export async function inspectCaseInputsDirectory(
           );
           if (match) {
             match.structure_json = relStructure;
+            if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
           }
         } else if (!backgroundFiles.includes(normalizedEntryName) && !backgroundFiles.includes(entry.name)) {
           failedInspections.push({
             fileName: normalizedEntryName,
             type: "pdf",
             error: "Arquivo não contém assinatura válida (%PDF-)",
+            ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
           });
         }
       } catch (err: any) {
@@ -158,6 +182,7 @@ export async function inspectCaseInputsDirectory(
           fileName: normalizedEntryName,
           type: "pdf",
           error: err?.message || "Falha desconhecida na extração de PDF",
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
         });
       }
     } else if (
@@ -200,11 +225,14 @@ export async function inspectCaseInputsDirectory(
             fileName: normalizedEntryName,
             docxPath: sheetPath,
             structurePath,
+            ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
             tablesCount: compact.tables.length,
             paragraphsCount: full.line_count ?? 0,
             compactStructure: compact,
             ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
             ...(compact.audit_view_path ? { audit_view_path: compact.audit_view_path } : {}),
+            ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+            ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
           });
 
           const relStructure = relative(resolvedCaseDir, structurePath).replace(
@@ -216,12 +244,14 @@ export async function inspectCaseInputsDirectory(
           );
           if (match) {
             match.structure_json = relStructure;
+            if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
           }
         } catch (err: any) {
           failedInspections.push({
             fileName: normalizedEntryName,
             type: extname(normalizedEntryName).toLowerCase().replace(/^\./, ""),
             error: err?.message || "Falha na inspeção de planilha",
+            ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
           });
         }
       } else {
@@ -231,6 +261,7 @@ export async function inspectCaseInputsDirectory(
             fileName: entry.name,
             extension: extname(entry.name).toLowerCase().replace(/^\./, "") || "anexo",
             size: stats.size,
+            size_bytes: stats.size,
           });
         } catch {
           // Ignora falha de stat
@@ -245,6 +276,7 @@ export async function inspectCaseInputsDirectory(
           fileName: entry.name,
           extension: extname(entry.name).toLowerCase().replace(/^\./, "") || "anexo",
           size: stats.size,
+          size_bytes: stats.size,
         });
       } catch {
         // Ignora falha de stat

@@ -21,11 +21,11 @@ import {
 import type {
   BackgroundCopyFileItem,
   BackgroundCopyInput,
-  SalvaguardaStatus,
   IngestedFileSummary,
   BootstrapCaseOptions,
   UnpackedArchiveSummary,
 } from "../../types/index.ts";
+import { writeSalvaguardaStatusSnapshot } from "./bootstrap_metrics.ts";
 
 export const activeBackgroundCopies = new Map<string, Promise<void>>();
 
@@ -71,18 +71,10 @@ export async function unpackAndIngestArchive(
     const destPath = resolve(inputsDir, finalTarget);
     writeFileSafeSync(destPath, item.data);
 
-    const isDocx =
-      finalTarget.toLowerCase().endsWith(".docx") ||
-      detectFileExtensionFromBuffer(item.data) === ".docx";
-
-    if (isDocx) {
-      if (!copiedFiles.includes(finalTarget)) {
-        copiedFiles.push(finalTarget);
-      }
-    } else {
-      if (!backgroundFiles.includes(finalTarget)) {
-        backgroundFiles.push(finalTarget);
-      }
+    // Arquivos extraídos de pacotes já estão gravados sincronamente em inputs/
+    // (não entram em backgroundFiles para evitar falso status started/active).
+    if (!copiedFiles.includes(finalTarget)) {
+      copiedFiles.push(finalTarget);
     }
 
     if (!ingestedFiles.some((f) => f.saved_as === finalTarget)) {
@@ -90,6 +82,7 @@ export async function unpackAndIngestArchive(
         original_name: item.fileName,
         saved_as: finalTarget,
         detected_type: resolved.detectedType,
+        size_bytes: item.data.length,
       });
     }
 
@@ -107,62 +100,87 @@ export async function executeBackgroundCopyTask(
   sourceDir: string,
   destDir: string,
   stateDir: string,
-  files: BackgroundCopyInput
-): Promise<void> {
-  const statusFilePath = resolve(stateDir, "salvaguarda_status.json");
+  files: BackgroundCopyInput,
+  options?: { singleStatusWrite?: boolean }
+): Promise<{ status: "completed" | "partial_error"; failedCount: number }> {
   const normalizedItems: BackgroundCopyFileItem[] = files.map((item) =>
     typeof item === "string" ? { source: item, target: item } : item
   );
-  const pending = normalizedItems.map((i) => i.target);
   const completed: string[] = [];
   const failed: Array<{ file: string; error: string }> = [];
-
-  const updateStatus = (status: SalvaguardaStatus["status"]) => {
-    try {
-      const data: SalvaguardaStatus = {
-        status,
-        totalFiles: normalizedItems.length,
-        pendingFiles: pending.filter(
-          (f) => !completed.includes(f) && !failed.some((x) => x.file === f)
-        ),
-        completedFiles: [...completed],
-        failedFiles: [...failed],
-        startedAt,
-        updatedAt: new Date().toISOString(),
-      };
-      writeFileSafeSync(statusFilePath, JSON.stringify(data, null, 2));
-    } catch {
-      // Ignora erro de gravação de status para não interromper I/O
-    }
-  };
-
   const startedAt = new Date().toISOString();
-  updateStatus("in_progress");
+  const singleWrite = options?.singleStatusWrite === true;
+
+  if (!singleWrite) {
+    writeSalvaguardaStatusSnapshot({
+      stateDir,
+      items: normalizedItems,
+      completed,
+      failed,
+      startedAt,
+      status: "in_progress",
+    });
+  }
 
   for (const item of normalizedItems) {
     const src = resolve(sourceDir, item.source);
     const dest = resolve(destDir, item.target);
     try {
-      copyFileSync(src, dest);
+      let alreadyIdentical = false;
+      if (existsSync(src) && existsSync(dest)) {
+        try {
+          alreadyIdentical = statSync(src).size === statSync(dest).size;
+        } catch {
+          alreadyIdentical = false;
+        }
+      }
+      if (!alreadyIdentical) {
+        copyFileSync(src, dest);
+      }
       completed.push(item.target);
     } catch (err: any) {
       failed.push({ file: item.target, error: err.message });
     }
-    updateStatus(
-      completed.length + failed.length === normalizedItems.length
-        ? failed.length === 0
-          ? "completed"
-          : "partial_error"
-        : "in_progress"
-    );
+    if (!singleWrite) {
+      const done = completed.length + failed.length === normalizedItems.length;
+      writeSalvaguardaStatusSnapshot({
+        stateDir,
+        items: normalizedItems,
+        completed,
+        failed,
+        startedAt,
+        status: done ? (failed.length === 0 ? "completed" : "partial_error") : "in_progress",
+      });
+    }
   }
+
+  const finalStatus: "completed" | "partial_error" =
+    failed.length === 0 ? "completed" : "partial_error";
+  if (singleWrite) {
+    writeSalvaguardaStatusSnapshot({
+      stateDir,
+      items: normalizedItems,
+      completed,
+      failed,
+      startedAt,
+      status: finalStatus,
+    });
+  }
+
+  return { status: finalStatus, failedCount: failed.length };
 }
 
 export async function waitForBackgroundCopy(caseDir: string): Promise<void> {
   const resolved = resolve(caseDir);
   const active = activeBackgroundCopies.get(resolved);
   if (active) {
-    await active;
+    try {
+      await active;
+    } finally {
+      if (activeBackgroundCopies.get(resolved) === active) {
+        activeBackgroundCopies.delete(resolved);
+      }
+    }
   }
 }
 
