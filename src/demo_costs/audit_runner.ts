@@ -21,6 +21,7 @@ import {
   redirectInputsDirToSiblingState,
 } from "../utils/ephemeral_scope.ts";
 import { calculateDemoCostSheet } from "./sheet_calculator.ts";
+import { assertDemoRegimeStrictSchema } from "./input_guard.ts";
 import { evaluateDemoExecutionGovernance } from "./execution_governance.ts";
 import {
   buildDemoAuditMarkdown,
@@ -121,6 +122,7 @@ export async function auditDemoRegime(
   synthetic: DemoRegimeSyntheticResult;
 }> {
   const { raw, sourceFilePath } = parseInputTarget(inputOrPath);
+  assertDemoRegimeStrictSchema(raw);
 
   if (!raw.module1_remuneration || !raw.module2_charges_benefits || !raw.module6_indirect_profit_taxes) {
     throw new Error(

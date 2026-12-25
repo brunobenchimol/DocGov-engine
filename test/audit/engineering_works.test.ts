@@ -363,36 +363,38 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     expect(existsSync(join(cliWs, "laudo_pericial_obras_engenharia.pdf"))).toBe(true);
   }, 25000);
 
-  test("4. Black-Box Aliases & Chaves Flat na Raiz (Front-Loading + Aditivo por Erro de Projeto)", async () => {
-    const ws = join(tempDir, "cenario4_aliases_flat");
-    const aliasPayload: any = {
+  test("4. Schema Canônico Estrito (Front-Loading + Aditivo por Erro de Projeto + sem pdf_path fantasma)", async () => {
+    const ws = join(tempDir, "cenario4_canonico_estrito");
+    const canonicalPayload: EngineeringWorksAuditInput = {
       workspace_dir: ws,
-      case_id: "PROC-ENG-ALIAS-BLACKBOX-004",
+      case_id: "PROC-ENG-CANONICO-004",
       work_typology: "CONSTRUCAO_EDIFICIOS",
       execution_regime: "CONTRATACAO_INTEGRADA",
-      declared_bdi_pct: 22.12,
-      central_admin_pct: 4.0,
-      insurance_and_guarantee_pct: 0.8,
-      risk_pct: 1.0,
-      financial_expenses_pct: 1.0,
-      profit_pct: 6.0,
-      pis_bps: 65,
-      cofins_bps: 300,
-      iss_bps: 423,
-      cronograma_fisico_financeiro: {
-        stages: [
+      bdi_evaluation: {
+        declared_bdi_pct: 22.12,
+        central_admin_pct: 4.0,
+        insurance_and_guarantee_pct: 0.8,
+        risk_pct: 1.0,
+        financial_expenses_pct: 1.0,
+        profit_pct: 6.0,
+        pis_bps: 65,
+        cofins_bps: 300,
+        iss_bps: 423,
+      },
+      schedule_and_risk: {
+        schedule_stages: [
           {
-            stage: 1,
-            physical_pct: 12.0,
-            financial_pct: 22.5,
+            stage_number: 1,
+            reference_physical_cumulative_pct: 12.0,
+            financial_disbursement_cumulative_pct: 22.5,
           },
         ],
+        has_risk_allocation_matrix: true,
+        attempts_design_error_addendum_without_legal_exception: true,
       },
-      has_risk_allocation_matrix: true,
-      design_error_addendum_attempted: true,
     };
 
-    const { output, synthetic } = await auditEngineeringWorks(aliasPayload, {
+    const { output, synthetic } = await auditEngineeringWorks(canonicalPayload, {
       outputFormat: "docx",
     });
     expect(output.status).toBe("success");

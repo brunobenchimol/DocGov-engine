@@ -1,4 +1,4 @@
-const BIDDING_ROOT_ALLOWED_KEYS = new Set([
+export const BIDDING_ROOT_ALLOWED_KEYS = new Set([
   "process_id", "bidder_name", "bidder_cnpj", "legal_regime", "evaluation_stance",
   "estimated_total_value", "workspace_dir",
   "compilation_mode", "output_format",
@@ -48,7 +48,7 @@ const COMPETING_PROPOSAL_ALLOWED_KEYS = new Set([
   "structure_json_path", "forensic_meta",
 ]);
 
-const DIRECT_CONTRACTING_ROOT_ALLOWED_KEYS = new Set([
+export const DIRECT_CONTRACTING_ROOT_ALLOWED_KEYS = new Set([
   "process_id", "contracting_modality", "modality", "legal_regime", "contracted_amount",
   "supplier_cnpj", "workspace_dir",
   "compilation_mode", "output_format",

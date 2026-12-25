@@ -30,6 +30,7 @@ import {
   compileEngineeringPericialDocxAndPdf,
 } from "./docx_renderer.ts";
 import { normalizeEngineeringWorksInput } from "./input_normalizer.ts";
+import { assertEngineeringWorksStrictSchema } from "./input_guard.ts";
 export { ENGINEERING_WORKS_TOOL_DEFINITION } from "./tool_definition.ts";
 import type {
   AuditEngineeringWorksOptions,
@@ -147,6 +148,7 @@ export async function auditEngineeringWorks(
       `Chave(s) de diretório removida(s) em unknown_keys: [${removedDirKeys.join(", ")}]. Zero alias silencioso (Lei 3): use exclusivamente 'workspace_dir' (diretório de saída direto, ex.: "cases/<nome_caso>/state").`
     );
   }
+  assertEngineeringWorksStrictSchema(unnormalizedRaw);
   const raw = normalizeEngineeringWorksInput(unnormalizedRaw);
   if (!raw.bdi_evaluation) {
     throw createEngineeringWorksContractError(

@@ -30,6 +30,12 @@ import {
   auditEngineeringWorks,
   serializeEngineeringWorksSyntheticResult,
 } from "../engineering/index.ts";
+import { DEMO_ROOT_ALLOWED_KEYS } from "../demo_costs/input_guard.ts";
+import { ENGINEERING_ROOT_ALLOWED_KEYS } from "../engineering/input_guard.ts";
+import {
+  BIDDING_ROOT_ALLOWED_KEYS,
+  DIRECT_CONTRACTING_ROOT_ALLOWED_KEYS,
+} from "../utils/forensics/gen6_contract_guard.ts";
 import { resolveWorkspacePath } from "../utils/paths.ts";
 import { serializeCompactSyntheticResult } from "../utils/json.ts";
 
@@ -52,20 +58,6 @@ function assertOnlyAllowedAuditArgs(
   if (unknown.length > 0) {
     throw new Error(
       `Parâmetro(s) inválido(s) ou removido(s) em ${toolName} (unknown_keys: [${unknown.join(", ")}]). Zero alias silencioso (Lei 3). Use estritamente: ${allowedKeys.join(", ")}.`
-    );
-  }
-}
-
-function assertNoForbiddenLegacyAuditArgs(
-  toolName: string,
-  args: Record<string, any>,
-  canonicalHint: string
-): void {
-  const forbidden = new Set<string>(AUDIT_FORBIDDEN_LEGACY_KEYS);
-  const rejected = Object.keys(args).filter((k) => forbidden.has(k));
-  if (rejected.length > 0) {
-    throw new Error(
-      `Parâmetro(s) legado(s) ou removido(s) em ${toolName} (unknown_keys: [${rejected.join(", ")}]). Zero alias silencioso (Lei 3). ${canonicalHint}`
     );
   }
 }
@@ -199,11 +191,10 @@ export async function dispatchModularTool(
     toolName === "docgov_evaluate_bidding_proposals" ||
     toolName === "evaluate_bidding_proposals"
   ) {
-    assertNoForbiddenLegacyAuditArgs(
-      toolName,
-      args,
-      "Use estritamente: bidding_json_path, workspace_dir, evaluation_stance, compilation_mode, output_format (ou campos snake_case de RawBiddingProposalInput)."
-    );
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "bidding_json_path",
+      ...BIDDING_ROOT_ALLOWED_KEYS,
+    ]);
     const inputTarget = args.bidding_json_path || args;
     const { synthetic } = await evaluateBiddingProposals(inputTarget, {
       workspaceDir: args.workspace_dir,
@@ -227,11 +218,10 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_direct_contracting" ||
     toolName === "audit_direct_contracting"
   ) {
-    assertNoForbiddenLegacyAuditArgs(
-      toolName,
-      args,
-      "Use estritamente: direct_json_path, workspace_dir, compilation_mode, output_format (ou campos snake_case de RawDirectContractingInput)."
-    );
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "direct_json_path",
+      ...DIRECT_CONTRACTING_ROOT_ALLOWED_KEYS,
+    ]);
     const inputTarget = args.direct_json_path || args;
     const { synthetic } = await auditDirectContracting(inputTarget, {
       workspaceDir: args.workspace_dir,
@@ -254,11 +244,10 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_demo_regime" ||
     toolName === "audit_demo_regime"
   ) {
-    assertNoForbiddenLegacyAuditArgs(
-      toolName,
-      args,
-      "Use estritamente: demo_json_path, workspace_dir, output_format (ou campos snake_case do DemoRegimeAuditInput)."
-    );
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "demo_json_path",
+      ...DEMO_ROOT_ALLOWED_KEYS,
+    ]);
     const inputTarget = args.demo_json_path || args;
     const { synthetic } = await auditDemoRegime(inputTarget, {
       workspaceDir: args.workspace_dir,
@@ -280,11 +269,10 @@ export async function dispatchModularTool(
     toolName === "docgov_audit_engineering_works" ||
     toolName === "audit_engineering_works"
   ) {
-    assertNoForbiddenLegacyAuditArgs(
-      toolName,
-      args,
-      "Use estritamente: engineering_json_path, workspace_dir, output_format (ou campos snake_case de EngineeringWorksAuditInput)."
-    );
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "engineering_json_path",
+      ...ENGINEERING_ROOT_ALLOWED_KEYS,
+    ]);
     const inputTarget = args.engineering_json_path || args;
     const { synthetic } = await auditEngineeringWorks(inputTarget, {
       workspaceDir: args.workspace_dir,
