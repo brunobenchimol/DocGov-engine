@@ -29,6 +29,10 @@ import {
   auditEngineeringWorks,
   serializeEngineeringWorksSyntheticResult,
 } from "../engineering/index.ts";
+import {
+  auditContractLifecycle,
+  serializeContractLifecycleSyntheticResult,
+} from "../contract_lifecycle/index.ts";
 import type { ArpCompilationMode } from "../arp/types.ts";
 import type { ContractCompilationMode } from "../contracts/types.ts";
 
@@ -54,7 +58,12 @@ function rejectLegacyAuditCliFlags(args: string[], commandName: string, extraFor
   ]);
   const found = args.filter((a) => forbidden.has(a) || Array.from(forbidden).some((f) => f.startsWith("--") && a.startsWith(`${f}=`)));
   if (found.length > 0) {
-    const extraHint = extraForbidden.length > 0 ? " O parâmetro morto --audit-type/--type foi removido." : "";
+    const extraHint =
+      extraForbidden.length > 0
+        ? commandName === "audit-contract-lifecycle"
+          ? " Esta ferramenta atua apenas na substância determinística (sem compilação DOCX/PDF)."
+          : " O parâmetro morto --audit-type/--type foi removido."
+        : "";
     console.error(
       `Erro: Flag(s) legada(s)/removida(s) em ${commandName}: [${found.join(", ")}]. Zero alias silencioso (Lei 3): use exclusivamente --workspace-dir (-w) como diretório de saída direto.${extraHint}`
     );
@@ -93,13 +102,19 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
     args.includes("--audit-engineering-works") ||
     args.includes("--engineering-json");
 
+  const isAuditLifecycle =
+    args.includes("audit-contract-lifecycle") ||
+    args.includes("--audit-contract-lifecycle") ||
+    args.includes("--lifecycle-json");
+
   if (
     !isAuditContract &&
     !isGovernArp &&
     !isEvaluateProposals &&
     !isAuditDirect &&
     !isAuditDemo &&
-    !isAuditEngineering
+    !isAuditEngineering &&
+    !isAuditLifecycle
   ) {
     return false;
   }
@@ -359,6 +374,62 @@ export async function handleContractsCli(args: string[]): Promise<boolean> {
       return true;
     } catch (err: any) {
       console.error(`Erro ao auditar Obras e Engenharia: ${err.message}`);
+      process.exit(1);
+    }
+  }
+
+  // 7. Ciclo de Vida Contratual (Fundação #17 — act_issuance; zero compilação DOCX)
+  if (isAuditLifecycle) {
+    let inputArg = extractArg(args, [
+      "--input",
+      "--lifecycle-json",
+      "-i",
+    ]);
+    if (!inputArg) {
+      const cmdIdx = args.findIndex(
+        (a) =>
+          a === "audit-contract-lifecycle" ||
+          a === "--audit-contract-lifecycle",
+      );
+      if (
+        cmdIdx !== -1 &&
+        args[cmdIdx + 1] &&
+        !args[cmdIdx + 1].startsWith("--")
+      ) {
+        inputArg = args[cmdIdx + 1];
+      }
+    }
+    if (!inputArg) {
+      console.error(
+        "Erro: Informe o caminho do JSON usando --input <lifecycle.json> (ou --lifecycle-json).",
+      );
+      process.exit(1);
+    }
+    rejectLegacyAuditCliFlags(args, "audit-contract-lifecycle", [
+      "--format",
+      "--output-format",
+      "--compilation-mode",
+      "--mode",
+    ]);
+    const workspaceDir = extractArg(args, ["--workspace-dir", "-w"]);
+    if (!workspaceDir) {
+      console.error(
+        "Erro: Informe o diretório de saída direto usando --workspace-dir <dir> (-w).",
+      );
+      process.exit(1);
+    }
+    const moduleOverride = extractArg(args, ["--module"]);
+
+    try {
+      const { synthetic } = await auditContractLifecycle(inputArg, {
+        workspaceDir,
+        moduleOverride,
+        deferMarkdownWrite: true,
+      });
+      console.log(serializeContractLifecycleSyntheticResult(synthetic));
+      return true;
+    } catch (err: any) {
+      console.error(`Erro ao auditar Ciclo de Vida Contratual: ${err.message}`);
       process.exit(1);
     }
   }

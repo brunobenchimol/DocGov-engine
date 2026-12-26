@@ -1,5 +1,5 @@
 // ============================================================================
-// Agregador Síncrono Leve de Definições e Prompts MCP (16 Tools)
+// Agregador Síncrono Leve de Definições e Prompts MCP (17 Tools)
 // Consome apenas módulos puros de definição por domínio (zero runtime imports).
 // ============================================================================
 

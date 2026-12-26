@@ -470,9 +470,9 @@ describe("TST Precedent Triage v1.7.2 — Integração A/B, Isolamento & Invaria
     }
   });
 
-  it("10. invariantes MCP: exatamente 16 tools e search_juris.description <= 600 chars", () => {
+  it("10. invariantes MCP: exatamente 17 tools e search_juris.description <= 600 chars", () => {
     const tools = getMcpToolsDefinition();
-    expect(tools.length).toBe(16);
+    expect(tools.length).toBe(17);
     const sj = tools.find((t) => t.name === "search_juris")!;
     expect(sj.description.length).toBeLessThanOrEqual(600);
     expect((sj.inputSchema.properties as any).triage_mode?.enum).toEqual(["triaged", "raw", "compare"]);

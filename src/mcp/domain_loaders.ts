@@ -43,6 +43,7 @@ const AUDIT_TOOL_NAMES = new Set([
   "audit_demo_regime",
   "docgov_audit_engineering_works",
   "audit_engineering_works",
+  "docgov_audit_contract_lifecycle",
 ]);
 
 function mcpTextResponse(text: string): McpToolTextResponse {

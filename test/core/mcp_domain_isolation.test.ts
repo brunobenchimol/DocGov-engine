@@ -150,6 +150,7 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
           "docgov_audit_direct_contracting",
           "docgov_audit_demo_regime",
           "docgov_audit_engineering_works",
+          "docgov_audit_contract_lifecycle",
         ],
       },
       {
@@ -188,6 +189,7 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
           "docgov_audit_direct_contracting",
           "docgov_audit_demo_regime",
           "docgov_audit_engineering_works",
+          "docgov_audit_contract_lifecycle",
         ],
       },
     ];
@@ -256,7 +258,7 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
   test("4. CSV multi-domínio (--domain=audit,docs) ordena canonicamente serverInfo.name e tools", async () => {
     const res = await queryMcpMode(["--mcp", "--domain=audit,docs"]);
     expect(res.serverName).toBe("docgov_engine_docs_audit");
-    expect(res.tools).toHaveLength(12);
+    expect(res.tools).toHaveLength(13);
     expect(res.tools[0]?.name).toBe("bootstrap_case");
     expect(res.tools[6]?.name).toBe("docgov_audit_contract_execution");
   }, 20_000);

@@ -30,6 +30,10 @@ import {
   auditEngineeringWorks,
   serializeEngineeringWorksSyntheticResult,
 } from "../engineering/index.ts";
+import {
+  auditContractLifecycle,
+  serializeContractLifecycleSyntheticResult,
+} from "../contract_lifecycle/index.ts";
 import { DEMO_ROOT_ALLOWED_KEYS } from "../demo_costs/input_guard.ts";
 import { ENGINEERING_ROOT_ALLOWED_KEYS } from "../engineering/input_guard.ts";
 import {
@@ -284,6 +288,38 @@ export async function dispatchModularTool(
         {
           type: "text",
           text: serializeEngineeringWorksSyntheticResult(synthetic),
+        },
+      ],
+    };
+  }
+
+  // 9. Ferramenta #17: Ciclo de Vida Contratual (Fundação — módulo inicial act_issuance)
+  if (toolName === "docgov_audit_contract_lifecycle") {
+    assertOnlyAllowedAuditArgs(toolName, args, [
+      "lifecycle_json_path",
+      "workspace_dir",
+      "module",
+    ]);
+    if (typeof args.lifecycle_json_path !== "string" || !args.lifecycle_json_path.trim()) {
+      throw new Error(
+        "Parâmetro obrigatório 'lifecycle_json_path' ausente ou inválido em docgov_audit_contract_lifecycle.",
+      );
+    }
+    if (typeof args.workspace_dir !== "string" || !args.workspace_dir.trim()) {
+      throw new Error(
+        "Parâmetro obrigatório 'workspace_dir' ausente ou inválido em docgov_audit_contract_lifecycle.",
+      );
+    }
+    const { synthetic } = await auditContractLifecycle(args.lifecycle_json_path, {
+      workspaceDir: args.workspace_dir,
+      moduleOverride: args.module,
+      deferMarkdownWrite: true,
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: serializeContractLifecycleSyntheticResult(synthetic),
         },
       ],
     };

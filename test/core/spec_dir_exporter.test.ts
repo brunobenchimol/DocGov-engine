@@ -92,7 +92,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
 
   it("2. deve manter zero perda de cobertura das 16 tools, zero ponteiro órfão e hierarquia limpa de headings", () => {
     const tools = getMcpToolsDefinition();
-    expect(tools.length).toBe(16);
+    expect(tools.length).toBe(17);
     expect(JSON.stringify(tools).length).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
 
     const modularFiles = buildModularSpecFiles();
@@ -112,12 +112,12 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     expect(manifest.engine_version).toBe(VERSION);
     expect(manifest.default_server_name).toBe("docgov_engine_all");
     expect(manifest.domain_order).toEqual(["docs", "market", "juris", "audit"]);
-    expect(manifest.total_tools).toBe(16);
+    expect(manifest.total_tools).toBe(17);
     expect(manifest.total_tools_list_chars).toBe(JSON.stringify(tools).length);
     expect(manifest.domains.docs.tools_count).toBe(6);
     expect(manifest.domains.market.tools_count).toBe(2);
     expect(manifest.domains.juris.tools_count).toBe(2);
-    expect(manifest.domains.audit.tools_count).toBe(6);
+    expect(manifest.domains.audit.tools_count).toBe(7);
     for (const [slug, cap] of Object.entries(MCP_DOMAIN_TOOLS_LIST_MAX_CHARS)) {
       expect(manifest.domains[slug].tools_list_chars).toBeLessThanOrEqual(cap);
     }

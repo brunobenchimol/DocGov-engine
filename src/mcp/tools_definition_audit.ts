@@ -1,7 +1,8 @@
 // ============================================================================
-// Definições MCP Puras — Domínio AUDIT (6 tools Gen5/Gen6, zero runtime imports)
+// Definições MCP Puras — Domínio AUDIT (7 tools Gen5/Gen6/Lifecycle, zero runtime imports)
 // ============================================================================
 
+import { CONTRACT_LIFECYCLE_TOOL_DEFINITION } from "../contract_lifecycle/tool_definition.ts";
 import { ENGINEERING_WORKS_TOOL_DEFINITION } from "../engineering/tool_definition.ts";
 
 export const DEMO_REGIME_TOOL_DEFINITION = {
@@ -232,4 +233,5 @@ export const AUDIT_TOOL_DEFINITIONS = [
   ...AUDIT_GEN6_CORE_TOOL_DEFINITIONS,
   DEMO_REGIME_TOOL_DEFINITION,
   ENGINEERING_WORKS_TOOL_DEFINITION,
+  CONTRACT_LIFECYCLE_TOOL_DEFINITION,
 ];

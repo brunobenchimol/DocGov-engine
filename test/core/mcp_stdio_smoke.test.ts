@@ -54,9 +54,9 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     expect(instructions).not.toContain("<= 600");
   });
 
-  test("2. tools/list via stdio deve retornar 16 tools sob orçamento <= 600 chars na description e schemas íntegros", async () => {
+  test("2. tools/list via stdio deve retornar 17 tools sob orçamento <= 600 chars na description e schemas íntegros", async () => {
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(17);
 
     for (const tool of tools) {
       expect(tool.description).toBeDefined();
