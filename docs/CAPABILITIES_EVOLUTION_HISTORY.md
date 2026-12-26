@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.2`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.3`)
 
 ---
 
@@ -10,7 +10,12 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.2`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.3`)
+
+### Patch `v2.0.3` — Higienizador / Anonimizador de Metadados OpenXML (`.docx`) & Reordenamento `ROADMAP`
+- **Higiene OpenXML (`core`, `ADR-E16`):** novos `src/utils/openxml/{metadata_hygiene_contract,metadata_xml_parts,metadata_sanitizer}.ts` (zero cross-domain edges); integração opcional `metadata_hygiene` nos compiladores `fill_docx_template`, `generate_audit_docx`, `generate_technical_note_docx` e `tactical_compiler.ts` (+ flags CLI `--hygiene-*`).
+- **Contratos & Orçamento MCP:** Opção A híbrida (`all = 23.773 / 24.350` chars, `577` livres; `comments_policy` restrito a `fill_docx_template`, rejeitado em `unknown_keys` nas demais). Perfis `clean`/`institutional`, renovação `w:rsidRoot` HEX8 único, expurgo de `w:rsid*` residuais e `custom.xml`, `TotalTime` derivado apenas de `state/`, `output/` e `context.json` (`[1, 480]`), e `comments_policy: "strip"` fail-fast em conflito + supressão integral de `_comments` (`"Revisor"`/`"RV"` em `clean`, nunca `"DocGov"`/`"DG"`).
+- **Testes & Governança:** `test/docs/metadata_hygiene.test.ts` (incluindo prova cruzada anti-`[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`), `ROADMAP.md` reordenado (`v2.1.0` ACT `Assert 38` sem domínio cravado, `v2.1.1` Pregoeiro `Assert 39`, `v2.1.2` PoC `Assert 40`, `v2.2.0` sem ACT, `v2.3.x` absorve `market`) e fix da ref `highlight_and_comments.ts` em `docs/adr/README.md`.
 
 ### Patch `v2.0.2` — Sanitização Pós-OCR, `bootstrap_case` (`size_bytes`), Equalização `#11`–`#16` & `check:lines` Compacto
 - **A1 (OCR/Markdown):** `sanitizeControlChars()` em `src/utils/text.ts` + filtragem de streams `/Image`/binários em `ocr.ts` e `stream_fallback.ts` + cinto em `audit_view_split.ts`, `non_docx_pipeline.ts` e `markdown_artifacts.ts`.

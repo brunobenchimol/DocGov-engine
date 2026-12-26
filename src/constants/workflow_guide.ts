@@ -92,7 +92,8 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
     - Seleção automática em 2 níveis: **Word COM (primário)** (MS Word COM via PowerShell no Windows/WSL Interop com 100% de fidelidade visual) com fallback transparente para **Pure-JS (fallback)** (standalone determinístico via pdf-lib + xmldom + JSZip sem dependências de SO).
     - Quando \`outputFormat: "pdf"\`, a auto-inspeção analisa diretamente o arquivo \`.pdf\` gerado.
   - **Auto-Inspeção Integrada:** Grava automaticamente \`state/inspecao_<stem>.json\` e o espelho linear de auditoria \`state/visao_auditoria_<stem>.md\` na pasta \`state/\` do caso, dispensando rodar \`inspect_doc\` novamente.
-  - Retorna envelope \`SUMMARY\` (\`delivery_mode: "SUMMARY"\`, \`read_file_required: false\`, \`< 1 KB\`) contendo \`status\`, \`outputPath\`, \`pdf_path\` (se gerado), \`inspection_path\`, \`visao_auditoria_path\` e \`next_step_hint\`.
+  - **Higiene OpenXML Opcional (\`metadata_hygiene\`, \`ADR-E16\`):** Perfis \`clean\`/\`institutional\` (renovação \`w:rsidRoot\`, limpeza \`w:rsid*\`/`custom.xml`, \`TotalTime\` explícito ou derivado de \`state/\`, \`output/\`, \`context.json\` com clamp \`[1, 480]\`, e \`comments_policy: "keep" | "anonymize" | "strip"\` fail-fast em conflito; \`"Revisor"\`/\`"RV"\` em \`clean\`). Omitido preserva legado.
+  - Retorna envelope \`SUMMARY\` (\`delivery_mode: "SUMMARY"\`, \`read_file_required: false\`, \`< 1 KB\`) contendo \`status\`, \`outputPath\`, \`pdf_path\` (se gerado), \`inspection_path\`, \`visao_auditoria_path\`, \`metadata_hygiene_profile\`/\`metadata_hygiene_total_time_minutes\` (quando ativo) e \`next_step_hint\`.
 
 ### Passo de Transição: Leitura Integral para Auditoria Externa
 - Graças à auto-inspeção integrada do \`fill_docx_template\`, o espelho linear \`state/visao_auditoria_<stem>.md\` já é gerado automaticamente em \`state/\`.

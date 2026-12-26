@@ -42,13 +42,15 @@ Injeta os dados de \`estado_caso.json\` no template .docx gerado.
   - Listas decimais simples de 1 nível fora de tabelas continuam utilizando \`word/numbering.xml\` com sequenciamento estrito.
 - **Pipeline Híbrido de Exportação DOCX para PDF (v0.9.5 / v1.0.0):** Suporta \`outputFormat: "docx" | "pdf" | "both"\` com conversão de alta fidelidade visual (Word COM primário / Pure-JS fallback).
 - **Auto-Inspeção Integrada:** Salva automaticamente \`state/inspecao_<stem>.json\` e o espelho linear de auditoria \`state/visao_auditoria_<stem>.md\` na pasta \`state/\` do caso (auto-inspecionando o PDF gerado caso \`outputFormat: "pdf"\`), dispensando rodar \`inspect_doc\` novamente.
-- **Retorno \`SUMMARY\` MCP (< 1024 B, \`read_file_required: false\`):** Devolve \`status\`, \`engine_version\`, \`outputPath\`, \`pdf_path\` (se gerado), \`inspection_path\`, \`visao_auditoria_path\` e \`next_step_hint\` que orienta o acionamento direto do auditor externo sobre a visão linear gerada.
+- **Higienizador / Anonimizador OpenXML Opcional (\`metadata_hygiene\`, \`ADR-E16\`):** Quando omitido, preserva 100% do comportamento legado. Quando informado (\`profile: "clean" | "institutional"\`, \`creator?\`, \`company?\`, \`total_time_minutes?\` em \`[0, 525_600]\`, \`comments_policy?: "keep" | "anonymize" | "strip"\`), remove \`docProps/custom.xml\`, limpa \`Application\`/\`Template\`/\`Manager\` (sem falsificar MS Word), renova \`w:rsidRoot\` HEX8 único, remove \`w:rsid*\` residuais, deriva \`TotalTime\` apenas de \`state/\`, \`output/\` e \`context.json\` (clamp \`[1, 480]\`, fallback \`1\`), e trata comentários de forma determinística (\`strip\` falha rápido com \`comments\` explícito não-vazio ou expurga 100% do doador + suprime \`_comments\`; \`anonymize\` remove \`word/people.xml\` e grava \`"Revisor"\`/\`"RV"\` em \`clean\`). Em CLI: \`--hygiene-profile\`, \`--hygiene-creator\`, \`--hygiene-company\`, \`--hygiene-total-time\`, \`--hygiene-comments\`.
+- **Retorno \`SUMMARY\` MCP (< 1024 B, \`read_file_required: false\`):** Devolve \`status\`, \`engine_version\`, \`outputPath\`, \`pdf_path\` (se gerado), \`inspection_path\`, \`visao_auditoria_path\`, \`metadata_hygiene_profile\`/\`metadata_hygiene_total_time_minutes\` (somente quando ativo) e \`next_step_hint\` que orienta o acionamento direto do auditor externo sobre a visão linear gerada.
 
 ### 2.5. generate_audit_docx
 Compila o parecer executivo de auditoria de controle externo em layout vertical A4 (ZERO tabelas <w:tbl>, 100% largura útil), com sanitização de crases e enums, fichas verticais e transcrições integrais em blocos de citação recuados.
 - **Validação Fail-Fast e Exact Copy-Paste Error (v0.6.2):** Campos obrigatórios \`processo_id\` e \`resumo_executivo\` devem ser strings não-vazias; \`apontamentos\` deve ser array.
 - **Exportação para PDF (v0.9.5 / v1.0.0):** Suporta \`outputFormat: "docx" | "pdf" | "both"\` com conversão via Pipeline Híbrido.
-- **Retorno \`SUMMARY\` MCP (< 1024 B, \`read_file_required: false\`):** Devolve JSON sintético com \`status\`, \`engine_version\`, \`outputPath\`, \`pdf_path\` (se gerado), \`message\` e \`next_step_hint\`.
+- **Higiene OpenXML Opcional (\`ADR-E16\`):** Suporta \`metadata_hygiene\` (\`profile\`, \`creator?\`, \`company?\`, \`total_time_minutes?\` — rejeita \`comments_policy\` via \`unknown_keys\`) e flags CLI \`--hygiene-*\`.
+- **Retorno \`SUMMARY\` MCP (< 1024 B, \`read_file_required: false\`):** Devolve JSON sintético com \`status\`, \`engine_version\`, \`outputPath\`, \`pdf_path\` (se gerado), \`metadata_hygiene_profile\`/\`metadata_hygiene_total_time_minutes\` (se ativo), \`message\` e \`next_step_hint\`.
 - **Contrato Canônico de \`relatorio_auditoria.json\`:**
 \`\`\`json
 ${EXACT_COPY_PASTE_AUDIT_REPORT_SNIPPET}
@@ -59,7 +61,8 @@ Gera Nota Técnica Comparativa de Evolução Documental ('Antes vs. Depois', Mar
 - **Modos Híbridos:** Suporta modo direto via \`noteJsonPath\` ou modo comparativo automático derivado a partir de \`oldPath\` e \`newPath\` (com enriquecimento opcional via \`noteJsonPath\`).
 - **Validação Fail-Fast e Exact Copy-Paste Error:** Validação estrita de contrato impedindo geração com campos obrigatórios ausentes.
 - **Exportação para PDF:** Suporta \`outputFormat: "docx" | "pdf" | "both"\` via Pipeline Híbrido (Word COM primário / Pure-JS fallback).
-- **Retorno \`SUMMARY\` MCP (< 1024 B, \`read_file_required: false\`):** Devolve \`status\`, \`engine_version\`, \`document_type: "TECHNICAL_NOTE"\`, \`outputPath\`, \`pdf_path\` (se gerado), \`total_changes\`, \`message\` e \`next_step_hint\`.
+- **Higiene OpenXML Opcional (\`ADR-E16\`):** Suporta \`metadata_hygiene\` (\`profile\`, \`creator?\`, \`company?\`, \`total_time_minutes?\` — rejeita \`comments_policy\` via \`unknown_keys\`) e flags CLI \`--hygiene-*\`.
+- **Retorno \`SUMMARY\` MCP (< 1024 B, \`read_file_required: false\`):** Devolve \`status\`, \`engine_version\`, \`document_type: "TECHNICAL_NOTE"\`, \`outputPath\`, \`pdf_path\` (se gerado), \`total_changes\`, \`metadata_hygiene_profile\`/\`metadata_hygiene_total_time_minutes\` (se ativo), \`message\` e \`next_step_hint\`.
 - **Contrato Canônico de \`nota_tecnica.json\`:**
 \`\`\`json
 ${EXACT_COPY_PASTE_TECHNICAL_NOTE_SNIPPET}

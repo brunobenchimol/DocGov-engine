@@ -3,7 +3,7 @@ import { VERSION } from "../../constants/index.ts";
 export function buildSpecGlobalRulesSection(): string {
   return `# Especificação Técnica do Motor docgov-engine (v${VERSION})
 
-Documento normativo e especificação canônica do motor standalone \`docgov-engine\` (\`docgov-engine v${VERSION}\`) e servidor MCP para o ecossistema DocGov. Consulte os registros arquiteturais completos em \`docs/adr/README.md\` (\`ADR-E01\`..\`ADR-E15\`).
+Documento normativo e especificação canônica do motor standalone \`docgov-engine\` (\`docgov-engine v${VERSION}\`) e servidor MCP para o ecossistema DocGov. Consulte os registros arquiteturais completos em \`docs/adr/README.md\` (\`ADR-E01\`..\`ADR-E16\`).
 
 ---
 
@@ -20,7 +20,7 @@ Documento normativo e especificação canônica do motor standalone \`docgov-eng
 
 export function buildSpecCoreProtocolSection(): string {
   return `### Invariantes do Motor, Lei 2 Bimodal & Orçamento \`tools/list\`
-- **Telemetria \`tools/list\` Certificada (\`v2.0.1\` — \`ADR-E02\` / \`ADR-E13\`):** \`all = 22.825 chars (16 tools) | docs = 5.737 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 11.834 (6)\`; poda \`POINTER\` (\`<= 2048 B\`, margem \`<= 1800 B\`) segue ordem **\`P1\` (intocável) / \`P2\` (compactável) / \`P3\` (podável primeiro)**.
+- **Telemetria \`tools/list\` Certificada (\`v2.0.3\` — \`ADR-E02\` / \`ADR-E13\` / \`ADR-E16\`):** \`all = 23.773 chars (16 tools) | docs = 6.685 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 11.834 (6)\`; poda \`POINTER\` (\`<= 2048 B\`, margem \`<= 1800 B\`) segue ordem **\`P1\` (intocável) / \`P2\` (compactável) / \`P3\` (podável primeiro)**.
 - **Isolamento de 4 Domínios MCP & Agregado (\`ADR-E02\`):** Um único binário por SO expõe os 4 servidores lógicos via \`--domain=docs|market|juris|audit\` (\`serverInfo.name = docgov_engine_<slug>\`) e o agregado \`docgov_engine_all\` (\`--domain=all\`, 16 ferramentas), com \`ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []\` e carregamento tardio (\`import()\`).
 - **Guardrail de Escopo DocGov & Path Jail (\`ADR-E03\`, ex-\`ENG-10\`):** Resolução canônica independente de \`process.cwd()\` (\`resolveWorkspacePath\`), confinamento em \`cases/<slug>/\`, modo efêmero isolado em \`%TEMP%/docgov_ephemeral_inspect/\` (com defesa anti-traversal/anti-symlink) e **Blindagem de Governança, Paths Locais & Teto MCP** no \`bootstrap_case\` (denylist preservando arquivos de governança e código-fonte).
 - **Caps Anatômicos A3 em \`state/\` (\`ADR-E04\`):** \`visao_auditoria_<stem>.md <= 18.432 B\` (com offload \`conteudo_integral_<stem>.md\`), \`indice_mestre_caso.md <= 16.384 B\`, \`inteiro_teor_anatomico.md <= 10.240 B\` e sínteses/ondas compactas em \`<= 1.800 chars\`.
@@ -51,7 +51,7 @@ export function buildSpecCoreProtocolSection(): string {
 
 ### Qualidade, Modularidade & Índice ADR
 - **\`Modularidade Estrita, Decomposição em Submódulos e Economia de Tokens\` (\`ADR-E15\`):** Guard Duplo \`scripts/check_lines.ts\` exigindo **\`<= 500L\` e \`<= 43 KB\` (\`44.032 B\`)** em 100% dos \`.ts\` de \`src/\`, \`test/\`, \`tests_live/\` e \`scripts/\` (allowlist zerada), além de testes seletivos por domínio e \`scripts/juris_probe.ts\`.
-- **Mapa de ADRs (\`docs/adr/\`):** \`ADR-E01\` (Lei 2 Bimodal), \`ADR-E02\` (4 Domínios MCP), \`ADR-E03\` (Path Jail), \`ADR-E04\` (Caps A3), \`ADR-E05\` (Lei 3 Equalizada), \`ADR-E06\` (Guardrails OpenXML), \`ADR-E07\` (Scanners Pós-Compilação), \`ADR-E08\` (Highlight Default), \`ADR-E09\` (Centavos Inteiros), \`ADR-E10\` (\`unpdf@^3.1.0\`), \`ADR-E11\` (JURIS Live-First & STJ), \`ADR-E12\` (User-Agents sem versão), \`ADR-E13\` (Handshake & Spec Exporter v2), \`ADR-E14\` (Unicode NFC) e \`ADR-E15\` (Guard Duplo).
+- **Mapa de ADRs (\`docs/adr/\`):** \`ADR-E01\` (Lei 2 Bimodal), \`ADR-E02\` (4 Domínios MCP), \`ADR-E03\` (Path Jail), \`ADR-E04\` (Caps A3), \`ADR-E05\` (Lei 3 Equalizada), \`ADR-E06\` (Guardrails OpenXML), \`ADR-E07\` (Scanners Pós-Compilação), \`ADR-E08\` (Highlight Default), \`ADR-E09\` (Centavos Inteiros), \`ADR-E10\` (\`unpdf@^3.1.0\`), \`ADR-E11\` (JURIS Live-First & STJ), \`ADR-E12\` (User-Agents sem versão), \`ADR-E13\` (Handshake & Spec Exporter v2), \`ADR-E14\` (Unicode NFC), \`ADR-E15\` (Guard Duplo) e \`ADR-E16\` (Higiene OpenXML \`.docx\`).
 
 ---
 `;

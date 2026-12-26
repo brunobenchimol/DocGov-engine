@@ -1,10 +1,10 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.2`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.3`).
 
-> **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E15`) e a camada cognitiva/operacional.
+> **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E16`) e a camada cognitiva/operacional.
 
-## Índice de ADRs (`ADR-E01` .. `ADR-E15`)
+## Índice de ADRs (`ADR-E01` .. `ADR-E16`)
 
 | ID | Título | Status | Módulo Principal |
 | :--- | :--- | :---: | :--- |
@@ -15,7 +15,7 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) | Lei 3, `unknown_keys` & Equalização Gen5/Gen6 | Ativo | `src/contracts/gen5_contract_errors.ts`, `src/utils/forensics/gen6_contract_guard.ts` |
 | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) | Guardrails Estruturais OpenXML (`<w:tc>`, `vMerge`, Guarda `C2`) | Ativo | `src/tools/openxml/markdown_table_converter.ts`, `src/tools/openxml/table_slot_builder.ts` |
 | [ADR-E07](ADR-E07-post-compilation-integrity-scanners.md) | Scanners de Integridade Pós-Compilação | Ativo | `src/tools/inspect/integrity_scanner.ts` |
-| [ADR-E08](ADR-E08-placeholder-highlight-default.md) | Destaque Padrão de Placeholders (`highlightPlaceholders: true`) | Ativo | `src/tools/openxml/highlight_and_comments.ts` |
+| [ADR-E08](ADR-E08-placeholder-highlight-default.md) | Destaque Padrão de Placeholders (`highlightPlaceholders: true`) | Ativo | `src/tools/openxml/docx_comments_injector.ts`, `src/tools/openxml/rich_text_highlight.ts` |
 | [ADR-E09](ADR-E09-integer-cents-arithmetic.md) | Aritmética em Centavos Inteiros (`number` + `Math.round`) | Ativo | `src/core/budget_auditor.ts`, `src/demo_costs/`, `src/engineering/` |
 | [ADR-E10](ADR-E10-pdf-five-classes-unpdf-v3.md) | Pipeline PDF em 5 Classes sobre `unpdf@^3.1.0` | Ativo | `src/utils/pdf.ts`, `src/utils/pdf/` |
 | [ADR-E11](ADR-E11-juris-live-first-and-stj-triage.md) | Jurisprudência Live-First (TTL 24h) & Triagem `STJ` (`PUIL`/`SIRDR`) | Ativo | `src/tools/juris/providers/base_provider.ts`, `src/tools/juris/stj_precedent_triage.ts` |
@@ -23,6 +23,7 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) | Teto de Handshake (`<= 4 KB`) & Exportador Modular v2 | Ativo | `src/constants/instructions.ts`, `src/mcp/spec_exporter.ts` |
 | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) | Normalização Universal Unicode `NFD -> NFC` na Ingestão | Ativo | `src/utils/text.ts`, `src/utils/archives.ts` |
 | [ADR-E15](ADR-E15-dual-modularity-guard.md) | Guard Duplo de Modularidade (`<= 500L` e `<= 43 KB`) | Ativo | `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts` |
+| [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) | Higienizador / Anonimizador de Metadados OpenXML (`.docx`) | Ativo | `src/utils/openxml/metadata_sanitizer.ts`, `src/utils/openxml/metadata_hygiene_contract.ts` |
 
 ## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.2`)
 

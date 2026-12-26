@@ -6,6 +6,20 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.3] - 2026-12-26 — Higienizador / Anonimizador de Metadados OpenXML (`.docx`) & Reordenamento do `ROADMAP`
+
+### Added
+- **Higienizador OpenXML (`src/utils/openxml/`, `ADR-E16`):** novos `metadata_hygiene_contract.ts`, `metadata_xml_parts.ts` e `metadata_sanitizer.ts` (domínio `core`, zero cross-domain edges), com perfis `clean` e `institutional` não-falsificadores (`Application`/`Template`/`Manager` vazios, remoção de `docProps/custom.xml`), renovação criptográfica de `w:rsidRoot` HEX8 único por arquivo e remoção de `w:rsid*` residuais em `document.xml`, headers, footers, footnotes, endnotes e `comments.xml`.
+- **Derivação Segura de `TotalTime` & Coerência de Comentários:** `total_time_minutes` explícito (`[0, 525_600]`) ou derivado exclusivamente de `state/`, `output/` e `context.json` (clamp `[1, 480]`, fallback `1`); `comments_policy` (`keep | anonymize | strip`) em `fill_docx_template` com erro fail-fast quando `strip` + `comments` explícito não-vazio, expurgo integral de comentários/ranges/people e supressão de `_comments` em `strip`, e neutralização para `"Revisor"` / `"RV"` no perfil `clean` (nunca `"DocGov"`/`"DG"`).
+- **Parâmetro MCP Híbrido & Flags CLI:** `metadata_hygiene` opcional em `fill_docx_template` (`+364` chars, inclui `comments_policy`), `generate_audit_docx` (`+292` chars) e `generate_technical_note_docx` (`+292` chars; `all = 23.773 / 24.350`, `577` livres; `comments_policy` rejeitado via `unknown_keys` fora de `fill_docx_template`); flags CLI `--hygiene-profile`, `--hygiene-creator`, `--hygiene-company`, `--hygiene-total-time`, `--hygiene-comments`.
+- **Telemetria `SUMMARY` Opcional & Suíte de Testes:** `metadata_hygiene_profile` e `metadata_hygiene_total_time_minutes` incluídos no envelope `SUMMARY` (`< 1024 B`) apenas quando ativo; nova suíte `test/docs/metadata_hygiene.test.ts` (incluindo prova cruzada anti-falso-positivo de `[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`).
+
+### Changed
+- **Reordenamento do `ROADMAP.md`:** `v2.0.3` (Higienizador OpenXML), `v2.1.0` (`Assert 38` — Emissor Oficial de ACT, encaixe de domínio em aberto), `v2.1.1` (`Assert 39` — Pregoeiro em `audit`), `v2.1.2` (`Assert 40` — `PoC` Dual-Mode em `audit`), `v2.2.0` (Lifecycle Contratual sem ACT; `Asserts 41+`) e `v2.3.x+` absorvendo Expansão `market` (`CATMAT/CATSER` + 12m).
+- **Governança & Specs:** novo `docs/adr/ADR-E16-openxml-metadata-hygiene.md`, atualização de `docs/adr/README.md` (incluindo correção `highlight_and_comments.ts` -> `docx_comments_injector.ts` / `rich_text_highlight.ts`), `src/mcp/spec/{docx,header}.ts`, `src/constants/workflow_guide.ts`, `docs/ARCHITECTURE_AND_MODULES.md` e `docs/CAPABILITIES_EVOLUTION_HISTORY.md`.
+
+---
+
 ## [2.0.2] - 2026-12-25 — Sanitização Pós-OCR, `bootstrap_case` (`size_bytes`), Equalização `#11`–`#16` & `check:lines` Compacto
 
 ### Added
