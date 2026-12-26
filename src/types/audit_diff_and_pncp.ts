@@ -7,10 +7,15 @@ import type {
   McpDeliveryEnvelopeFields,
   UnpackedArchiveSummary,
 } from "./shared_types.ts";
+import type {
+  DocxMetadataHygieneOptions,
+  MetadataHygieneProfile,
+} from "../utils/openxml/metadata_hygiene_contract.ts";
 
 export interface GenerateAuditDocxOptions {
   outputFormat?: "docx" | "pdf" | "both";
   pdfTimeoutMs?: number;
+  metadataHygiene?: DocxMetadataHygieneOptions;
 }
 
 export type AuditDocumentType =
@@ -95,6 +100,7 @@ export interface TechnicalNoteData {
 export interface GenerateTechnicalNoteOptions {
   outputFormat?: "docx" | "pdf" | "both";
   pdfTimeoutMs?: number;
+  metadataHygiene?: DocxMetadataHygieneOptions;
 }
 
 export interface GenerateTechnicalNoteSyntheticResult
@@ -105,6 +111,8 @@ export interface GenerateTechnicalNoteSyntheticResult
   outputPath: string;
   pdf_path?: string;
   total_changes: number;
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
   message: string;
   next_step_hint: string;
 }
@@ -116,6 +124,8 @@ export interface GenerateAuditDocxSyntheticResult
   document_type?: AuditDocumentType;
   outputPath: string;
   pdf_path?: string;
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
   message: string;
   next_step_hint: string;
 }

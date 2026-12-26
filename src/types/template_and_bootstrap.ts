@@ -8,6 +8,10 @@ import type {
   McpDeliveryEnvelopeFields,
 } from "./shared_types.ts";
 import type {
+  DocxMetadataHygieneOptions,
+  MetadataHygieneProfile,
+} from "../utils/openxml/metadata_hygiene_contract.ts";
+import type {
   DocxInspectionResult,
   TemplateMatchResult,
 } from "./document_and_inspection.ts";
@@ -291,6 +295,7 @@ export interface ProcessDocumentOptions {
   pdfTimeoutMs?: number;
   highlightPlaceholders?: boolean;
   comments?: DocxCommentInput[];
+  metadataHygiene?: DocxMetadataHygieneOptions;
 }
 
 export interface ProcessDocumentResult {
@@ -303,6 +308,8 @@ export interface ProcessDocumentResult {
   visao_auditoria_path?: string;
   comments_count?: number;
   comments_unmatched?: string[];
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
   next_step_hint: string;
 }
 
@@ -315,6 +322,8 @@ export interface FillDocxTemplateSyntheticResult extends McpDeliveryEnvelopeFiel
   visao_auditoria_path?: string;
   comments_count?: number;
   comments_unmatched?: string[];
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
   message: string;
   next_step_hint: string;
 }
