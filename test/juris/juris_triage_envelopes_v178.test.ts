@@ -15,7 +15,10 @@ import {
 import { AguProvider } from "../../src/tools/juris/providers/agu_provider.ts";
 import { TcuProvider } from "../../src/tools/juris/providers/tcu_provider.ts";
 import { handleConnectorsCli } from "../../src/cli/connectors_cli.ts";
-import { getMcpInlineMaxBytes } from "../../src/config/mcp_limits.ts";
+import {
+  getMcpInlineMaxBytes,
+  MCP_ALL_TOOLS_LIST_MAX_CHARS,
+} from "../../src/config/mcp_limits.ts";
 
 describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, MCP Schema & CLI", () => {
   const dirs: string[] = [];
@@ -43,10 +46,10 @@ describe("v1.7.8 MC-5 — Orquestração AGU/TCU, Envelope Híbrido 8KB/<=880B, 
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it("1. Higiene de Schema MCP: search_juris/fetch_juris <= 450 chars, shared props <= 70 chars e tools/list <= 26.500 chars", () => {
+  it("1. Higiene de Schema MCP: search_juris/fetch_juris <= 450 chars, shared props <= 70 chars e tools/list <= 30.010 chars (ADR-E02)", () => {
     const tools = getMcpToolsDefinition();
     const totalChars = JSON.stringify({ tools }).length;
-    expect(totalChars).toBeLessThanOrEqual(26500);
+    expect(totalChars).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS + 10);
 
     const sj = tools.find((t) => t.name === "search_juris")!;
     const fj = tools.find((t) => t.name === "fetch_juris")!;

@@ -20,6 +20,10 @@ import {
   SPEC_DIR_SUBFOLDER,
   VERSION,
 } from "../../src/index.ts";
+import {
+  MCP_ALL_TOOLS_LIST_MAX_CHARS,
+  MCP_DOMAIN_TOOLS_LIST_MAX_CHARS,
+} from "../../src/config/mcp_limits.ts";
 
 const REPO_ROOT = resolve(import.meta.dir, "..", "..");
 const ENTRY_SCRIPT = resolve(REPO_ROOT, "src/bin.ts");
@@ -89,7 +93,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
   it("2. deve manter zero perda de cobertura das 16 tools, zero ponteiro órfão e hierarquia limpa de headings", () => {
     const tools = getMcpToolsDefinition();
     expect(tools.length).toBe(16);
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(24_500);
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
 
     const modularFiles = buildModularSpecFiles();
     expect(Object.keys(modularFiles).sort()).toEqual([
@@ -114,6 +118,10 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     expect(manifest.domains.market.tools_count).toBe(2);
     expect(manifest.domains.juris.tools_count).toBe(2);
     expect(manifest.domains.audit.tools_count).toBe(6);
+    for (const [slug, cap] of Object.entries(MCP_DOMAIN_TOOLS_LIST_MAX_CHARS)) {
+      expect(manifest.domains[slug].tools_list_chars).toBeLessThanOrEqual(cap);
+    }
+    expect(manifest.total_tools_list_chars).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
     expect(manifest.domains.docs.stj_bg_sync).toBe(false);
     expect(manifest.domains.market.stj_bg_sync).toBe(false);
     expect(manifest.domains.juris.stj_bg_sync).toBe(true);

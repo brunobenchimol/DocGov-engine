@@ -8,6 +8,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getMcpToolsDefinition } from "../../src/mcp/tools_definition.ts";
+import {
+  MCP_ALL_TOOLS_LIST_MAX_CHARS,
+  MCP_DOMAIN_TOOLS_LIST_MAX_CHARS,
+} from "../../src/config/mcp_limits.ts";
 import { detectCourtFromRef, fetchJuris } from "../../src/tools/juris/fetch_juris.ts";
 import { defaultJurisdictionRegistry } from "../../src/tools/juris/provider_registry.ts";
 import { searchJuris } from "../../src/tools/juris/search_juris.ts";
@@ -124,7 +128,7 @@ describe("Spoke E1 — FIX-01: Roteador estrito, court param, STJ-<id> e zero fa
     }
   });
 
-  it("REG-01b: MCP expõe parâmetro court em fetch_juris respeitando teto <= 24.350 chars", () => {
+  it("REG-01b: MCP expõe parâmetro court em fetch_juris respeitando tetos ADR-E02 (juris <= 4.500 / all <= 30.000 chars)", () => {
     const tools = getMcpToolsDefinition();
     const fetchDef = tools.find((t) => t.name === "fetch_juris");
     expect(fetchDef).toBeDefined();
@@ -132,7 +136,9 @@ describe("Spoke E1 — FIX-01: Roteador estrito, court param, STJ-<id> e zero fa
     expect(courtProp).toBeDefined();
     expect(courtProp.type).toBe("string");
     expect(courtProp.description.length).toBeGreaterThan(10);
-    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(24_350);
+    const jurisDefs = tools.filter((t) => t.name === "search_juris" || t.name === "fetch_juris");
+    expect(JSON.stringify(jurisDefs).length).toBeLessThanOrEqual(MCP_DOMAIN_TOOLS_LIST_MAX_CHARS.juris);
+    expect(JSON.stringify(tools).length).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
   });
 
   it("REG-01c: número puro sem court falha com [JURIS_ID_COURT_UNRESOLVED] sem chamar TCU; com court='STJ' resolve no SQLite e emite STJ-<id>", async () => {

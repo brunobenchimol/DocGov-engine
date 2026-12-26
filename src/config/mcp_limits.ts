@@ -6,6 +6,20 @@ export const DEFAULT_MCP_INLINE_MAX_BYTES = 8192;
 export const DEFAULT_MCP_POINTER_MAX_BYTES = 2048;
 export const DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES = 1800;
 
+/**
+ * Tetos ADR-E02 para o tamanho serializado de `tools/list` (`JSON.stringify(tools).length`).
+ * Os tetos por domínio controlam o crescimento isolado; `MCP_ALL_TOOLS_LIST_MAX_CHARS`
+ * mantém o agregado `--domain=all` abaixo do gatilho `Lazy` do host.
+ */
+export const MCP_DOMAIN_TOOLS_LIST_MAX_CHARS = {
+  docs: 8_000,
+  market: 4_000,
+  juris: 4_500,
+  audit: 16_500,
+} as const;
+
+export const MCP_ALL_TOOLS_LIST_MAX_CHARS = 30_000;
+
 export const MCP_INLINE_HINT =
   "INLINE_INTEGRAL: usar inline_markdown; nao chamar read_file.";
 export const MCP_POINTER_HINT =

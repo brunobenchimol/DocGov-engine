@@ -12,6 +12,10 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { VERSION } from "../../src/constants/index.ts";
 import {
+  MCP_ALL_TOOLS_LIST_MAX_CHARS,
+  MCP_DOMAIN_TOOLS_LIST_MAX_CHARS,
+} from "../../src/config/mcp_limits.ts";
+import {
   CANONICAL_MCP_DOMAINS,
   isJurisBgSyncRequired,
   parseMcpDomainSelection,
@@ -201,6 +205,12 @@ describe("Isolamento MCP por Domínio (--domain & Lazy import())", () => {
         expect(res.tools.map((t) => t.name)).toEqual(mode.tools);
         expect(res.tools.map((t) => t.name)).not.toContain("inspect_docx");
         expect(res.toolsListChars).toBeGreaterThan(0);
+        if (mode.label === "all") {
+          expect(res.toolsListChars).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
+        } else {
+          const cap = MCP_DOMAIN_TOOLS_LIST_MAX_CHARS[mode.label as keyof typeof MCP_DOMAIN_TOOLS_LIST_MAX_CHARS];
+          expect(res.toolsListChars).toBeLessThanOrEqual(cap);
+        }
 
         if (mode.label === "audit") {
           const forbiddenAuditKeys = [

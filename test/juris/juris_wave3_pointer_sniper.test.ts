@@ -15,6 +15,11 @@ import {
 } from "../../src/tools/juris/index.ts";
 import { BaseJurisdictionProvider } from "../../src/tools/juris/providers/base_provider.ts";
 import { getMcpToolsDefinition } from "../../src/mcp/tools_definition.ts";
+import { JURIS_TOOL_DEFINITIONS } from "../../src/mcp/tools_definition_juris.ts";
+import {
+  MCP_ALL_TOOLS_LIST_MAX_CHARS,
+  MCP_DOMAIN_TOOLS_LIST_MAX_CHARS,
+} from "../../src/config/mcp_limits.ts";
 import { handleCallTool } from "../../src/mcp/server.ts";
 import { handleConnectorsCli } from "../../src/cli/connectors_cli.ts";
 
@@ -270,12 +275,14 @@ describe("Onda 3 Spoke A1 — Compactação POINTER, Sniper Schema & Orçamento 
     }
   });
 
-  it("3. Orçamento MCP tools/list <= 24.350 chars, zero 'subnacional', Sniper props e search_juris.ts < 340L", () => {
+  it("3. Orçamento MCP (ADR-E02): juris <= 4.500, all <= 30.000 chars, zero 'subnacional', Sniper props e search_juris.ts < 340L", () => {
     const tools = getMcpToolsDefinition();
     const serialized = JSON.stringify(tools);
-    expect(tools.length).toBe(16);
-    expect(serialized.length).toBeLessThanOrEqual(24_350);
-    expect(serialized.length).toBeLessThanOrEqual(24_500);
+    const jurisSerialized = JSON.stringify(JURIS_TOOL_DEFINITIONS);
+    expect(JURIS_TOOL_DEFINITIONS.length).toBe(2);
+    expect(jurisSerialized.length).toBeLessThanOrEqual(MCP_DOMAIN_TOOLS_LIST_MAX_CHARS.juris);
+    expect(tools.length).toBeGreaterThanOrEqual(16);
+    expect(serialized.length).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
     expect(serialized.toLowerCase()).not.toContain("subnacional");
 
     const fj = tools.find((t) => t.name === "fetch_juris")!;
