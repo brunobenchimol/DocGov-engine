@@ -6,6 +6,25 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.4] - 2026-12-26 — Fundação `#17 docgov_audit_contract_lifecycle` (ACT), Recalibração `ADR-E02` & Lote em `fill_docx_template`
+
+### Added
+- **17ª Ferramenta MCP `docgov_audit_contract_lifecycle` & Fundação `src/contract_lifecycle/` (`Assert 38`):** módulo permanente de pós-contratação (domínio `audit`, `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`), pronto para absorver `closure_trd` e `mutability_readjustment` na `v2.1.0` sem migração. Schema compacto travado em `838 B` (zero alias sem prefixo `docgov_`, `module` obrigatório *fail-fast*, `reference_date` opcional `YYYY-MM-DD`, zero compilação `.docx` hardcoded em TypeScript). CLI `audit-contract-lifecycle` adicionada em `src/cli/contracts_cli.ts` e `src/bin.ts` (rejeitando `--format`/`--output-format`/`--compilation-mode`/`--mode` e flags legadas).
+- **Módulo `act_issuance` (Regras `3.1–3.7`) + Multi-Item & Matriz × Filial:**
+  - `3.1`: Teto `Executado <= Contratado (+ aditivos)` em centavos inteiros e quantidades (`1e-6`), global e por item em `act_request.items[]` (`[ACT_ISSUANCE_UNEXECUTED_BALANCE_BLOCK]`).
+  - `3.2`: Vigência e cronologia sem datas futuras (`[ACT_ISSUANCE_TERM_OR_CHRONOLOGY_BLOCK]`, `[ACT_ISSUANCE_FUTURE_DATE_BLOCK]`).
+  - `3.3`: Validação Módulo 11 de CNPJ (`[ACT_ISSUANCE_INVALID_CNPJ_CHECK_DIGIT_BLOCK]`); raiz de 8 dígitos distinta sem consórcio/sucessão bloqueia (`[ACT_ISSUANCE_CNPJ_MISMATCH_BLOCK]`); **Matriz × Filial (mesma raiz de 8 dígitos) nunca bloqueia**, emitindo `[ACT_ISSUANCE_BRANCH_ESTABLISHMENT_NOTICE]` + `manual_check_items` (`Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P`).
+  - `3.4`: Consórcio (Art. 67, § 10 Lei 14.133/2021) com `share_bps`, `member_cap_value_cents` e `member_cap_quantity` (`[ACT_ISSUANCE_CONSORTIUM_NON_MEMBER_BLOCK]`, `[ACT_ISSUANCE_CONSORTIUM_QUOTA_EXCEEDED_BLOCK]`).
+  - `3.5` / `3.7`: Lastro de evidências global e por item (`[ACT_ISSUANCE_EVIDENCE_SHORTFALL_BLOCK]`) ou modo declarativo (`[ACT_ISSUANCE_DECLARATIVE_NO_EVIDENCE_WARNING]`, `APPROVED_WITH_WARNINGS` + `manual_check_items`).
+  - `3.6`: `execution_status: "PARTIAL_IN_PROGRESS" | "CONCLUDED"` derivado da vigência com alerta de divergência textual/declarada (`[ACT_ISSUANCE_EXECUTION_STATUS_MISMATCH_WARNING]`).
+- **Spec Modular & Testes:** novo `src/mcp/spec/audit_lifecycle.ts` → `specs/audit_lifecycle.md` (`9` arquivos no `--dump-spec-dir`, `7` módulos em `specs/*.md`); novas suítes `test/audit/contract_lifecycle_guard.test.ts`, `test/audit/contract_lifecycle_act.test.ts`, `test/audit/contract_lifecycle_cli_mcp.test.ts` e `test/docs/fill_template_batch_act.test.ts` (comprovando lote `state/act_01..act_03.json` com 1 template imutável, `w:rsidRoot` únicos e zero acoplamento a `state/estado_caso.json`).
+
+### Changed
+- **Recalibração `ADR-E02` (`tools/list` por domínio + `all <= 30.000`):** constantes centralizadas em `src/config/mcp_limits.ts` (`docs: 8.000`, `market: 4.000`, `juris: 4.500`, `audit: 16.500`, `all: 30.000`; telemetria certificada `v2.0.4`: `all = 24.612 chars (17 tools) | docs = 6.685 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 12.673 (7)`).
+- **Re-sequenciamento `ROADMAP.md` & Fronteira Pós-Contratação:** `v2.0.4` (ACT `Assert 38`) → `v2.0.5` (Fan-Out `ingestor_extractor`) → `v2.0.6+` (Pregoeiro/PoC `Asserts 39–40`) → `v2.1.0` (`src/contract_lifecycle/` 100% puro de pós-contratação, `Assert 41`; `SICX` em `#14` e `PCA` em planejamento) → `v2.1.1` (`Assert 42`) → `v2.2.x` (`Asserts 43–45`) → `v2.3.x` (`Asserts 46–47`) → `v2.4.x+` (`Assert 48+`).
+
+---
+
 ## [2.0.3] - 2026-12-26 — Higienizador / Anonimizador de Metadados OpenXML (`.docx`) & Reordenamento do `ROADMAP`
 
 ### Added

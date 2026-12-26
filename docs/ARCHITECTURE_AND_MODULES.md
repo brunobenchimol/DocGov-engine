@@ -1,4 +1,4 @@
-# Arquitetura e Índice de Módulos — docgov-engine (v2.0.3)
+# Arquitetura e Índice de Módulos — docgov-engine (v2.0.4)
 
 Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolvedores**. Consulte-o antes de buscar arquivos no repositório para localizar exatamente os módulos de implementação (`src/`), scripts (`scripts/`) e suítes de validação (`test/`, `tests_live/`) de cada domínio.
 
@@ -17,11 +17,11 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | Tipagem Global | `src/types/index.ts` | Interfaces compartilhadas (`SlotsManifest`, `InspectionResult`, `PdfExtractionResult`, `DocumentForensicMeta`, etc.). |
 | CLI Core | `src/cli/index.ts`, `src/cli/help.ts` | Parser principal da CLI (`--help` em `help.ts`, `--version`, documentos, template, diff). |
 | CLI Conectores | `src/cli/connectors_cli.ts` | Subcomandos `--search-pncp`, `--fetch-pncp`, `--search-juris`, `--fetch-juris`, `--sync-stj`, `--dump-spec`, `--dump-spec-dir` e `--update`. |
-| CLI Gen5 / Gen6 / Gen6.5 | `src/cli/contracts_cli.ts` | Subcomandos `audit-contract`, `govern-arp`, `evaluate-proposals`, `audit-direct-contracting`, `audit-demo-regime` e `audit-engineering-works`. |
+| CLI Gen5 / Gen6 / Gen6.5 / Lifecycle | `src/cli/contracts_cli.ts` | Subcomandos `audit-contract`, `govern-arp`, `evaluate-proposals`, `audit-direct-contracting`, `audit-demo-regime`, `audit-engineering-works` e `audit-contract-lifecycle`. |
 | MCP Server | `src/mcp/server.ts`, `src/mcp/domain_router.ts`, `src/mcp/domain_loaders.ts`, `src/mcp/stj_bg_sync.ts` | Servidor JSON-RPC 2.0 sobre `stdio` isolado por `--domain` (`docgov_engine_<slug>` ou agregado `docgov_engine_all`), carregadores lazy `import()` e ciclo condicional `stj_bg_sync.ts` (`juris`/`all`). |
-| MCP Schemas | `src/mcp/tools_definition.ts`, `src/mcp/tools_definition_docs.ts`, `src/mcp/tools_definition_pncp.ts`, `src/mcp/tools_definition_juris.ts`, `src/mcp/tools_definition_audit.ts` | Definição JSON Schema pura por domínio e agregador síncrono das **16 ferramentas MCP nativas** (orçamento estrito Eixo 5 `<= 600` chars / ~150 tokens por `description` no `tools/list`, abrangendo `src/engineering/tool_definition.ts`, sob trava anti-regressão em `test/core/mcp_spec.test.ts`). |
+| MCP Schemas | `src/mcp/tools_definition.ts`, `src/mcp/tools_definition_docs.ts`, `src/mcp/tools_definition_pncp.ts`, `src/mcp/tools_definition_juris.ts`, `src/mcp/tools_definition_audit.ts` | Definição JSON Schema pura por domínio e agregador síncrono das **17 ferramentas MCP nativas** (`ADR-E02`: `docs <= 8k`, `market <= 4k`, `juris <= 4,5k`, `audit <= 16,5k`, `all <= 30k`, Eixo 5 `<= 600` chars por `description`, abrangendo `src/engineering/tool_definition.ts` e `src/contract_lifecycle/tool_definition.ts`, sob trava em `test/core/mcp_spec.test.ts`). |
 | MCP Dispatcher | `src/mcp/tool_dispatchers.ts` | Roteamento tipado de chamadas MCP para os motores de domínio. |
-| Self-Discovery Spec | `src/mcp/spec.ts`, `src/mcp/spec_exporter.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec/docx.ts`, `src/mcp/spec/pncp.ts`, `src/mcp/spec/juris.ts`, `src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts` | Orquestrador `generateEngineSpecMarkdown()` (`--dump-spec`), exportador modular `exportEngineSpecDir()` (`--dump-spec-dir`, `skill_spec.md` + `specs/*.md` + `manifest.json` `schema_version: 2`, validado em `test/core/spec_dir_exporter.test.ts`) e submódulos coesos (`<= 35 KB`). |
+| Self-Discovery Spec | `src/mcp/spec.ts`, `src/mcp/spec_exporter.ts`, `src/mcp/spec/header.ts`, `src/mcp/spec/docx.ts`, `src/mcp/spec/pncp.ts`, `src/mcp/spec/juris.ts`, `src/mcp/spec/audit_gen5.ts`, `src/mcp/spec/audit_gen6.ts`, `src/mcp/spec/audit_lifecycle.ts` | Orquestrador `generateEngineSpecMarkdown()` (`--dump-spec`), exportador modular `exportEngineSpecDir()` (`--dump-spec-dir`, `skill_spec.md` + `specs/*.md` + `manifest.json` `schema_version: 2`, `9` arquivos, validado em `test/core/spec_dir_exporter.test.ts`) e submódulos coesos (`<= 38 KB`). |
 
 ### Topologia de 4 Servidores Lógicos MCP (`--domain=<slug>`, binário único por SO)
 
@@ -30,12 +30,12 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | `--mcp --domain=docs` | `docgov_engine_docs` | 6 (#1–#6) | `false` | `test/docs/` |
 | `--mcp --domain=market` | `docgov_engine_market` | 2 (#7–#8) | `false` | `test/market/` |
 | `--mcp --domain=juris` | `docgov_engine_juris` | 2 (#9–#10) | `true` | `test/juris/` |
-| `--mcp --domain=audit` | `docgov_engine_audit` | 6 (#11–#16) | `false` | `test/audit/` |
-| `--mcp` / `--domain=all` | `docgov_engine_all` *(agregado CLI)* | 16 (#1–#16) | `true` | `test/{docs,market,juris,audit,core}/` |
+| `--mcp --domain=audit` | `docgov_engine_audit` | 7 (#11–#17) | `false` | `test/audit/` |
+| `--mcp` / `--domain=all` | `docgov_engine_all` *(agregado CLI)* | 17 (#1–#17) | `true` | `test/{docs,market,juris,audit,core}/` |
 
 ---
 
-## 2. Matriz Completa: Ferramentas MCP (#1 a #16) -> CLI -> Código (`src/`) -> Testes (`test/` / `tests_live/`)
+## 2. Matriz Completa: Ferramentas MCP (#1 a #17) -> CLI -> Código (`src/`) -> Testes (`test/` / `tests_live/`)
 
 | # | Ferramenta MCP | Comando CLI Equivalente | Módulos `src/` Responsáveis | Suítes de Teste Correspondentes |
 | :--- | :--- | :--- | :--- | :--- |
@@ -55,6 +55,7 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 | 14 | `docgov_audit_direct_contracting` | `audit-direct-contracting`, `--audit-direct-contracting` | `src/direct_contracting/index.ts`, `src/direct_contracting/audit_direct_contracting.ts`, `src/direct_contracting/direct_contracting_auditor.ts`, `src/direct_contracting/direct_contracting_compiler.ts`, `src/direct_contracting/direct_contracting_sections.ts`, `src/direct_contracting/types.ts`, `src/utils/forensics/nfe_key_validator.ts`, `src/utils/forensics/gen6_contract_guard.ts` | `test/audit/direct_contracting_gen6.test.ts`, `test/audit/nfe_key_validator.test.ts`, `test/docs/rsid_and_xlsx_forensics.test.ts` |
 | 15 | `docgov_audit_demo_regime` | `audit-demo-regime`, `--audit-demo-regime` | `src/demo_costs/index.ts`, `src/demo_costs/types.ts`, `src/demo_costs/sheet_calculator.ts`, `src/demo_costs/execution_governance.ts`, `src/demo_costs/docx_renderer.ts`, `src/demo_costs/audit_runner.ts` | `test/audit/demo_regime.test.ts` |
 | 16 | `docgov_audit_engineering_works` | `audit-engineering-works`, `--audit-engineering-works` | `src/engineering/index.ts`, `src/engineering/types.ts`, `src/engineering/input_normalizer.ts`, `src/engineering/tool_definition.ts`, `src/engineering/bdi_acordao_2622_evaluator.ts`, `src/engineering/sinapi_sicro_schedule_evaluator.ts`, `src/engineering/docx_renderer.ts`, `src/engineering/engineering_works_auditor.ts` | `test/audit/engineering_works.test.ts` |
+| 17 | `docgov_audit_contract_lifecycle` | `audit-contract-lifecycle`, `--audit-contract-lifecycle` | `src/contract_lifecycle/index.ts`, `src/contract_lifecycle/types.ts`, `src/contract_lifecycle/errors.ts`, `src/contract_lifecycle/money_and_cnpj.ts`, `src/contract_lifecycle/input_guard.ts`, `src/contract_lifecycle/report_renderer.ts`, `src/contract_lifecycle/tool_definition.ts`, `src/contract_lifecycle/act_issuance/index.ts`, `src/contract_lifecycle/act_issuance/types.ts`, `src/contract_lifecycle/act_issuance/evaluator.ts`, `src/contract_lifecycle/act_issuance/subject_and_consortium_rules.ts` | `test/audit/contract_lifecycle_guard.test.ts`, `test/audit/contract_lifecycle_act.test.ts`, `test/audit/contract_lifecycle_cli_mcp.test.ts`, `test/docs/fill_template_batch_act.test.ts` |
 
 ### Conectores Jurisdicionais (`src/tools/juris/providers/`)
 - **Superclasse & Infraestrutura Unificada:** `src/tools/juris/providers/base_provider.ts` (`BaseJurisdictionProvider` — *Template Method* com `retries: 0`, Circuit Breaker 30s, ciclo Live-First -> Cache TTL 24h -> `CACHE_TTL_FALLBACK` -> `LIVE_FAILED` e válvula `force_live`), `src/tools/juris/providers/juris_ttl_cache.ts` (cache global 24h via `fs_safe_io.ts`), `src/tools/juris/providers/http_client.ts`.
@@ -95,7 +96,7 @@ Este documento é o **Mapa Canônico de Navegação para Agentes IA e Desenvolve
 ## 4. Governança Física & Guard Duplo de Contexto (Lei 9 & `scripts/check_lines.ts`)
 
 - **Cobertura Integral Automática (`<= 500L` | `<= 43 KB / 44.032 B` | `est_tokens = Math.ceil(bytes / 3.0)` informativo no `--report` | allowlist de código zerada em `bun run check:lines`):**
-  - **Código (`100% de src/`):** `src/index.ts`, `src/bin.ts`, `src/config/`, `src/shared/`, `src/types/`, `src/core/`, `src/tools/` (raiz, `juris/`, `inspect/`, `openxml/`, `pncp/`, `audit/`, `bootstrap/`), `src/utils/` (raiz, `archives/`, `xml/`, `pdf/`, `forensics/`), `src/contracts/`, `src/arp/`, `src/bidding/`, `src/direct_contracting/`, `src/demo_costs/`, `src/engineering/`, `src/cli/`, `src/mcp/`, `src/parsers/`, `src/constants/`;
+  - **Código (`100% de src/`):** `src/index.ts`, `src/bin.ts`, `src/config/`, `src/shared/`, `src/types/`, `src/core/`, `src/tools/` (raiz, `juris/`, `inspect/`, `openxml/`, `pncp/`, `audit/`, `bootstrap/`), `src/utils/` (raiz, `archives/`, `xml/`, `pdf/`, `forensics/`), `src/contracts/`, `src/arp/`, `src/bidding/`, `src/direct_contracting/`, `src/demo_costs/`, `src/engineering/`, `src/contract_lifecycle/`, `src/cli/`, `src/mcp/`, `src/parsers/`, `src/constants/`;
   - **Testes e Automação:** `test/`, `tests_live/`, `scripts/`.
 - **Diretriz de Manutenção Segura:**
   1. **Zero expansão de arquivos acima de 500 linhas:** novas features devem nascer em subdiretórios modulares ou submódulos coesos (`<= 500` linhas).

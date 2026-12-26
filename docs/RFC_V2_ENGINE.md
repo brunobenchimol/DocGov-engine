@@ -12,7 +12,7 @@
 ### 1.1 Estratégia de Versionamento e Realocação de Escopo
 - **Salto Direto para `v2.0.0`:** Não haverá release `v1.8.0` intermediária. A `v1.7.18` (`main @ 9ee84d5`) permanece tagueada e intacta como ponto limpo de regressão e *rollback* em lockstep com `DocGov`.
 - **Absorção da `v1.7.22`:** A antiga frente de Otimização Markdown (`v1.7.22`) é absorvida integralmente pela entrega de higiene determinística da `v2.0.0`.
-- **Realocação para `v2.1.x+`:** Os itens do antigo Ciclo 3 — travas do Pregoeiro (`Assert 38`), Prova de Conceito `PoC` (`Assert 39`) e expansão `market` (`CATMAT/CATSER`) — são realocados para `v2.1.x+`, já sobre a arquitetura particionada por domínios.
+- **Realocação pós-`v2.0.0` (alinhada em `v2.0.4`):** Após `v2.0.4` (`Assert 38` — ACT em `src/contract_lifecycle/`) e `v2.0.5` (Fan-Out `ingestor_extractor`), o antigo Ciclo 3 — Pregoeiro (`Assert 39`) e Prova de Conceito `PoC` (`Assert 40`) — segue para `v2.0.6+`, seguido por `v2.1.0` (Lifecycle pós-contratação consolidado, `Assert 41`), `v2.1.1` (Índices Econômicos, `Assert 42`) e `v2.2.x` (Open Data & expansão `market` `CATMAT/CATSER`, `Asserts 43–45`), conforme `ROADMAP.md`.
 
 ### 1.2 Evidências Empíricas Motivadoras (Auditoria `v1.7.18`)
 1. **Saturação Crítica de `tools/list` MCP:** O catálogo unificado das `16` tools consome **`24.315 / 24.350` chars**, deixando apenas **`35` chars** de folga — bloqueando qualquer evolução segura de schemas (especialmente em `market` e `audit`).

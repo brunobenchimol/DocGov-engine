@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.3`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.4`)
 
 ---
 
@@ -10,7 +10,12 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.3`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.4`)
+
+### Patch `v2.0.4` — Fundação `#17 docgov_audit_contract_lifecycle` (ACT), Recalibração `ADR-E02` & Lote em `fill_docx_template`
+- **Fundação `src/contract_lifecycle/` (`audit`, `Assert 38`):** 17ª tool MCP `docgov_audit_contract_lifecycle` (schema compacto `838 B`, zero alias sem prefixo, `module` obrigatório *fail-fast*, zero compilação `.docx` hardcoded) + CLI `audit-contract-lifecycle` (`src/cli/contracts_cli.ts`). Regras `3.1–3.7` com multi-item `items[]`, Matriz × Filial sem bloqueio (`[ACT_ISSUANCE_BRANCH_ESTABLISHMENT_NOTICE]`, Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P), consórcio `share_bps`/`member_cap_*`, lastro OS/medições/NFs, `execution_status` e modo declarativo (`APPROVED_WITH_WARNINGS` + `manual_check_items`).
+- **Orçamento `ADR-E02` & Spec Modular:** tetos unificados em `src/config/mcp_limits.ts` (`docs: 8.000`, `market: 4.000`, `juris: 4.500`, `audit: 16.500`, `all: 30.000`; `v2.0.4`: `audit = 12.673`, `all = 24.612`). Novo módulo `specs/audit_lifecycle.md` (`9` arquivos em `--dump-spec-dir`).
+- **Lote & Roadmap:** `test/docs/fill_template_batch_act.test.ts` comprova reuso de 1 template com `state/act_01..act_03.json` sem acoplamento a `state/estado_caso.json`. `ROADMAP.md` re-sequenciado com `src/contract_lifecycle/` 100% puro de pós-contratação (`SICX` em `#14`, `PCA` em planejamento).
 
 ### Patch `v2.0.3` — Higienizador / Anonimizador de Metadados OpenXML (`.docx`) & Reordenamento `ROADMAP`
 - **Higiene OpenXML (`core`, `ADR-E16`):** novos `src/utils/openxml/{metadata_hygiene_contract,metadata_xml_parts,metadata_sanitizer}.ts` (zero cross-domain edges); integração opcional `metadata_hygiene` nos compiladores `fill_docx_template`, `generate_audit_docx`, `generate_technical_note_docx` e `tactical_compiler.ts` (+ flags CLI `--hygiene-*`).

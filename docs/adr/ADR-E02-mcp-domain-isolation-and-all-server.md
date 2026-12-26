@@ -5,7 +5,7 @@
 - **Decisão:** Manter um único binário compilado por OS expondo 4 servidores lógicos isolados via `--domain=docs|market|juris|audit` (`serverInfo.name = docgov_engine_<slug>`) e o agregado explícito `--domain=all` (`serverInfo.name = docgov_engine_all`), com `import()` tardio, `attachMcpBgSyncLifecycle` restrito a `juris`/`all` e `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`. Os limites de `tools/list` (`JSON.stringify(tools).length`) ficam centralizados em `src/config/mcp_limits.ts`:
   - **Por domínio (`MCP_DOMAIN_TOOLS_LIST_MAX_CHARS`):** `docs <= 8.000` | `market <= 4.000` | `juris <= 4.500` | `audit <= 16.500` chars.
   - **Guarda de segurança agregada (`MCP_ALL_TOOLS_LIST_MAX_CHARS`):** `all <= 30.000` chars (`30.010` com wrapper `{"tools":...}`).
-- **Telemetria Certificada (`tools/list` — baseline `v2.0.3`, pré-`#17`):** `all = 23.773 chars (16) | docs = 6.685 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 11.834 (6)`.
+- **Telemetria Certificada (`tools/list` — `v2.0.4`, com `#17` compacta `838 B`):** `all = 24.612 chars (17) | docs = 6.685 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 12.673 (7)`.
 - **Invariante Protegida:** Zero arestas de runtime entre domínios, estabilidade de `serverInfo.name` por perfil e disciplina de orçamento `tools/list` por domínio + `all <= 30.000` chars.
 - **Onde Vive (`src` + `test`):** `src/bin.ts`, `src/config/mcp_limits.ts`, `src/mcp/server.ts`, `src/mcp/domain_router.ts`, `src/mcp/domain_loaders.ts`, `scripts/domain_manifest.ts`, `test/core/mcp_domain_isolation.test.ts`, `test/core/spec_dir_exporter.test.ts`.
 - **Critério de Revogação:** Revisão formal da topologia de distribuição em caso de migração de binário único para múltiplos artefatos por domínio ou mudança do gatilho `Lazy` do host.

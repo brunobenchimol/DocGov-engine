@@ -1,12 +1,12 @@
-# Especificação Técnica do Motor docgov-engine (v2.0.3)
+# Especificação Técnica do Motor docgov-engine (v2.0.4)
 
-Documento normativo e especificação canônica do motor standalone `docgov-engine` (`docgov-engine v2.0.3`) e servidor MCP para o ecossistema DocGov. Consulte os registros arquiteturais completos em `docs/adr/README.md` (`ADR-E01`..`ADR-E16`).
+Documento normativo e especificação canônica do motor standalone `docgov-engine` (`docgov-engine v2.0.4`) e servidor MCP para o ecossistema DocGov. Consulte os registros arquiteturais completos em `docs/adr/README.md` (`ADR-E01`..`ADR-E16`).
 
 ---
 
 ## 1. Diretrizes de Comunicação e Resiliência MCP
 
-1. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` & Paridade Estreita CLI/MCP (`ADR-E01`):** Todo retorno das 16 ferramentas via `stdio` MCP (`JSON.stringify` minificado) e CLI segue contrato determinístico único (`src/config/mcp_limits.ts` + `src/utils/mcp_hybrid_output.ts`) com `engine_version`, `delivery_mode` (`"INLINE" | "POINTER" | "SUMMARY"`), `read_file_required`, `next_step_hint`, `artifact_path`, `artifact_size_kb` e `artifact_lines`:
+1. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` & Paridade Estreita CLI/MCP (`ADR-E01`):** Todo retorno das 17 ferramentas via `stdio` MCP (`JSON.stringify` minificado) e CLI segue contrato determinístico único (`src/config/mcp_limits.ts` + `src/utils/mcp_hybrid_output.ts`) com `engine_version`, `delivery_mode` (`"INLINE" | "POINTER" | "SUMMARY"`), `read_file_required`, `next_step_hint`, `artifact_path`, `artifact_size_kb` e `artifact_lines`:
    - **Modo `INLINE` (`Buffer.byteLength(finalJson, "utf8") <= MCP_INLINE_MAX_BYTES`, padrão `8192 B`):** inclui `inline_markdown` integral (`\n`), define `read_file_required: false` e usa *write-behind* (`enqueueWrite`) drenado por `flushPendingWrites()` no encerramento.
    - **Modo `POINTER` (`> MCP_INLINE_MAX_BYTES`):** realiza **`await` síncrono obrigatório** em disco do arquivo principal e de todos os `companionWrites`/`syncCompanionWrites` (ex.: `dossie_hotspots_*.md`, `inteiro_teor_anatomico.md`, `conteudo_integral_<stem>.md`, `matriz_zonas_caso.md`, aliases `.md` Gen6) antes de responder, omite `inline_markdown`, define `read_file_required: true` e compacta o JSON final em `<= MCP_POINTER_MAX_BYTES` (`2048 B`, margem segura `<= 1800 B`) com prioridade explícita de poda **`P1` (intocável) / `P2` (compactável) / `P3` (podável primeiro)** preservando `[+N_TAGS_NO_DOSSIE]`.
    - **Modo `SUMMARY` (`< 1024 B`, exclusivo dos 4 compiladores binários):** `build_docx_template`, `fill_docx_template`, `generate_audit_docx` e `generate_technical_note_docx` gravam de forma síncrona e retornam `read_file_required: false`.
@@ -14,8 +14,8 @@ Documento normativo e especificação canônica do motor standalone `docgov-engi
 3. **Neutralidade Institucional Absoluta:** O motor e seus contratos utilizam exclusivamente identificadores canônicos genéricos: `ORGAO_CONTRATANTE`, `MUNICIPIO_GENERICO`, `ORGAO_A`, `ORGAO_B`, `AGU`, `MGI`, `TCU`.
 4. **Resiliência e Cache Global (core/registry/templates/):** Matching 1-para-N contra o cache global com rastreabilidade temporal (`created_at`, `updated_at`, `age_days`, `cache_date_status`, `engine_version`, `slots_count`), retrocompatibilidade com caches legados sem datas, reancoragem automática de coordenadas (`Auto-Offset`) em drift 75%–99% e `Sanity Check` descartando entradas corrompidas.
 ### Invariantes do Motor, Lei 2 Bimodal & Orçamento `tools/list`
-- **Telemetria `tools/list` Certificada (`v2.0.3` — `ADR-E02` / `ADR-E13` / `ADR-E16`):** `all = 23.773 chars (16 tools) | docs = 6.685 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 11.834 (6)`; poda `POINTER` (`<= 2048 B`, margem `<= 1800 B`) segue ordem **`P1` (intocável) / `P2` (compactável) / `P3` (podável primeiro)**.
-- **Isolamento de 4 Domínios MCP & Agregado (`ADR-E02`):** Um único binário por SO expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name = docgov_engine_<slug>`) e o agregado `docgov_engine_all` (`--domain=all`, 16 ferramentas), com `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []` e carregamento tardio (`import()`).
+- **Telemetria `tools/list` Certificada (`v2.0.4` — `ADR-E02` / `ADR-E13` / `ADR-E16`):** `all = 24.612 chars (17 tools, teto <= 30.000) | docs = 6.685 (6, <= 8.000) | market = 1.553 (2, <= 4.000) | juris = 3.704 (2, <= 4.500) | audit = 12.673 (7, <= 16.500)`; poda `POINTER` (`<= 2048 B`, margem `<= 1800 B`) segue ordem **`P1` (intocável) / `P2` (compactável) / `P3` (podável primeiro)**.
+- **Isolamento de 4 Domínios MCP & Agregado (`ADR-E02`):** Um único binário por SO expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name = docgov_engine_<slug>`) e o agregado `docgov_engine_all` (`--domain=all`, 17 ferramentas), com `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []` e carregamento tardio (`import()`).
 - **Guardrail de Escopo DocGov & Path Jail (`ADR-E03`, ex-`ENG-10`):** Resolução canônica independente de `process.cwd()` (`resolveWorkspacePath`), confinamento em `cases/<slug>/`, modo efêmero isolado em `%TEMP%/docgov_ephemeral_inspect/` (com defesa anti-traversal/anti-symlink) e **Blindagem de Governança, Paths Locais & Teto MCP** no `bootstrap_case` (denylist preservando arquivos de governança e código-fonte).
 - **Caps Anatômicos A3 em `state/` (`ADR-E04`):** `visao_auditoria_<stem>.md <= 18.432 B` (com offload `conteudo_integral_<stem>.md`), `indice_mestre_caso.md <= 16.384 B`, `inteiro_teor_anatomico.md <= 10.240 B` e sínteses/ondas compactas em `<= 1.800 chars`.
 - **Handshake & Exportadores (`ADR-E13`):** `DOCX_ENGINE_INSTRUCTIONS <= 4.096 B`; exportação única via `--dump-spec` (`docs/especificacao_motor.md`) e modular via `--dump-spec-dir` (`manifest.json` `schema_version: 2`, `skill_spec.md` e `specs/*.md`).
@@ -40,8 +40,8 @@ Documento normativo e especificação canônica do motor standalone `docgov-engi
 - **Normalizadores Puros de ID:** `tst_catalog.ts`, `tce_sp_catalog.ts` e `tcm_pa_catalog.ts` operam exclusivamente como normalizadores puros de identificadores/aliases (zero texto normativo congelado).
 - **Triagem Nativa em 6 Blocos:** Blocos dedicados para `TST`, `AGU` (contrato relacional `client_sphere` / `client_regime`), `TCU`, `STF`, `STJ` (**`PUIL` em `precedentes_qualificados` vs. `SIRDR` em `nao_classificado`**) e `TC` (7 cortes de contas com `scope_note` territorial), além de `PORTAL_USER_AGENT` e `GITHUB_API_USER_AGENT` sem versão semver hardcoded (`ADR-E12`).
 
-### Motores de Auditoria Gen5/Gen6 & Contratos Equalizados
-- **6 Ferramentas em `audit` (`ADR-E05` / `ADR-E09`):** `docgov_audit_contract_execution`, `docgov_govern_arp`, `docgov_evaluate_bidding_proposals`, `docgov_audit_direct_contracting`, `docgov_audit_demo_regime` e `docgov_audit_engineering_works` com schemas `snake_case` equalizados, `workspace_dir` único (`--workspace-dir` / `-w`, diretório de saída direto), sem campos redundantes/no-op removidos na `v2.0.1` e com detecção estrita de `unknown_keys`.
+### Motores de Auditoria Gen5/Gen6/Lifecycle & Contratos Equalizados
+- **7 Ferramentas em `audit` (`ADR-E05` / `ADR-E09`):** `docgov_audit_contract_execution`, `docgov_govern_arp`, `docgov_evaluate_bidding_proposals`, `docgov_audit_direct_contracting`, `docgov_audit_demo_regime`, `docgov_audit_engineering_works` e `docgov_audit_contract_lifecycle` (substância pura de ACT, sem compilação DOCX) com schemas `snake_case` equalizados, `workspace_dir` único (`--workspace-dir` / `-w`, diretório de saída direto), sem campos redundantes/no-op removidos na `v2.0.1` e com detecção estrita de `unknown_keys`.
 
 ### Qualidade, Modularidade & Índice ADR
 - **`Modularidade Estrita, Decomposição em Submódulos e Economia de Tokens` (`ADR-E15`):** Guard Duplo `scripts/check_lines.ts` exigindo **`<= 500L` e `<= 43 KB` (`44.032 B`)** em 100% dos `.ts` de `src/`, `test/`, `tests_live/` e `scripts/` (allowlist zerada), além de testes seletivos por domínio e `scripts/juris_probe.ts`.
@@ -49,7 +49,7 @@ Documento normativo e especificação canônica do motor standalone `docgov-engi
 
 ---
 
-## 2. Ferramentas MCP Nativas (16 Tools)
+## 2. Ferramentas MCP Nativas (17 Tools)
 
 ### 2.1. bootstrap_case
 Inicializa a governança de pastas do caso (`inputs/`, `state/`, `templates/`, `output/`, `assets/`), descompacta e ingere automaticamente arquivos compactados (`.zip`, `.tar`, `.tar.gz`, `.tgz`) presentes em `uploadsDir`, na raiz do caso ou em `inputs/` (com classificação `libmagic msooxml`, defesa Anti-Zip Slip e achatamento de pastas), preserva nomes legíveis, move e deduplica automaticamente documentos soltos na raiz para `inputs/` (preservando `context.json`), infere extensões por magic bytes (`PK\x03\x04` para .docx e `%PDF` para .pdf), aceita `fileRenameMap` opcional, realiza auto-batismo de uploads anônimos (`media_*` -> `<TIPO>_<ORGAO>_<hash4>.<ext>`), detecta páginas escaneadas e híbridas (`scanned_pages_detected`, `hybrid_scan_pages` via `unpdf@^3.1.0` `inspectPages`), materializa imagens visuais elegíveis em `assets/<stem>/pag_XXX_img_YY.png`, extrai metadados forenses tri-formato PDF/DOCX/XLSX (`forensic_meta`, incluindo `pades_signatures`, `rsid_root` e `rsid_sample`) e consolida o inventário cruzado em `state/indice_mestre_caso.md` (com detecção de conluio `[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]`, `[PRICE_QUOTATION_SHARED_METADATA_SIMULATION_BLOCK]` e `[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`), além de gravar `state/estrutura_<stem>.json`, `state/visao_auditoria_<stem>.md`, `state/dossie_hotspots_<stem>.md` e `state/auditoria_orcamentaria_<stem>.json`. Retorna envelope JSON bimodal (`INLINE <= 8192 B` com `inline_markdown` integral ou `POINTER <= 2048 B`, margem segura `<= 1800 B`, com `read_file_required: true`; cortes legados `920/990/1015 B` aposentados em `v2.0.2`) contendo `master_index_path`, `indice_mestre_size_bytes`, `matrix_offload_size_bytes` (quando houver offload), `artifact_path`, `size_bytes` exatos em `inputs/*` e `state/*`, `background_copy.status` (`"idle" | "started" | "completed" | "partial_error"`), `unpacked_archives_count` e `extracted_files_count`.
@@ -389,7 +389,7 @@ Motor determinístico de governança de Ata de Registro de Preços e gestão de 
 ```
 
 ### 2.13. docgov_evaluate_bidding_proposals (CLI: evaluate-proposals)
-Motor determinístico da Fase Externa, Conluio Forense, Exequibilidade (75%/85%), Jogo de Planilha e Fase Recursal (Gen6 Marco 9 — `v2.0.3`).
+Motor determinístico da Fase Externa, Conluio Forense, Exequibilidade (75%/85%), Jogo de Planilha e Fase Recursal (Gen6 Marco 9 — `v2.0.4`).
 - **Parâmetros MCP / CLI:** `bidding_json_path` (CLI: `--input` / `--bidding-json`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `evaluation_stance` (`"DEFENSE"` | `"ATTACK"`), `compilation_mode` (`"PROPOSAL_JUDGMENT_OPINION"` | `"ACT_DILIGENCE_LETTER"` | `"JUDGMENT_OPINION"` | `"ACT_DILIGENCE_REPORT"` | `"BOTH"` | `"APPEAL_REASONS"` | `"APPEAL_COUNTER_REASONS"` | `"PREGOEIRO_DECISION"` | `"APPEALS_BUNDLE"` | `"ALL"` | `"NONE"`), `output_format` (`"docx"` | `"pdf"` | `"both"`). *(As chaves `case_dir` e `output_dir` foram removidas e são rejeitadas).*
 - **Modelos TIC sem DEMO, Inexequibilidade (75%/85%), Jogo de Planilha & Súmula TCU 262:** Bloqueia descaracterização para alocação de postos (`[ICT_HIDDEN_LABOR_DEDICATION_DEMO_TRAP_BLOCK]`), UST = Hora-Homem pura (`[ICT_UST_RAW_HOUR_EQUIVALENCE_SUMULA269_BLOCK]`), HST sem teto em OS (`[ICT_UNBOUNDED_TECHNICAL_HOUR_PARADOX_BLOCK]`), PF/SQUAD sem vínculo com ANS, inexequibilidade < 75% (Art. 59 § 4º -> `[INEXEQUIBILITY_75_PCT_PRESUMPTION_DILIGENCE_REQUIRED]`), garantia adicional < 85% (Art. 59 § 5º -> `[INEXEQUIBILITY_ADDITIONAL_GUARANTEE_85_PCT_REQUIRED]`), sobrepreço unitário / Jogo de Planilha (`[UNIT_PRICE_OVERPRICING_JOGO_DE_PLANILHA_BLOCK]`) e desclassificação sumária sem diligência (`[SUMULA_262_DILIGENCE_REQUIRED_BLOCK]`).
 - **Conluio entre Propostas Concorrentes (`competing_proposals_meta[]`) & Motor Forense Anti-Fraude de ACT (7 Vetores + Pilares 1 e 5 `v1.7.0`):** Auto-hidratação por `act_pdf_path`/`act_structure_json_path`, divergência > 180 dias ou autoria coincidente (`[ACT_FORENSIC_SIGNATURE_DATE_MISMATCH]`), rastros `Canva/iLovePDF/Sejda` (`[ACT_PDF_EDITING_SOFTWARE_TRACE_SUSPICION]`), perícia criptográfica Pure-JS `PKCS#7/CMS/PAdES` e `/ByteRange` (`[FORENSIC_SIGNER_IDENTITY_MISMATCH_BLOCK]`, `[FORENSIC_UNTRUSTED_OR_SELF_SIGNED_CERT_BLOCK]`, `[FORENSIC_PDF_INCREMENTAL_TAMPERING_AFTER_SIGNATURE_BLOCK]`), validador algorítmico Módulo 11 de NF-e 44 dígitos em diligências ACT Via B (`[FORENSIC_NFE_44_DIGIT_CHECK_DIGIT_INVALID_BLOCK]`, `[FORENSIC_NFE_KEY_CNPJ_OR_DATE_MISMATCH_BLOCK]`), detecção de clones `w:rsidRoot` / `w:rsidR` em `.docx` mesmo com `Author` apagado (`[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`) e detecção de autoria compartilhada/criação simultânea em propostas PDF/DOCX/XLSX (`[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]`). Todas as 6 tags `[FORENSIC_*_BLOCK]` e `[ICT_PROPOSAL_BELOW_PROFILE_FLOOR_INEXEQUIBLE]` elevam `decision` para `"REJECTED"`.
@@ -409,7 +409,7 @@ Motor determinístico da Fase Externa, Conluio Forense, Exequibilidade (75%/85%)
 - **Compilação OpenXML DOCX/PDF:** Gera `Parecer_Julgamento_Proposta_Habilitacao_e_Diligencia.docx/.pdf`, `Oficio_e_Email_Diligencia_Veracidade_ACT.docx/.pdf` (Via A ao Emissor na RFB e Via B à Licitante exigindo NF-e/NFS-e 44 dígitos, Contrato, OS e SEFIP/eSocial), `Peca_Razoes_ou_Contrarrazoes_Recurso_Administrativo.docx/.pdf` e `Decisao_Pregoeiro_e_Encaminhamento_Autoridade_Superior.docx/.pdf`.
 
 ### 2.14. docgov_audit_direct_contracting (CLI: audit-direct-contracting)
-Motor determinístico de Contratação Direta e Oportunidade Estatal (Gen6 Marco 9 — `v2.0.3`).
+Motor determinístico de Contratação Direta e Oportunidade Estatal (Gen6 Marco 9 — `v2.0.4`).
 - **Parâmetros MCP / CLI:** `direct_json_path` (CLI: `--input` / `--direct-json`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `compilation_mode` (`"DIRECT_CONTRACTING_OPINION"` | `"NONE"`), `output_format` (`"docx"` | `"pdf"` | `"both"`). *(As chaves `case_dir` e `output_dir` foram removidas e são rejeitadas).*
 - **Inexigibilidade (Art. 74 Lei 14.133 / Art. 30 Lei 13.303):** Bloqueio de atestado de exclusividade genérico (Súmula TCU 255 -> `[INVALID_EXCLUSIVITY_CERTIFICATE_BLOCK]`), exigência de mínimo de 3 NFs/contratos do fornecedor (`[INEXIGIBILITY_PRICE_PROOF_INSUFFICIENT_BLOCK]`), validador algorítmico Módulo 11 de NF-e 44 dígitos em `supplier_market_price_proofs[]` (`[FORENSIC_NFE_44_DIGIT_CHECK_DIGIT_INVALID_BLOCK]`, `[FORENSIC_NFE_KEY_CNPJ_OR_DATE_MISMATCH_BLOCK]`), detecção de sobrepreço acima da mediana saneada das NFs/contratos (`[INEXIGIBILITY_OVERPRICING_ABOVE_SUPPLIER_MARKET_PROOF_BLOCK]`) e verificação forense cruzada `quotations_forensic_meta[]` em PDF/DOCX/XLSX (`[PRICE_QUOTATION_SHARED_METADATA_SIMULATION_BLOCK]` e `[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`).
 - **Dispensa por Valor (Art. 75 / Art. 29):** Controle anual anti-fracionamento por UG e ramo `PDM / CATMAT / CATSER` (`[EXPENSE_FRAGMENTATION_BLOCK]`).
@@ -425,7 +425,7 @@ Motor determinístico de Contratação Direta e Oportunidade Estatal (Gen6 Marco
 - **Compilação OpenXML DOCX/PDF:** Gera `Parecer_Instrucao_Inexigibilidade_Dispensa_ou_Oportunidade_Estatal.docx/.pdf`.
 
 ### 2.15. docgov_audit_demo_regime (CLI: audit-demo-regime)
-Motor determinístico em centavos inteiros e basis points para modelagem, julgamento de planilhas de custos e governança contratual no Regime de Dedicação Exclusiva de Mão de Obra (DEMO — Gen6.5 Marco 9.5.1 — `v2.0.3`).
+Motor determinístico em centavos inteiros e basis points para modelagem, julgamento de planilhas de custos e governança contratual no Regime de Dedicação Exclusiva de Mão de Obra (DEMO — Gen6.5 Marco 9.5.1 — `v2.0.4`).
 - **Parâmetros MCP / CLI:** `demo_json_path` (CLI: `--input <path_or_json>`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `output_format` (`"docx"` | `"pdf"` | `"both"`) ou propriedades estruturadas do `DemoRegimeAuditInput` direto no payload.
 - **Auditoria dos Módulos 1 a 6 (Anexo VII-D da IN SEGES nº 05/2017) & 16 Tags Bloqueantes (`[DEMO_*]`):**
   - *Módulo 1:* Salário-base vs. piso CCT (`[DEMO_MOD1_CCT_FLOOR_BELOW_NORMATIVE]`), periculosidade 30%, insalubridade (10%/20%/40%), laudo LTCAT e Súmula nº 448, II do TST em banheiros públicos de grande circulação (`[DEMO_MOD1_SUMULA448_TST_INSALUBRITY_VIOLATION]`).
@@ -454,7 +454,7 @@ Motor determinístico em centavos inteiros e basis points para modelagem, julgam
 - **Artefatos em `workspace_dir` & Guarda Bimodal (`INLINE <= 8192 B` / `POINTER <= 1800B`):** Grava `demo_regime_audit.json`, `demo_regime_audit.md`, e somente o(s) formato(s) solicitado(s) (`laudo_pericial_planilha_demo.docx` / `.pdf`; omite `pdf_path` quando `output_format="docx"` e `docx_path` quando `"pdf"`). Devolve envelope bimodal com `status`, `decision`, `artifact_path`, `inline_markdown` e sentinela `[+N_TAGS_NO_DOSSIE]` em `POINTER`.
 
 ### 2.16. docgov_audit_engineering_works (CLI: audit-engineering-works)
-Motor determinístico para auditoria de Obras e Serviços de Engenharia (Geração 6.5 — Eixo 2 — `v2.0.3`).
+Motor determinístico para auditoria de Obras e Serviços de Engenharia (Geração 6.5 — Eixo 2 — `v2.0.4`).
 - **Parâmetros MCP / CLI:** `engineering_json_path` (CLI: `--input <path_or_json>`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `output_format` (`"docx"` | `"pdf"` | `"both"`) ou propriedades estruturadas de `EngineeringWorksAuditInput` direto no payload. *(Chaves de diretório removidas como `output_dir` são rejeitadas fail-fast via `unknown_keys`)*
 - **Auditoria de BDI & Súmulas TCU (Acórdão TCU 2.622/2013, Súmulas 253 e 254):**
   - *Fórmula Algébrica & Quartis por Tipologia:* Validação matemática de `BDI = ((1 + AC + S + R) * (1 + DF) * (1 + L)) / (1 - I) - 1` (`[ENG_BDI_FORMULA_ALGEBRAIC_MISMATCH_BLOCK]`) e confronto contra os quartis referenciais do Acórdão TCU nº 2.622/2013 (`CONSTRUCAO_EDIFICIOS`, `RODOVIARIA`, `REDES_AGUA_ESGOTO`, `REDES_ENERGIA_ELETRICA`, `PORTUARIA_MARITIMA`, `FORNECIMENTO_MATERIAIS_EQUIPAMENTOS` -> `[ENG_BDI_ABOVE_TCU_2622_Q3_CEILING_BLOCK]`).
@@ -529,6 +529,51 @@ Motor determinístico para auditoria de Obras e Serviços de Engenharia (Geraç�
     ],
     "has_risk_allocation_matrix": true,
     "attempts_design_error_addendum_without_legal_exception": false
+  }
+}
+```
+
+### 2.17. docgov_audit_contract_lifecycle (CLI: audit-contract-lifecycle)
+Fundação permanente de auditoria determinística do ciclo de vida contratual (`src/contract_lifecycle/`), inaugurada na `v2.0.4` pelo módulo `act_issuance` (`Assert 38`) e desenhada para absorver `closure_trd` e `mutability_readjustment` na `v2.1.0` sem migração de domínio.
+- **Separação Estrita Substância × Forma:** Esta ferramenta valida exclusivamente a substância determinística (`JSON` + resumo `.md` em `workspace_dir`, envelope Lei 2 Bimodal `INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`). Não há compilação `.docx` hardcoded em TypeScript; a geração formal do ACT ocorre via `build_docx_template` + `fill_docx_template` (domínio `docs`, suportando lote `state/act_01.json..act_N.json` com 1 template compilado reutilizável).
+- **Nome MCP & CLI (Zero Alias):** Expor exclusivamente `docgov_audit_contract_lifecycle` no MCP (sem alias sem prefixo `docgov_`). CLI em `src/cli/contracts_cli.ts`: `audit-contract-lifecycle --input <lifecycle.json> --workspace-dir <dir> [--module <act_issuance>]`. Flags legadas (`--case-dir`, `--output-dir`, `--workspace`) e de compilação (`--format`, `--output-format`, `--compilation-mode`, `--mode`) são rejeitadas com exit `1`.
+- **Parâmetros MCP (Variante Compacta `838 B`, `additionalProperties: false`):** `lifecycle_json_path` (obrigatório), `workspace_dir` (obrigatório, diretório de saída direto sem acrescentar `/state`), `module` (`"act_issuance"`, opcional no arg MCP quando já presente no JSON; **fail-fast** se ausente em ambos ou divergente entre arg e JSON).
+- **Regras Determinísticas de `act_issuance` (3.1–3.7):**
+  - **3.1 Teto Executado (Global + Multi-Item):** `attested + previously_attested <= contracted (+ aditivos)` em centavos inteiros (`number + Math.round`, `ADR-E09`) e quantidades (escala `1e-6`), tanto no total global quanto por item em `act_request.items[]` (`[ACT_ISSUANCE_UNEXECUTED_BALANCE_BLOCK]` / `REJECTED`).
+  - **3.2 Vigência & Cronologia:** Período atestado contido em `[start_date, effective_end_date]`, sem inversão de datas e sem data futura face a `reference_date` (opcional `YYYY-MM-DD`, fallback UTC ISO corrente) (`[ACT_ISSUANCE_TERM_OR_CHRONOLOGY_BLOCK]`, `[ACT_ISSUANCE_FUTURE_DATE_BLOCK]`).
+  - **3.3 CNPJ Módulo 11 & Matriz × Filial (Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P):** Validação de DV Módulo 11 em todos os CNPJs (`[ACT_ISSUANCE_INVALID_CNPJ_CHECK_DIGIT_BLOCK]`). Raiz de 8 dígitos distinta sem consórcio nem sucessão declarada compatível bloqueia (`[ACT_ISSUANCE_CNPJ_MISMATCH_BLOCK]`). Mesma raiz de 8 dígitos com estabelecimento distinto **nunca bloqueia**: emite `[ACT_ISSUANCE_BRANCH_ESTABLISHMENT_NOTICE]` (`WARNING`) e registra item em `manual_check_items` confirmando o estabelecimento faturador.
+  - **3.4 Consórcio (Art. 67, § 10 Lei 14.133/2021):** Beneficiário deve constar em `declared_members[]` (filial de mesma raiz gera aviso de estabelecimento sem bloquear) (`[ACT_ISSUANCE_CONSORTIUM_NON_MEMBER_BLOCK]`) e respeitar `share_bps`, `member_cap_value_cents` e `member_cap_quantity` (`[ACT_ISSUANCE_CONSORTIUM_QUOTA_EXCEEDED_BLOCK]`).
+  - **3.5 Lastro de Evidências (Global + Multi-Item):** Quando `evidence_items[]` ou `items[].evidenced_*` forem informados, exige `attested <= evidenced` (`[ACT_ISSUANCE_EVIDENCE_SHORTFALL_BLOCK]`).
+  - **3.6 Status Estruturado pela Vigência:** Deriva `execution_status: "PARTIAL_IN_PROGRESS" | "CONCLUDED"` comparando `reference_date` com `effective_end_date`; alerta se `declared_execution_status` ou `declared_execution_text` divergir (`[ACT_ISSUANCE_EXECUTION_STATUS_MISMATCH_WARNING]`).
+  - **3.7 Modo Declarativo (Sem Evidências):** Executa 3.1–3.4 e 3.6 normalmente, **nunca bloqueia** por ausência de OS/medições/NFs, emite `[ACT_ISSUANCE_DECLARATIVE_NO_EVIDENCE_WARNING]`, retorna `decision: "APPROVED_WITH_WARNINGS"` e lista `manual_check_items[]`.
+- **Saída em Lote & Guard Recursivo `unknown_keys`:** Artefatos persistidos como `contract_lifecycle_<stem>.json` e `contract_lifecycle_<stem>.md` (sem colisão entre `act_01..act_N` no mesmo `workspace_dir`). Qualquer chave desconhecida em qualquer nível (incluindo `additives[]`, `declared_members[]`, `items[]` e `evidence_items[]`) falha rápido com `unknown_keys` e snippet canônico:
+
+```json
+{
+  "module": "act_issuance",
+  "case_id": "CASO-EXEMPLO-001",
+  "reference_date": "2026-06-30",
+  "contract": {
+    "contract_number": "CT-001/2025",
+    "contract_regime": "LEI_14133",
+    "contractor_cnpj": "11222333000181",
+    "contractor_legal_name": "ORGAO_A",
+    "start_date": "2025-01-01",
+    "end_date": "2026-12-31",
+    "contracted_value_cents": 10000000,
+    "contracted_quantity": 100,
+    "unit_label": "UN",
+    "additives": [],
+    "consortium": { "is_consortium": false, "declared_members": [] }
+  },
+  "act_request": {
+    "act_id": "act_01",
+    "beneficiary_cnpj": "11222333000181",
+    "attested_start_date": "2025-01-01",
+    "attested_end_date": "2025-12-31",
+    "attested_value_cents": 5000000,
+    "attested_quantity": 50,
+    "evidence_items": []
   }
 }
 ```

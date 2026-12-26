@@ -1,6 +1,6 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.3`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.4`).
 
 > **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E16`) e a camada cognitiva/operacional.
 
@@ -9,7 +9,7 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | ID | Título | Status | Módulo Principal |
 | :--- | :--- | :---: | :--- |
 | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) | Lei 2 Bimodal (`INLINE` / `POINTER` `P1/P2/P3` / `SUMMARY`) | Ativo | `src/config/mcp_limits.ts`, `src/utils/mcp_hybrid_output.ts` |
-| [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) | Isolamento de 4 Domínios MCP & `docgov_engine_all` | Ativo | `src/bin.ts`, `src/mcp/server.ts`, `scripts/domain_manifest.ts` |
+| [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) | Isolamento de 4 Domínios MCP, Tetos por Domínio (`all <= 30.000`) & `docgov_engine_all` | Ativo | `src/bin.ts`, `src/config/mcp_limits.ts`, `src/mcp/server.ts`, `scripts/domain_manifest.ts` |
 | [ADR-E03](ADR-E03-path-jail-eng10-and-ephemeral-scope.md) | Path Jail (`ENG-10`) & Escopos Efêmeros Isolados | Ativo | `src/utils/paths.ts`, `src/utils/workspace_paths.ts` |
 | [ADR-E04](ADR-E04-a3-anatomical-caps.md) | Caps Anatômicos A3 em `state/` | Ativo | `src/tools/inspect/audit_view_split.ts`, `src/tools/juris/anatomical_markdown.ts` |
 | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) | Lei 3, `unknown_keys` & Equalização Gen5/Gen6 | Ativo | `src/contracts/gen5_contract_errors.ts`, `src/utils/forensics/gen6_contract_guard.ts` |
@@ -44,7 +44,7 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | `proposal_decision` (Gen6) | Campo podado na equalização `v2.0.1` (`unknown_keys` rejeita) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `auditType` / `audit_type` (Gen5) | Antigo no-op removido na equalização `v2.0.1` (`unknown_keys` rejeita) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `raw.output_dir` / `outputDir` / `caseDir` (Gen5/Gen6) | Parâmetro único `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
-| `docgov_engine` (servidor agregado `--domain=all`) | **`docgov_engine_all`** (`--domain=all`, 16 ferramentas) | [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) |
+| `docgov_engine` (servidor agregado `--domain=all`) | **`docgov_engine_all`** (`--domain=all`, 17 ferramentas) | [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) |
 | `module5_reajusted_by_cct_salary_index` (`#15` DEMO) | **`module5_readjusted_by_cct_salary_index`** (`unknown_keys` rejeita typo antigo) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `status: "CONFORME" \| "NAO_CONFORME" \| "blocked"` (`#11`–`#16`) | `status: "success" \| "error"` + **`decision`** (`APPROVED` / `APPROVED_WITH_WARNINGS` / `DILIGENCE_REQUIRED` / `REJECTED`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `background_copy.status: "started" \| "active"` (MCP `bootstrap_case`) | **`"completed"`** (ou `"idle"` quando vazio; `"started"` apenas em `detachedCli`) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |

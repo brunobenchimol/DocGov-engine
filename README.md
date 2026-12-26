@@ -1,4 +1,4 @@
-# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.3)
+# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.4)
 
 <p align="left">
   <img src="docs/assets/logo.png" alt="docgov-engine logo" width="52" align="absmiddle" />&nbsp;&nbsp;
@@ -51,7 +51,7 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows (4 Servidores Lógicos MCP — `v2.0.1`)
+#### Windows (4 Servidores Lógicos MCP — `v2.0.4`)
 ```json
 {
   "mcpServers": {
@@ -63,7 +63,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.1`)
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.4`)
 ```json
 {
   "mcpServers": {
@@ -75,14 +75,14 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-> **Topologia & Upgrade `v1.7.18 -> v2.0.1`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **16 ferramentas**). Em `v2.0.1`, os schemas Gen5/Gen6 estão equalizados em `snake_case` + `workspace_dir` único, `core_protocol.md` foi reescrito semanticamente, o catálogo [`docs/adr/README.md`](docs/adr/README.md) (`ADR-E01..E15`) documenta as invariantes vivas, `POINTER` opera em `1800/2048 B` (`P1/P2/P3`), e `unpdf@^3.1.0` + `src/config/user_agents.ts` seguem ativos. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
+> **Topologia & Upgrade `v1.7.18 -> v2.0.4`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.4`, os schemas Gen5/Gen6/Lifecycle estão equalizados em `snake_case` + `workspace_dir` único, a 17ª ferramenta `docgov_audit_contract_lifecycle` inaugura `src/contract_lifecycle/` (`act_issuance`, zero `.docx` hardcoded), o catálogo [`docs/adr/README.md`](docs/adr/README.md) (`ADR-E01..E16`) documenta os tetos por domínio (`ADR-E02`: `docs <= 8k`, `market <= 4k`, `juris <= 4,5k`, `audit <= 16,5k`, `all <= 30k`), `POINTER` opera em `1800/2048 B` (`P1/P2/P3`), e `unpdf@^3.1.0` + `src/config/user_agents.ts` seguem ativos. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
 
 | Servidor MCP | Flag | Tools | Background Sync STJ |
 | :--- | :--- | :---: | :---: |
 | `docgov_engine_docs` | `--mcp --domain=docs` | 6 (`bootstrap_case`..`generate_technical_note_docx`) | `false` |
 | `docgov_engine_market` | `--mcp --domain=market` | 2 (`fetch_pncp`, `search_pncp`) | `false` |
 | `docgov_engine_juris` | `--mcp --domain=juris` | 2 (`search_juris`, `fetch_juris`) | `true` |
-| `docgov_engine_audit` | `--mcp --domain=audit` | 6 (`docgov_audit_*`, `docgov_govern_arp`, `docgov_evaluate_*`) | `false` |
+| `docgov_engine_audit` | `--mcp --domain=audit` | 7 (`docgov_audit_*`, `docgov_govern_arp`, `docgov_evaluate_*`, `docgov_audit_contract_lifecycle`) | `false` |
 
 ### Auto-Atualização do Binário (`Self-Update`)
 Depois de baixado pela primeira vez, o próprio binário consegue verificar novas releases no GitHub e atualizar a si mesmo:
@@ -212,7 +212,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.3`):** Inclusão mandatória do campo `"engine_version": "2.0.3"` na raiz do payload JSON retornado por todas as **16 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.4`):** Inclusão mandatória do campo `"engine_version": "2.0.4"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**
@@ -235,9 +235,9 @@ O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligênc
 
 ---
 
-## 4. Ciclo de Vida do Caso: 16 Ferramentas Nativas Integradas
+## 4. Ciclo de Vida do Caso: 17 Ferramentas Nativas Integradas
 
-O motor opera em dois modos (Servidor MCP por padrão ou CLI via flags), disponibilizando as **16 ferramentas fundamentais**:
+O motor opera em dois modos (Servidor MCP por padrão ou CLI via flags), disponibilizando as **17 ferramentas fundamentais**:
 
 ### A) Modo Servidor MCP (Padrão / `--mcp`)
 
@@ -438,6 +438,7 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 | `--audit-direct-contracting` / `audit-direct-contracting` | Audita contratação direta (inexigibilidade Súmula TCU 255, dispensa anti-fracionamento por UG/PDM e parceria estratégica Art. 28, § 3º, II da Lei 13.303) a partir de `--direct-json`. |
 | `--audit-demo-regime` / `audit-demo-regime` | Audita planilhas de custos DEMO (Módulos 1–6, Anexo VI-B, Decreto 12.174/2024) e execução (APT Acórdão 1.586/2018, Conta Vinculada/Fato Gerador e Repactuação Art. 135) a partir de `--input <path_or_json>` e `--workspace <dir>`. |
 | `--audit-engineering-works` / `audit-engineering-works` | Audita Obras e Serviços de Engenharia (BDI Acórdão TCU 2.622/2013, Súmulas 253/254, Curva ABC SINAPI/SICRO, CPRB Lei 14.973/2024, front-loading, Contratação Integrada e inexequibilidade 75%/85%) a partir de `--input <path_or_json>` e `--workspace <dir>`. |
+| `--audit-contract-lifecycle` / `audit-contract-lifecycle` | Valida substância determinística de ACT (`docgov_audit_contract_lifecycle`, módulo `act_issuance`: regras 3.1–3.7, multi-item `items[]`, CNPJ Módulo 11, Matriz × Filial sem bloqueio TCU, consórcio `share_bps`/`member_cap_*`, lastro OS/medições/NFs e modo declarativo) via `--input <lifecycle.json> --workspace-dir <dir>` (sem compilação `.docx`/`.pdf`). |
 | `--contract-json <caminho>` | Caminho do arquivo JSON de dados contratuais para auditoria (usado com `audit-contract`; aliases `--input`, `--contract`). |
 | `--arp-json <caminho>` | Caminho do arquivo JSON da Ata de Registro de Preços para governança (usado com `govern-arp`; aliases `--input`, `--arp`). |
 | `--bidding-json <caminho>` | Caminho do arquivo JSON da licitação/propostas/recursos (usado com `evaluate-proposals`; aliases `--proposal-json`, `--input`). |

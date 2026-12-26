@@ -55,6 +55,7 @@ describe("Governança e Integridade de Versão SemVer (Self-Discovery e Lockstep
       "audit-direct-contracting",
       "audit-demo-regime",
       "audit-engineering-works",
+      "audit-contract-lifecycle",
     ]) {
       expect(readme).toContain(cliCmd);
     }

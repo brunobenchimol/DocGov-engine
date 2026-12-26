@@ -17,11 +17,14 @@
 | **Major `v2.0.0`** | `v2.0.0` | **Clean Cut Arquitetural (4 Domínios, Higiene Anti-`45,2 KB`, Testes Seletivos, `juris:probe`, `unpdf@^3.1.0` & `user_agents.ts`)** — binário único `--domain=<slug>`, 4 servidores MCP, corte de 4 acoplamentos, tetos em `state/` e manifesto de testes (ver [`docs/RFC_V2_ENGINE.md`](docs/RFC_V2_ENGINE.md)) | `[CONCLUÍDO]` |
 | **Patch `v2.0.2`** | `v2.0.2` | **Sanitização Pós-OCR, `bootstrap_case` (`size_bytes` + Fim do Falso `active`), Equalização Integral `#11`–`#16` (`status`/`decision`, `warning_tags`, Guards Recursivos, Zero Phantom Paths) & `check:lines` Compacto** | `[CONCLUÍDO]` |
 | **Patch `v2.0.3`** | `v2.0.3` | **Higienizador / Anonimizador de Metadados OpenXML (`.docx`)** — perfis `clean`/`institutional`, renovação `w:rsidRoot` + limpeza `w:rsid*`, `TotalTime` real (`state/`, `output/`, `context.json`, clamp `[1, 480]`) e `comments_policy` (`keep|anonymize|strip`) nos compiladores `.docx` existentes (zero nova tool MCP; `ADR-E16`) | `[CONCLUÍDO]` |
-| **Série `v2.1.x+`** | `v2.1.x+` *(antigo Ciclo 3)* | **Emissor Oficial de ACT (`Assert 38`, domínio em aberto), Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
-| **Ciclo Contratual & Open Data** | `v2.2.x+` *(ex-`v1.8.x`)* | Ciclo Contratual (`docgov_audit_contract_lifecycle` — PCA Cross-Caso, `SICX`, TRD — **sem ACT**; `Asserts 41+`), Mutabilidade (Repactuação DEMO, Fato do Príncipe, Reequilíbrio) & Índices Oficiais (`fetch_official_economic_indices` — `BACEN`/`IBGE`) | `[PLANEJADO]` |
-| **Expansão Open Data & `market`** | `v2.3.x+` *(ex-`v1.9.x`)* | Integridade de Fornecedores (`fetch_supplier_integrity` — TCU/CGU), Perfil Cadastral (`fetch_cnpj_profile` — RFB/CNPJ) & **Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m)** | `[PLANEJADO]` |
-| **Antifraude `ALERT-ONLY`** | `v2.4.x+` *(ex-`v1.10.x`)* | Radar Antifraude (`docgov_audit_antifraud_and_integrity` — grafo QSA/contato, Art. 160, "coelho", *screening* CADE/OCDE e relatório `.docx/.pdf`) | `[PLANEJADO]` |
-| **Verticais Setoriais** | `v2.5.x+` *(ex-`v1.11.x+`)* | Verticais Setoriais Profundas — iniciando por **Cloud FinOps & Licenciamento Enterprise de TIC** (`USN`, reservas plurianuais vs. sob demanda, *True-Up* e *egress fees*) | `[PLANEJADO]` |
+| **Patch `v2.0.4`** | `v2.0.4` | **Fundação `#17 docgov_audit_contract_lifecycle` (`act_issuance`, `Assert 38`, zero `.docx` hardcoded), Recalibração `ADR-E02` (`docs: 8k`, `market: 4k`, `juris: 4,5k`, `audit: 16,5k`, `all <= 30k`), `specs/audit_lifecycle.md` & Teste de Lote em `fill_docx_template`** | `[CONCLUÍDO]` |
+| **Patch `v2.0.5`** | `v2.0.5` | **Fan-Out `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
+| **Série `v2.0.6+`** | `v2.0.6+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
+| **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
+| **Patch `v2.1.1`** | `v2.1.1` | **Ponte Open-Data Econômico (`Assert 42`, `fetch_official_economic_indices` — `BACEN`/`IBGE`)** | `[PLANEJADO]` |
+| **Série `v2.2.x`** | `v2.2.x` | **Open Data (`fetch_supplier_integrity`, `fetch_cnpj_profile`) & Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m) — `Asserts 43–45`** | `[PLANEJADO]` |
+| **Série `v2.3.x`** | `v2.3.x` | **Antifraude `ALERT-ONLY` (`docgov_audit_antifraud_and_integrity` + Radar Antifraude v2) — `Asserts 46–47`** | `[PLANEJADO]` |
+| **Série `v2.4.x+`** | `v2.4.x+` | **Verticais Setoriais Profundas (`Assert 48+`)** — iniciando por **Cloud FinOps & Licenciamento Enterprise de TIC** | `[PLANEJADO]` |
 
 ---
 
@@ -51,33 +54,39 @@
 ### MARCO `v2.0.3` — Higienizador / Anonimizador de Metadados OpenXML (`.docx`) `[CONCLUÍDO]`
 - [x] **2.0.3. Pós-processamento OpenXML Opcional (`ADR-E16`):** `metadata_hygiene` nos compiladores `fill_docx_template`, `generate_audit_docx` e `generate_technical_note_docx` (+ paridade CLI `--hygiene-*`), perfis `clean`/`institutional`, renovação `w:rsidRoot` único, limpeza de `w:rsid*` residuais e `docProps/custom.xml`, `TotalTime` explícito ou derivado de `state/`/`output/`/`context.json` (`[1, 480]`) e `comments_policy` (`keep|anonymize|strip` fail-fast em conflito + `"Revisor"`/`"RV"`), além de identidade visual (`docs/assets/logo.png` no `README.md` e `assets/icon.ico` embutido no `.exe` `windows-x64`).
 
-### SÉRIE `v2.1.x+` — Realocação do Antigo Ciclo 3 (Pós-`v2.0.0`) `[PLANEJADO]`
-- [ ] **2.1.0 (`Assert 38` — Emissor Oficial de ACT, encaixe de domínio em aberto):** Emissão formal de Atestado de Capacidade Técnica (Art. 88 §§ 3º–4º, `[ACT_ISSUANCE_UNEXECUTED_BALANCE_BLOCK]`) atendendo órgão contratante e minutas de fornecedor, individual ou em lote, com ou sem evidências anexas, Consórcios (Art. 67, § 10) e regra Matriz × Filial (TCU).
-- [ ] **2.1.1 (`Assert 39` — Pregoeiro em `audit`):**
+### MARCO `v2.0.4` — Fundação `#17 docgov_audit_contract_lifecycle` (ACT), Recalibração `ADR-E02` & Lote em `fill_docx_template` `[CONCLUÍDO]`
+- [x] **2.0.4 (`Assert 38` — Fundação `src/contract_lifecycle/` & Módulo `act_issuance`):** Nova 17ª ferramenta MCP `docgov_audit_contract_lifecycle` (variante compacta `838 B`, zero alias sem prefixo, `module` obrigatório fail-fast, zero compilação `.docx` hardcoded; CLI `audit-contract-lifecycle` em `src/cli/contracts_cli.ts`). Regras `3.1–3.7` (teto executado global e multi-item `items[]`, vigência/cronologia/data futura com `reference_date` opcional, CNPJ Módulo 11 + Matriz × Filial sem bloqueio conforme Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P, consórcio `share_bps` + `member_cap_value_cents`/`member_cap_quantity`, lastro OS/medições/NFs global e por item, `execution_status` e modo declarativo `APPROVED_WITH_WARNINGS` + `manual_check_items`).
+- [x] **Recalibração `ADR-E02` & Spec Modular:** Tetos centralizados em `src/config/mcp_limits.ts` (`docs: 8.000`, `market: 4.000`, `juris: 4.500`, `audit: 16.500`, `all <= 30.000`; telemetria `v2.0.4`: `audit = 12.673`, `all = 24.612`). Novo módulo `specs/audit_lifecycle.md` (`9` arquivos no `--dump-spec-dir`, `7` em `specs/*.md`). Teste `test/docs/fill_template_batch_act.test.ts` comprovando reuso de 1 template com `state/act_01..act_03.json` sem acoplamento a `state/estado_caso.json`.
+
+### PATCH `v2.0.5` — Fan-Out `ingestor_extractor` `[PLANEJADO]`
+- [ ] **2.0.5:** Fan-Out `ingestor_extractor` para extração/ingestão paralela de documentos em lote.
+
+### SÉRIE `v2.0.6+` — Realocação do Antigo Ciclo 3 (Pregoeiro & PoC) `[PLANEJADO]`
+- [ ] **2.0.6 (`Assert 39` — Pregoeiro em `audit`):**
   - **Impedimentos Objetivos (Art. 14 Lei 14.133/2021 & Art. 38 Lei 13.303/2016):** Sanção vigente no CNPJ ou sócio majoritário, autoria de projeto (básico/executivo/TR) e vínculo funcional impeditivo.
   - **Travas Aritméticas ME/EPP (Art. 4º, §§ 1º–2º Lei 14.133/2021 & LC 123/2006):** Bloqueio quando valor estimado do lote ou soma de contratos declarados no ano-calendário exceder `R$ 4.800.000,00`.
   - **Consistência do Balanço Patrimonial (Art. 69 Lei 14.133/2021):** Equação fundamental em centavos inteiros (`number` + `Math.round`: `Ativo == Passivo + Patrimônio Líquido`) e autenticação documental (`ECD` ou Junta Comercial sem falso positivo tributário).
   - **Subcontratação Ilícita (Art. 122) & `audit_coverage` em `state/`:** Bloqueio sobre parcela principal habilitatória, impedimento do subcontratado (Art. 122, § 3º) e relatório em disco preservando MCP `POINTER <= 1800/2048 B`.
-- [ ] **2.1.2 (`Assert 40` — `PoC` Dual-Mode em `audit`):** Visão do Órgão e Inteligência Competitiva/Defesa no edital; seleção exclusiva do 1º colocado provisório na fase externa com `Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`; travas TCU `[POC_ALL_BIDDERS_BURDEN_BLOCK]` e `[POC_SUBJECTIVE_CRITERIA_BLOCK]`.
+- [ ] **2.0.7 (`Assert 40` — `PoC` Dual-Mode em `audit`):** Visão do Órgão e Inteligência Competitiva/Defesa no edital; seleção exclusiva do 1º colocado provisório na fase externa com `Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`; travas TCU `[POC_ALL_BIDDERS_BURDEN_BLOCK]` e `[POC_SUBJECTIVE_CRITERIA_BLOCK]`.
 
-### SÉRIE `v2.2.x+` (Ex-`v1.8.x` — Ciclo Contratual Completo & Ponte Open-Data, desacoplada de fraude)
-- [ ] **2.2.0 (`docgov_audit_contract_lifecycle` — `Asserts 41+`, sem ACT):** Livro-Razão PCA Cross-Caso (Art. 12, VII), Regime `SICX` (Art. 75, § 7º, `[SICX_COMPLEX_OR_CUSTOM_OBJECT_MISUSE_BLOCK]`) e Encerramento/TRD.
-- [ ] **2.2.3 (Mutabilidade Contratual Documental):** Repactuação DEMO (centavos inteiros via `number` + `Math.round`, Art. 135), Fato do Príncipe Tributário Objetivo (`ISS`/`PIS`/`COFINS`/`CPRB`, Art. 134) e Revisão/Reequilíbrio Híbrido (mérito cognitivo na camada de síntese avançada Pro; travas objetivas de Matriz de Riscos, delta de `NF-e` e vedação de majoração oportunista de margem no motor).
-- [ ] **2.2.6 (Reajuste & `fetch_official_economic_indices`):** `Shared Open-Data Kernel` (`src/tools/open_data/`), coleta ao vivo `BACEN SGS/Olinda` & `IBGE SIDRA` (`IPCA`, `INPC`, `ICTI`, `IST`, `INCC`) com cache TTL e números-índice plugados no motor em centavos inteiros (`number` + `Math.round`) de Reajuste (interregno 12 meses).
+### SÉRIE `v2.1.x` — Ciclo de Vida Contratual Consolidado (Pós-Contratação Pura) & Ponte Open-Data Econômico `[PLANEJADO]`
+- [ ] **2.1.0 (`Assert 41` — Ciclo de Vida Contratual Consolidado em `src/contract_lifecycle/`):** Expansão estritamente **pós-contratação** (sem migração): além de `act_issuance`, absorve `closure_trd` (Encerramento/TRD) e `mutability_readjustment` (Repactuação DEMO em centavos inteiros Art. 135, Fato do Príncipe Tributário Objetivo `ISS`/`PIS`/`COFINS`/`CPRB` Art. 134, Revisão/Reequilíbrio Híbrido e Reajuste interregno 12 meses).
+  - *Nota de Fronteira:* **`SICX`** (Art. 75, § 7º, `[SICX_COMPLEX_OR_CUSTOM_OBJECT_MISUSE_BLOCK]`) pertence à **contratação direta (`#14 docgov_audit_direct_contracting`)** e **`PCA` Cross-Caso** (Art. 12, VII) pertence à fase de **planejamento** — ambos explicitamente fora de `src/contract_lifecycle/`.
+- [ ] **2.1.1 (`Assert 42` — Ponte Open-Data Econômico & `fetch_official_economic_indices`):** `Shared Open-Data Kernel` (`src/tools/open_data/`), coleta ao vivo `BACEN SGS/Olinda` & `IBGE SIDRA` (`IPCA`, `INPC`, `ICTI`, `IST`, `INCC`) com cache TTL e números-índice plugados no motor em centavos inteiros (`number` + `Math.round`) de Reajuste.
 
-### SÉRIE `v2.3.x+` (Ex-`v1.9.x` — Expansão Open Data, Conectores Governamentais & `market`)
+### SÉRIE `v2.2.x` — Expansão Open Data, Conectores Governamentais & `market` (`Asserts 43–45`)
 > **Padrão:** Live API Primary + Cache Dual (`state/open_data/`), suíte hermética offline e validação real `test:live --connector=<ID>`. Credencial CGU não-bloqueante (`[INTEGRITY_PARTIAL_COVERAGE_NO_CGU_KEY_WARNING]`). Sem scraping de certidões ou Diários Oficiais.
-- [ ] **2.3.0 (`fetch_supplier_integrity` — `--check-integrity`):** Certidão Consolidada TCU (*zero-key*) + APIs CGU opcionais (`CEIS`/`CNEP`/`CEPIM`).
-- [ ] **2.3.3 (`fetch_cnpj_profile` — `--fetch-cnpj`):** Cascata `BrasilAPI -> MinhaReceita -> ReceitaWS` (QSA, abertura, endereço/CEP, CNAE, porte, situação cadastral).
-- [ ] **2.3.6 (Expansão `market` — `CATMAT/CATSER` & Preços Homologados 12m):** Aproveitamento da folga `> 20k` chars em `docgov_engine_market` para catálogo `CATMAT/CATSER` flexível (`WARNING`, Top-3 PDM/CATMAT/CATSER) + série histórica 12m integrada à cesta `IN SEGES 65/2021`.
+- [ ] **2.2.0 (`Assert 43` — `fetch_supplier_integrity` / `--check-integrity`):** Certidão Consolidada TCU (*zero-key*) + APIs CGU opcionais (`CEIS`/`CNEP`/`CEPIM`).
+- [ ] **2.2.1 (`Assert 44` — `fetch_cnpj_profile` / `--fetch-cnpj`):** Cascata `BrasilAPI -> MinhaReceita -> ReceitaWS` (QSA, abertura, endereço/CEP, CNAE, porte, situação cadastral).
+- [ ] **2.2.2 (`Assert 45` — Expansão `market`: `CATMAT/CATSER` & Preços Homologados 12m):** Aproveitamento da folga em `docgov_engine_market` (`<= 4.000` chars) para catálogo `CATMAT/CATSER` flexível (`WARNING`, Top-3 PDM/CATMAT/CATSER) + série histórica 12m integrada à cesta `IN SEGES 65/2021`.
 
-### SÉRIE `v2.4.x+` (Ex-`v1.10.x` — Pilar Antifraude Dedicado `ALERT-ONLY`)
+### SÉRIE `v2.3.x` — Pilar Antifraude Dedicado `ALERT-ONLY` (`Asserts 46–47`)
 > **Diretriz:** Zero `REJECTED` automático; exclusivamente `ATTENTION_SIGNAL` para diligência humana/cognitiva.
-- [ ] **2.4.0 (`docgov_audit_antifraud_and_integrity` — `audit-antifraud`):** Grafo QSA/contato, Art. 160 sucessora (`TCU/CEIS/CNEP`), padrões de propostas, "coelho", fusão Gen7.0 e `audit_coverage`.
-- [ ] **2.4.3 (Radar Antifraude v2 — Auditoria/Controle Interno):** Grafo expandido opcional, sinais contábeis avançados, *screening* multi-certame (CADE/OCDE) e `Relatorio_Sinais_Integridade_e_Antifraude.docx/.pdf`.
+- [ ] **2.3.0 (`Assert 46` — `docgov_audit_antifraud_and_integrity` / `audit-antifraud`):** Grafo QSA/contato, Art. 160 sucessora (`TCU/CEIS/CNEP`), padrões de propostas, "coelho", fusão Gen7.0 e `audit_coverage`.
+- [ ] **2.3.1 (`Assert 47` — Radar Antifraude v2):** Grafo expandido opcional, sinais contábeis avançados, *screening* multi-certame (CADE/OCDE) e `Relatorio_Sinais_Integridade_e_Antifraude.docx/.pdf`.
 
-### SÉRIE `v2.5.x+` (Ex-`v1.11.x+` — Verticais Setoriais Profundas)
-- [ ] **2.5.0:** Vertical inicial **Cloud FinOps & Licenciamento Enterprise de TIC** (`USN`, reservas plurianuais vs. sob demanda, travas *upfront*, *True-Up* e *egress fees*).
+### SÉRIE `v2.4.x+` — Verticais Setoriais Profundas (`Assert 48+`)
+- [ ] **2.4.0 (`Assert 48+`):** Vertical inicial **Cloud FinOps & Licenciamento Enterprise de TIC** (`USN`, reservas plurianuais vs. sob demanda, travas *upfront*, *True-Up* e *egress fees*).
 
 ---
 
