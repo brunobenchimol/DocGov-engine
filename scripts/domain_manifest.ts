@@ -146,6 +146,7 @@ export const DOMAIN_MANIFEST: Record<DomainSlug, DomainEntry> = {
       "src/utils/forensics/",
       "src/mcp/spec/audit_gen5.ts",
       "src/mcp/spec/audit_gen6.ts",
+      "src/mcp/spec/audit_lifecycle.ts",
       "src/mcp/tools_definition_audit.ts",
     ],
     testPaths: ["test/audit"],

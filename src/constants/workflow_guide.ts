@@ -7,7 +7,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
 
 ---
 
-## 1. Pipeline Canônico das 16 Ferramentas Nativas
+## 1. Pipeline Canônico das 17 Ferramentas Nativas
 
 ### Passo 1: Inicialização do Caso (bootstrap_case)
 - **Chamada:** \`bootstrap_case({ caseDir: "cases/<nome_caso>", uploadsDir: ".user_uploaded", fileRenameMap: { "media_179...": "ETP_Modelo.docx" } })\`
@@ -154,7 +154,7 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
 
 ### Passo 11: Auditoria de Execução Contratual, Reajuste, Aditivos, Cesta de Preços e PAS (docgov_audit_contract_execution)
 - **Chamada:** \`docgov_audit_contract_execution({ workspace_dir: "cases/<nome_caso>/state", contract_json_path: "cases/<nome_caso>/state/contrato.json", compilation_mode?: "NONE", output_format?: "both" })\`
-- **Nota:** \`workspace_dir\` é o **diretório de saída direto** (não acrescenta \`/state\` automaticamente). Todos os 6 tools de auditoria usam \`snake_case\` estrito (CLI: \`--workspace-dir\` / \`-w\`).
+- **Nota:** \`workspace_dir\` é o **diretório de saída direto** (não acrescenta \`/state\` automaticamente). Todos os 7 tools de auditoria usam \`snake_case\` estrito (CLI: \`--workspace-dir\` / \`-w\`).
 - **Características:**
   - Auditoria determinística de aditivos (limites 25%/50%), reajustamento/repactuação, matcher tripartite NF x Medição x Contrato, Cesta de Preços e PAS Federativo (Dosimetria LINDB Art. 22 / Lei 14.133 / Lei 13.303 / RILC).
 
@@ -182,4 +182,9 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
 - **Chamada:** \`docgov_audit_engineering_works({ workspace_dir: "cases/<nome_caso>/state", engineering_json_path: "cases/<nome_caso>/state/engineering_input.json", output_format?: "both" })\`
 - **Características:**
   - Auditoria determinística de BDI por quartis e fórmula algébrica (Acórdão TCU nº 2.622/2013), BDI Diferenciado (Súmula TCU nº 253), vedação de IRPJ/CSLL (Súmula TCU nº 254), bloqueio de bis in idem de Administração Local/Canteiro/Mobilização e medição proporcional, Curva ABC contra medianas SINAPI/SICRO (Decreto nº 7.983/2013), simetria tributária CPRB (Lei nº 14.973/2024), front-loading no cronograma, Matriz de Riscos em Contratação Integrada/Semi-Integrada e inexequibilidade 75%/85% + Jogo de Planilha, compilando \`laudo_pericial_obras_engenharia.docx/.pdf\` com envelope bimodal (\`INLINE <= 8192 B\` / \`POINTER <= 2048 B\`, margem \`<= 1800 B\`).
+
+### Passo 17: Auditoria de Ciclo de Vida Contratual — ACT (docgov_audit_contract_lifecycle)
+- **Chamada:** \`docgov_audit_contract_lifecycle({ workspace_dir: "cases/<nome_caso>/state", lifecycle_json_path: "cases/<nome_caso>/state/act_01.json", module: "act_issuance" })\`
+- **Características:**
+  - Fundação permanente (\`src/contract_lifecycle/\`) para substância determinística de ACT (regras 3.1–3.7: teto executado global e multi-item, vigência/cronologia, CNPJ Módulo 11, Matriz × Filial sem bloqueio com aviso TCU, consórcio \`share_bps\`/\`member_cap_*\`, lastro OS/medições/NFs, \`execution_status\` e modo declarativo com \`manual_check_items\`). Zero compilação \`.docx\` hardcoded (compilar em lote via \`fill_docx_template\` no domínio \`docs\`).
 `.trim();

@@ -41,7 +41,7 @@ function extractHeadingLevels(markdown: string): number[] {
 }
 
 describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
-  it("1. deve gerar exatamente os 8 arquivos determinísticos (incl. manifest.json) respeitando tetos rígidos, sem BOM/CRLF e com limpeza de obsoletos", () => {
+  it("1. deve gerar exatamente os 9 arquivos determinísticos (incl. manifest.json) respeitando tetos rígidos, sem BOM/CRLF e com limpeza de obsoletos", () => {
     const tempDir = mkdtempSync(join(tmpdir(), "docgov spec dir "));
     try {
       const specsDir = join(tempDir, SPEC_DIR_SUBFOLDER);
@@ -53,7 +53,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
 
       const result = exportEngineSpecDir(tempDir);
       expect(result.engineVersion).toBe(VERSION);
-      expect(result.filesCount).toBe(8);
+      expect(result.filesCount).toBe(9);
       expect(result.removedObsoleteFiles).toEqual(["specs/obsolete_module.md"]);
       expect(existsSync(stalePath)).toBe(false);
 
@@ -90,7 +90,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     }
   });
 
-  it("2. deve manter zero perda de cobertura das 16 tools, zero ponteiro órfão e hierarquia limpa de headings", () => {
+  it("2. deve manter zero perda de cobertura das 17 tools, zero ponteiro órfão e hierarquia limpa de headings", () => {
     const tools = getMcpToolsDefinition();
     expect(tools.length).toBe(17);
     expect(JSON.stringify(tools).length).toBeLessThanOrEqual(MCP_ALL_TOOLS_LIST_MAX_CHARS);
@@ -101,6 +101,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
       "skill_spec.md",
       "specs/audit_gen5.md",
       "specs/audit_gen6.md",
+      "specs/audit_lifecycle.md",
       "specs/core_protocol.md",
       "specs/docx.md",
       "specs/juris.md",
@@ -159,7 +160,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     expect(coreContent).not.toMatch(/^## 2\./m);
     expect(extractHeadingLevels(coreContent).slice(0, 2)).toEqual([1, 2]);
 
-    expect(coreContent).toContain("23.773");
+    expect(coreContent).toContain("24.612");
     expect(coreContent).toContain("unpdf@^3.1.0");
     expect(coreContent).toContain("P1");
     expect(coreContent).toContain("P2");
@@ -167,7 +168,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     expect(coreContent).toContain("colSpan >= 3");
     expect(coreContent).toContain("ADR-E01");
 
-    for (const modName of ["docx.md", "pncp.md", "juris.md", "audit_gen5.md", "audit_gen6.md"]) {
+    for (const modName of ["docx.md", "pncp.md", "juris.md", "audit_gen5.md", "audit_gen6.md", "audit_lifecycle.md"]) {
       const modContent = modularFiles[`specs/${modName}`];
       expect(modContent).toContain("[← Voltar ao Índice Canônico](../skill_spec.md)");
       expect(modContent).toContain("[Protocolo Transversal](core_protocol.md)");

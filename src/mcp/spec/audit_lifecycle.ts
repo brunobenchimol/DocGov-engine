@@ -1,0 +1,23 @@
+import { EXACT_COPY_PASTE_ACT_ISSUANCE_SNIPPET } from "../../contract_lifecycle/errors.ts";
+
+export function buildSpecAuditLifecycleSection(): string {
+  return `### 2.17. docgov_audit_contract_lifecycle (CLI: audit-contract-lifecycle)
+Fundação permanente de auditoria determinística do ciclo de vida contratual (\`src/contract_lifecycle/\`), inaugurada na \`v2.0.4\` pelo módulo \`act_issuance\` (\`Assert 38\`) e desenhada para absorver \`closure_trd\` e \`mutability_readjustment\` na \`v2.1.0\` sem migração de domínio.
+- **Separação Estrita Substância × Forma:** Esta ferramenta valida exclusivamente a substância determinística (\`JSON\` + resumo \`.md\` em \`workspace_dir\`, envelope Lei 2 Bimodal \`INLINE <= 8192 B\` / \`POINTER <= 2048 B\`, margem \`<= 1800 B\`). Não há compilação \`.docx\` hardcoded em TypeScript; a geração formal do ACT ocorre via \`build_docx_template\` + \`fill_docx_template\` (domínio \`docs\`, suportando lote \`state/act_01.json..act_N.json\` com 1 template compilado reutilizável).
+- **Nome MCP & CLI (Zero Alias):** Expor exclusivamente \`docgov_audit_contract_lifecycle\` no MCP (sem alias sem prefixo \`docgov_\`). CLI em \`src/cli/contracts_cli.ts\`: \`audit-contract-lifecycle --input <lifecycle.json> --workspace-dir <dir> [--module <act_issuance>]\`. Flags legadas (\`--case-dir\`, \`--output-dir\`, \`--workspace\`) e de compilação (\`--format\`, \`--output-format\`, \`--compilation-mode\`, \`--mode\`) são rejeitadas com exit \`1\`.
+- **Parâmetros MCP (Variante Compacta \`838 B\`, \`additionalProperties: false\`):** \`lifecycle_json_path\` (obrigatório), \`workspace_dir\` (obrigatório, diretório de saída direto sem acrescentar \`/state\`), \`module\` (\`"act_issuance"\`, opcional no arg MCP quando já presente no JSON; **fail-fast** se ausente em ambos ou divergente entre arg e JSON).
+- **Regras Determinísticas de \`act_issuance\` (3.1–3.7):**
+  - **3.1 Teto Executado (Global + Multi-Item):** \`attested + previously_attested <= contracted (+ aditivos)\` em centavos inteiros (\`number + Math.round\`, \`ADR-E09\`) e quantidades (escala \`1e-6\`), tanto no total global quanto por item em \`act_request.items[]\` (\`[ACT_ISSUANCE_UNEXECUTED_BALANCE_BLOCK]\` / \`REJECTED\`).
+  - **3.2 Vigência & Cronologia:** Período atestado contido em \`[start_date, effective_end_date]\`, sem inversão de datas e sem data futura face a \`reference_date\` (opcional \`YYYY-MM-DD\`, fallback UTC ISO corrente) (\`[ACT_ISSUANCE_TERM_OR_CHRONOLOGY_BLOCK]\`, \`[ACT_ISSUANCE_FUTURE_DATE_BLOCK]\`).
+  - **3.3 CNPJ Módulo 11 & Matriz × Filial (Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P):** Validação de DV Módulo 11 em todos os CNPJs (\`[ACT_ISSUANCE_INVALID_CNPJ_CHECK_DIGIT_BLOCK]\`). Raiz de 8 dígitos distinta sem consórcio nem sucessão declarada compatível bloqueia (\`[ACT_ISSUANCE_CNPJ_MISMATCH_BLOCK]\`). Mesma raiz de 8 dígitos com estabelecimento distinto **nunca bloqueia**: emite \`[ACT_ISSUANCE_BRANCH_ESTABLISHMENT_NOTICE]\` (\`WARNING\`) e registra item em \`manual_check_items\` confirmando o estabelecimento faturador.
+  - **3.4 Consórcio (Art. 67, § 10 Lei 14.133/2021):** Beneficiário deve constar em \`declared_members[]\` (filial de mesma raiz gera aviso de estabelecimento sem bloquear) (\`[ACT_ISSUANCE_CONSORTIUM_NON_MEMBER_BLOCK]\`) e respeitar \`share_bps\`, \`member_cap_value_cents\` e \`member_cap_quantity\` (\`[ACT_ISSUANCE_CONSORTIUM_QUOTA_EXCEEDED_BLOCK]\`).
+  - **3.5 Lastro de Evidências (Global + Multi-Item):** Quando \`evidence_items[]\` ou \`items[].evidenced_*\` forem informados, exige \`attested <= evidenced\` (\`[ACT_ISSUANCE_EVIDENCE_SHORTFALL_BLOCK]\`).
+  - **3.6 Status Estruturado pela Vigência:** Deriva \`execution_status: "PARTIAL_IN_PROGRESS" | "CONCLUDED"\` comparando \`reference_date\` com \`effective_end_date\`; alerta se \`declared_execution_status\` ou \`declared_execution_text\` divergir (\`[ACT_ISSUANCE_EXECUTION_STATUS_MISMATCH_WARNING]\`).
+  - **3.7 Modo Declarativo (Sem Evidências):** Executa 3.1–3.4 e 3.6 normalmente, **nunca bloqueia** por ausência de OS/medições/NFs, emite \`[ACT_ISSUANCE_DECLARATIVE_NO_EVIDENCE_WARNING]\`, retorna \`decision: "APPROVED_WITH_WARNINGS"\` e lista \`manual_check_items[]\`.
+- **Saída em Lote & Guard Recursivo \`unknown_keys\`:** Artefatos persistidos como \`contract_lifecycle_<stem>.json\` e \`contract_lifecycle_<stem>.md\` (sem colisão entre \`act_01..act_N\` no mesmo \`workspace_dir\`). Qualquer chave desconhecida em qualquer nível (incluindo \`additives[]\`, \`declared_members[]\`, \`items[]\` e \`evidence_items[]\`) falha rápido com \`unknown_keys\` e snippet canônico:
+
+\`\`\`json
+${EXACT_COPY_PASTE_ACT_ISSUANCE_SNIPPET}
+\`\`\`
+`;
+}

@@ -5,6 +5,7 @@ import { writeFileSafeSync } from "../utils/fs_safe_io.ts";
 import { buildSpecRegistryCacheSection } from "./spec.ts";
 import { buildSpecAuditGen5Section } from "./spec/audit_gen5.ts";
 import { buildSpecAuditGen6Section } from "./spec/audit_gen6.ts";
+import { buildSpecAuditLifecycleSection } from "./spec/audit_lifecycle.ts";
 import { buildSpecDocxToolsSection } from "./spec/docx.ts";
 import {
   buildSpecCoreProtocolSection,
@@ -139,6 +140,16 @@ export const SPEC_DOMAIN_ROUTES: ReadonlyArray<SpecDomainRoute> = [
     ],
     buildBody: buildSpecAuditGen6Section,
   },
+  {
+    fileName: "audit_lifecycle.md",
+    title: "Ciclo de Vida Contratual (ACT — Fundação v2.0.4)",
+    triggerCondition:
+      "SE precisar validar substância determinística de ACT (teto executado global/multi-item, vigência, CNPJ Módulo 11, Matriz × Filial, consórcio, lastro ou modo declarativo) antes de preencher template DOCX (`docgov_audit_contract_lifecycle`) -> ENTÃO LEIA",
+    tools: [
+      { name: "docgov_audit_contract_lifecycle", cliAlias: "audit-contract-lifecycle" },
+    ],
+    buildBody: buildSpecAuditLifecycleSection,
+  },
 ];
 
 export const CANONICAL_SPEC_MODULE_FILES: ReadonlySet<string> = new Set([
@@ -161,7 +172,7 @@ const DOMAIN_SPEC_MODULES: Record<McpDomainSlug, string[]> = {
   docs: ["specs/docx.md"],
   market: ["specs/pncp.md"],
   juris: ["specs/juris.md"],
-  audit: ["specs/audit_gen5.md", "specs/audit_gen6.md"],
+  audit: ["specs/audit_gen5.md", "specs/audit_gen6.md", "specs/audit_lifecycle.md"],
 };
 
 export function buildSpecDomainManifest(): SpecDomainManifest {
@@ -192,7 +203,7 @@ export function buildSpecDomainManifest(): SpecDomainManifest {
 
 function buildSkillSpecIndexMarkdown(manifest: SpecDomainManifest): string {
   const routingRows = [
-    `| Regras transversais: Lei 2 Bimodal, domínios MCP, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), PDF \`unpdf@^3.1.0\`, forense \`PAdES/NF-e\`, jurisprudência Live-First e índice \`docs/adr/ADR-E01..E15\` | SE precisar consultar diretrizes transversais de arquitetura, parsing, OpenXML, forense ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
+    `| Regras transversais: Lei 2 Bimodal, domínios MCP, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), PDF \`unpdf@^3.1.0\`, forense \`PAdES/NF-e\`, jurisprudência Live-First e índice \`docs/adr/ADR-E01..E16\` | SE precisar consultar diretrizes transversais de arquitetura, parsing, OpenXML, forense ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
     ...SPEC_DOMAIN_ROUTES.map(
       (route) =>
         `| ${route.title} | ${route.triggerCondition} | [specs/${route.fileName}](specs/${route.fileName}) |`,
@@ -222,7 +233,7 @@ function buildSkillSpecIndexMarkdown(manifest: SpecDomainManifest): string {
       "",
       "---",
       "",
-      "## 2. Roteamento Modular Read-on-Trigger & Índice das 16 Tools MCP",
+      "## 2. Roteamento Modular Read-on-Trigger & Índice das 17 Tools MCP",
       "",
       "> **REGRA DE RESOLUÇÃO DE CAMINHOS:** Os caminhos `specs/docx.md`, `specs/core_protocol.md`, etc. listados abaixo são relativos ao diretório onde este `skill_spec.md` está salvo — resolva o diretório-base deste arquivo antes de chamar `read_file` e nunca invoque uma tool MCP sem ler o módulo correspondente.",
       "",
@@ -238,7 +249,7 @@ function buildSkillSpecIndexMarkdown(manifest: SpecDomainManifest): string {
       "| :--- | :--- | :--- |",
       ...routingRows,
       "",
-      "### Índice Direto das 16 Tools MCP",
+      "### Índice Direto das 17 Tools MCP",
       "",
       "| # | Tool MCP | Alias CLI | Domínio | Especificação |",
       "| ---: | :--- | :--- | :--- | :--- |",

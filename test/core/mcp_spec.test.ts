@@ -135,6 +135,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("fetch_juris");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("TST");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("16. **docgov_audit_engineering_works**");
+    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("17. **docgov_audit_contract_lifecycle**");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("docx_workflow_guide");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("--dump-spec-dir");
 

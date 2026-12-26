@@ -11,7 +11,7 @@ export const DOCX_ENGINE_INSTRUCTIONS = `Motor MCP standalone determinístico **
 - **Escopo & I/O Seguro (ENG-10):** toda escrita e compilação restringe-se a \`cases/<slug>/\` (entradas em \`inputs/\`, artefatos e auditorias em \`state/\` ou \`outputs/\`, com bloqueio anti-traversal/symlink).
 - **Exact Copy-Paste Error:** nunca ignore falhas de schema (\`applied_slots_count === 0\` nunca retorna sucesso); siga estritamente o snippet retornado.
 
-### Índice das 16 Ferramentas MCP
+### Índice das 17 Ferramentas MCP
 1. **bootstrap_case** — Inicializa \`cases/<slug>/\`, extrai arquivos compactados, normaliza mídia (\`media_*\`, \`fileRenameMap\`) e pré-inspeciona entradas.
 2. **inspect_doc** — Extrai cartografia (\`toc_map\`), radar de zonas, perícia forense, diff e gera \`inspecao_<doc>.json\` e \`visao_auditoria_<doc>.md\`.
 3. **build_docx_template** — Converte \`.docx\` em template com placeholders via \`slots_manifest.json\` e cache global.
@@ -28,6 +28,7 @@ export const DOCX_ENGINE_INSTRUCTIONS = `Motor MCP standalone determinístico **
 14. **docgov_audit_direct_contracting** — Audita dispensa por valor, inexigibilidade e oportunidade de negócio estatal.
 15. **docgov_audit_demo_regime** — Audita planilhas DEMO (Módulos 1–6), Conta Vinculada/Fato Gerador e repactuação.
 16. **docgov_audit_engineering_works** — Audita BDI (Acórdão 2.622/2013), Curva ABC SINAPI/SICRO, CPRB e cronograma de obras.
+17. **docgov_audit_contract_lifecycle** — Valida substância de ACT (regras 3.1–3.7, multi-item, consórcio, Matriz × Filial e modo declarativo) sem compilar DOCX.
 
 ### Sintaxe Essencial de Templates & Documentação Completa
 - Tags suportadas: \`{{campo}}\`, \`{{FOR item IN lista}}...{{END-FOR item}}\`, \`{{IF cond}}...{{END-IF}}\`; listas hierárquicas \`1.1, 1.1.1\` preservam numeração nativa OpenXML.
