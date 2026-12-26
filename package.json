@@ -28,7 +28,7 @@
     "build": "bun run build:all",
     "build:all": "bun run ./scripts/build_all.ts",
     "build:linux": "bun build ./src/bin.ts --compile --minify --outfile ./bin/docgov-engine",
-    "build:windows": "bun build ./src/bin.ts --compile --target=bun-windows-x64 --minify --outfile ./bin/docgov-engine.exe",
+    "build:windows": "bun build ./src/bin.ts --compile --target=bun-windows-x64 --minify --windows-icon=./assets/icon.ico --outfile ./bin/docgov-engine.exe",
     "check:lines": "bun run ./scripts/check_lines.ts",
     "check:context": "bun run ./scripts/check_lines.ts --report",
     "repo:probe": "bun run scripts/repo_probe.ts",

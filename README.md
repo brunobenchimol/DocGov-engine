@@ -1,7 +1,10 @@
 # docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.3)
 
-[![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
-[![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
+<p align="left">
+  <img src="docs/assets/logo.png" alt="docgov-engine logo" width="52" align="absmiddle" />&nbsp;&nbsp;
+  <a href="https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml"><img src="https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg" alt="Continuous Integration" /></a>
+  <a href="https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml"><img src="https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg" alt="Live API Contract Smoke Tests" /></a>
+</p>
 
 Motor unificado para o **ciclo completo de documentos Microsoft Word (`.docx`), planilhas (`.xlsx`/`.csv`), minutas e notas técnicas em Markdown/Texto (`.md`/`.txt`) e engenharia reversa/cartografia/auditoria determinística de Editais, Termos de Referência e anexos em PDF (`.pdf`)**, além de servidor **Model Context Protocol (MCP)** via `stdio`, projetado para o ecossistema **DocGov** e compatível com qualquer agente de IA (Google Antigravity, Claude Code, Claude Desktop, Cursor, VS Code Copilot e Windsurf).
 

@@ -74,16 +74,23 @@ export async function buildAll(options: BuildAllOptions = {}): Promise<BuildAllR
     if (shouldBuildWin) {
       log("📦 Compilando binário Windows x64 (./bin/docgov-engine.exe)...");
       const outWin = join(binDir, "docgov-engine.exe");
-      const proc = Bun.spawnSync([
+      const iconPath = resolve("./assets/icon.ico");
+      const shouldEmbedIcon = process.platform === "win32" && existsSync(iconPath);
+      if (process.platform !== "win32" && existsSync(iconPath)) {
+        log("ℹ️ Aviso: --windows-icon requer host Windows (aplicado automaticamente no job windows-latest da CI).");
+      }
+      const winArgs = [
         bunBin,
         "build",
         "./src/bin.ts",
         "--compile",
         "--target=bun-windows-x64",
         "--minify",
+        ...(shouldEmbedIcon ? [`--windows-icon=${iconPath}`] : []),
         "--outfile",
         outWin,
-      ]);
+      ];
+      const proc = Bun.spawnSync(winArgs);
 
       if (proc.exitCode !== 0) {
         const err = proc.stderr?.toString() || "Erro desconhecido na compilação Windows";
