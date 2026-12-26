@@ -38,7 +38,10 @@ describe("Governança e Integridade de Versão SemVer (Self-Discovery e Lockstep
     const tools = getMcpToolsDefinition();
 
     expect(readme).toContain(
-      `# docgov-engine — Motor Standalone Determinístico & Servidor MCP (v${VERSION})`
+      `docgov-engine — Motor Standalone Determinístico & Servidor MCP (v${VERSION})`
+    );
+    expect(readme).toMatch(
+      new RegExp(`^#\\s+(?:<img\\b[^>]*>\\s+)?docgov-engine — Motor Standalone Determinístico & Servidor MCP \\(v${VERSION.replace(/\./g, "\\.")}\\)`, "m")
     );
     expect(readme).toContain(`"engine_version": "${VERSION}"`);
     expect(readme).toContain(`${tools.length} ferramentas`);
