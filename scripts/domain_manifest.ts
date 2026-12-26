@@ -137,6 +137,7 @@ export const DOMAIN_MANIFEST: Record<DomainSlug, DomainEntry> = {
     srcPaths: [
       "src/arp/",
       "src/bidding/",
+      "src/contract_lifecycle/",
       "src/contracts/",
       "src/demo_costs/",
       "src/direct_contracting/",
