@@ -62,6 +62,14 @@ import {
   stripReservedUnderscoreKeys,
   injectDocxCommentsIntoBuffer,
 } from "./openxml/docx_comments_injector.ts";
+import {
+  assertCommentsPolicyNoConflict,
+  assertDocxMetadataHygiene,
+} from "../utils/openxml/metadata_hygiene_contract.ts";
+import {
+  sanitizeDocxMetadataBuffer,
+  stripDocxCommentsFromBuffer,
+} from "../utils/openxml/metadata_sanitizer.ts";
 
 import {
   extractTemplateForLoopTargets,
@@ -159,11 +167,20 @@ export async function processDocument(
     );
   }
 
+  const hygiene = assertDocxMetadataHygiene(options?.metadataHygiene, {
+    allowCommentsPolicy: true,
+    context: "fill_docx_template.metadata_hygiene",
+  });
+  assertCommentsPolicyNoConflict(hygiene, options?.comments);
+  const stripCommentsRequested = hygiene?.comments_policy === "strip";
+
   const rawTemplateBuffer = readFileSync(resolvedTemplate);
   const templateBuffer = await sanitizeTemplateDocxBuffer(rawTemplateBuffer);
   const rawStateData = safeReadJsonFile<Record<string, any>>(resolvedState);
-  const stateComments = extractCommentsFromState(rawStateData);
-  const mergedComments = [...(options?.comments ?? []), ...stateComments];
+  const stateComments = stripCommentsRequested ? [] : extractCommentsFromState(rawStateData);
+  const mergedComments = stripCommentsRequested
+    ? []
+    : [...(options?.comments ?? []), ...stateComments];
   const sanitizedRawState = stripReservedUnderscoreKeys(rawStateData);
   const unflattenedState = unflattenDotKeys(sanitizedRawState);
   const forLoopTargets = await extractTemplateForLoopTargets(templateBuffer);
@@ -183,12 +200,41 @@ export async function processDocument(
   const postProcessedBuffer = await postProcessInjectedDocxBuffer(outputBuffer, {
     highlightPlaceholders: options?.highlightPlaceholders !== false,
   });
-  const commentsResult = await injectDocxCommentsIntoBuffer(
-    postProcessedBuffer,
-    mergedComments,
-    stateData
-  );
-  const finalBuffer = commentsResult.buffer;
+  const preparedComments = hygiene
+    ? mergedComments.map((c) => {
+        if (hygiene.profile === "clean") {
+          return {
+            ...c,
+            author: c.author?.trim() || "Revisor",
+            initials: c.initials?.trim() || (c.author?.trim() ? undefined : "RV"),
+          };
+        }
+        return {
+          ...c,
+          author: c.author?.trim() || hygiene.creator,
+        };
+      })
+    : mergedComments;
+
+  const commentsResult = stripCommentsRequested
+    ? {
+        buffer: (await stripDocxCommentsFromBuffer(postProcessedBuffer)).buffer,
+        commentsCount: 0,
+        unmatched: [] as string[],
+      }
+    : await injectDocxCommentsIntoBuffer(
+        postProcessedBuffer,
+        preparedComments,
+        stateData
+      );
+  const sanitizedResult = hygiene
+    ? await sanitizeDocxMetadataBuffer(commentsResult.buffer, hygiene, {
+        outputPath: resolvedOutput,
+        skipStripComments: stripCommentsRequested,
+        allowCommentsPolicy: true,
+      })
+    : undefined;
+  const finalBuffer = sanitizedResult ? sanitizedResult.buffer : commentsResult.buffer;
 
   const outputFormat = options?.outputFormat || "docx";
   if (!["docx", "pdf", "both"].includes(outputFormat)) {
@@ -313,6 +359,12 @@ export async function processDocument(
     ...(commentsResult.unmatched.length > 0
       ? { comments_unmatched: commentsResult.unmatched }
       : {}),
+    ...(sanitizedResult
+      ? {
+          metadata_hygiene_profile: sanitizedResult.profile,
+          metadata_hygiene_total_time_minutes: sanitizedResult.total_time_minutes,
+        }
+      : {}),
     next_step_hint: nextHint,
   };
 }
@@ -363,6 +415,12 @@ export function formatFillDocxTemplateSyntheticResult(
       : {}),
     ...(result.comments_unmatched && result.comments_unmatched.length > 0
       ? { comments_unmatched: result.comments_unmatched }
+      : {}),
+    ...(result.metadata_hygiene_profile
+      ? { metadata_hygiene_profile: result.metadata_hygiene_profile }
+      : {}),
+    ...(result.metadata_hygiene_total_time_minutes !== undefined
+      ? { metadata_hygiene_total_time_minutes: result.metadata_hygiene_total_time_minutes }
       : {}),
     message: result.message,
     next_step_hint: nextHint,

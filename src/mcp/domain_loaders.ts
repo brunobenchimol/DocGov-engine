@@ -151,12 +151,19 @@ async function dispatchDocsTool(
       outputFormat,
       highlightPlaceholders,
       comments,
+      metadata_hygiene,
     } = toolArgs;
     const result = await processDocument(
       resolveWorkspacePath(templatePath),
       resolveWorkspacePath(statePath),
       resolveWorkspacePath(outputPath),
-      { autoInspect, outputFormat, highlightPlaceholders, comments }
+      {
+        autoInspect,
+        outputFormat,
+        highlightPlaceholders,
+        comments,
+        metadataHygiene: metadata_hygiene,
+      }
     );
     return mcpTextResponse(
       buildSummaryMcpEnvelope(formatFillDocxTemplateSyntheticResult(result)).json
@@ -169,12 +176,15 @@ async function dispatchDocsTool(
       formatGenerateAuditDocxSyntheticResult,
       compileAttackChallengeDocx,
     } = await import("../tools/audit.ts");
-    const { auditJsonPath, outputPath, outputFormat } = toolArgs;
+    const { auditJsonPath, outputPath, outputFormat, metadata_hygiene } = toolArgs;
     const resolvedAuditJson = resolveWorkspacePath(auditJsonPath);
     const resolvedOutput = resolveWorkspacePath(outputPath);
     const rawData = safeReadJsonFile(resolvedAuditJson);
     if (rawData?.document_type === "BID_CHALLENGE_REPRESENTATION") {
-      const res = await compileAttackChallengeDocx(rawData, resolvedOutput, { outputFormat });
+      const res = await compileAttackChallengeDocx(rawData, resolvedOutput, {
+        outputFormat,
+        metadataHygiene: metadata_hygiene,
+      });
       return mcpTextResponse(
         buildSummaryMcpEnvelope({
           status: "success",
@@ -182,12 +192,21 @@ async function dispatchDocsTool(
           document_type: "BID_CHALLENGE_REPRESENTATION",
           outputPath: res.outputPath,
           ...(res.pdf_path ? { pdf_path: res.pdf_path } : {}),
+          ...(res.metadata_hygiene_profile
+            ? { metadata_hygiene_profile: res.metadata_hygiene_profile }
+            : {}),
+          ...(res.metadata_hygiene_total_time_minutes !== undefined
+            ? { metadata_hygiene_total_time_minutes: res.metadata_hygiene_total_time_minutes }
+            : {}),
           message: res.message,
           next_step_hint: "Peca de impugnacao compilada em output/.",
         }).json
       );
     }
-    const result = await generateAuditDocx(resolvedAuditJson, resolvedOutput, { outputFormat });
+    const result = await generateAuditDocx(resolvedAuditJson, resolvedOutput, {
+      outputFormat,
+      metadataHygiene: metadata_hygiene,
+    });
     return mcpTextResponse(
       buildSummaryMcpEnvelope(formatGenerateAuditDocxSyntheticResult(result)).json
     );
@@ -199,7 +218,7 @@ async function dispatchDocsTool(
       formatTechnicalNoteSyntheticResult,
       createTechnicalNoteDataFromDiff,
     } = await import("../tools/technical_note.ts");
-    const { noteJsonPath, oldPath, newPath, outputPath, outputFormat } = toolArgs;
+    const { noteJsonPath, oldPath, newPath, outputPath, outputFormat, metadata_hygiene } = toolArgs;
     if (!outputPath) {
       throw new Error(
         "Parâmetro obrigatório 'outputPath' não fornecido para generate_technical_note_docx."
@@ -221,12 +240,18 @@ async function dispatchDocsTool(
       const diff = computeStructuralDiff(oldInspection, newInspection, resolvedOld, resolvedNew);
       const baseData = noteJsonPath ? safeReadJsonFile(resolveWorkspacePath(noteJsonPath)) : undefined;
       const noteData = createTechnicalNoteDataFromDiff(diff, resolvedOld, resolvedNew, baseData);
-      result = await generateTechnicalNoteDocx(noteData, resolvedOutput, { outputFormat });
+      result = await generateTechnicalNoteDocx(noteData, resolvedOutput, {
+        outputFormat,
+        metadataHygiene: metadata_hygiene,
+      });
     } else if (noteJsonPath) {
       const rawNoteData = safeReadJsonFile(resolveWorkspacePath(noteJsonPath));
       if (rawNoteData?.document_type === "LEGAL_COUNTER_REASONING") {
         const { compileDefenseCounterReasoningDocx } = await import("../tools/audit.ts");
-        const res = await compileDefenseCounterReasoningDocx(rawNoteData, resolvedOutput, { outputFormat });
+        const res = await compileDefenseCounterReasoningDocx(rawNoteData, resolvedOutput, {
+          outputFormat,
+          metadataHygiene: metadata_hygiene,
+        });
         return mcpTextResponse(
           buildSummaryMcpEnvelope({
             status: "success",
@@ -234,6 +259,12 @@ async function dispatchDocsTool(
             document_type: "LEGAL_COUNTER_REASONING",
             outputPath: res.outputPath,
             ...(res.pdf_path ? { pdf_path: res.pdf_path } : {}),
+            ...(res.metadata_hygiene_profile
+              ? { metadata_hygiene_profile: res.metadata_hygiene_profile }
+              : {}),
+            ...(res.metadata_hygiene_total_time_minutes !== undefined
+              ? { metadata_hygiene_total_time_minutes: res.metadata_hygiene_total_time_minutes }
+              : {}),
             message: res.message,
             next_step_hint: "Contrarrazoes compiladas em output/.",
           }).json
@@ -242,7 +273,7 @@ async function dispatchDocsTool(
       result = await generateTechnicalNoteDocx(
         rawNoteData || resolveWorkspacePath(noteJsonPath),
         resolvedOutput,
-        { outputFormat }
+        { outputFormat, metadataHygiene: metadata_hygiene }
       );
     } else {
       throw new Error(

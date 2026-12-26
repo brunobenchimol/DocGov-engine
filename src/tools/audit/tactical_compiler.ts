@@ -9,6 +9,12 @@ import JSZip from "jszip";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import { sanitizeXmlString } from "../../utils/xml.ts";
 import { convertDocxToPdf, resolveOutputPaths, safeUnlink } from "../../utils/pdf_exporter.ts";
+import {
+  assertDocxMetadataHygiene,
+  type DocxMetadataHygieneOptions,
+  type MetadataHygieneProfile,
+} from "../../utils/openxml/metadata_hygiene_contract.ts";
+import { sanitizeDocxMetadataBuffer } from "../../utils/openxml/metadata_sanitizer.ts";
 
 export interface TacticalDefenseInput {
   processo_id?: string;
@@ -125,8 +131,21 @@ async function packageDocxZip(documentXml: string): Promise<Buffer> {
 export async function compileDefenseCounterReasoningDocx(
   data: TacticalDefenseInput,
   outputPath: string,
-  options: { outputFormat?: "docx" | "pdf" | "both" } = {}
-): Promise<{ outputPath: string; pdf_path?: string; message: string }> {
+  options: {
+    outputFormat?: "docx" | "pdf" | "both";
+    metadataHygiene?: DocxMetadataHygieneOptions;
+  } = {}
+): Promise<{
+  outputPath: string;
+  pdf_path?: string;
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
+  message: string;
+}> {
+  const hygiene = assertDocxMetadataHygiene(options.metadataHygiene, {
+    allowCommentsPolicy: false,
+    context: "generate_technical_note_docx.metadata_hygiene",
+  });
   const outPaths = resolveOutputPaths(outputPath, options.outputFormat);
   const outDir = dirname(outPaths.primaryOutputPath);
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
@@ -223,7 +242,14 @@ export async function compileDefenseCounterReasoningDocx(
   </w:p>`;
 
   const docXml = buildEditorialA4PackageXml(body);
-  const docxBuffer = await packageDocxZip(docXml);
+  const rawBuffer = await packageDocxZip(docXml);
+  const sanitized = hygiene
+    ? await sanitizeDocxMetadataBuffer(rawBuffer, hygiene, {
+        outputPath: outPaths.docxPath,
+        allowCommentsPolicy: false,
+      })
+    : undefined;
+  const docxBuffer = sanitized ? sanitized.buffer : rawBuffer;
 
   const finalDocxTarget = outPaths.isExclusivePdf && outPaths.tempDocxPath
     ? outPaths.tempDocxPath
@@ -243,6 +269,12 @@ export async function compileDefenseCounterReasoningDocx(
   return {
     outputPath: outPaths.primaryOutputPath,
     pdf_path: pdfPath,
+    ...(sanitized
+      ? {
+          metadata_hygiene_profile: sanitized.profile,
+          metadata_hygiene_total_time_minutes: sanitized.total_time_minutes,
+        }
+      : {}),
     message: `Nota Técnica de Contrarrazões gerada com sucesso em: ${outPaths.primaryOutputPath}`,
   };
 }
@@ -254,8 +286,21 @@ export async function compileDefenseCounterReasoningDocx(
 export async function compileAttackChallengeDocx(
   data: TacticalAttackInput,
   outputPath: string,
-  options: { outputFormat?: "docx" | "pdf" | "both" } = {}
-): Promise<{ outputPath: string; pdf_path?: string; message: string }> {
+  options: {
+    outputFormat?: "docx" | "pdf" | "both";
+    metadataHygiene?: DocxMetadataHygieneOptions;
+  } = {}
+): Promise<{
+  outputPath: string;
+  pdf_path?: string;
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
+  message: string;
+}> {
+  const hygiene = assertDocxMetadataHygiene(options.metadataHygiene, {
+    allowCommentsPolicy: false,
+    context: "generate_audit_docx.metadata_hygiene",
+  });
   const outPaths = resolveOutputPaths(outputPath, options.outputFormat);
   const outDir = dirname(outPaths.primaryOutputPath);
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
@@ -329,7 +374,14 @@ export async function compileAttackChallengeDocx(
   }
 
   const docXml = buildEditorialA4PackageXml(body);
-  const docxBuffer = await packageDocxZip(docXml);
+  const rawBuffer = await packageDocxZip(docXml);
+  const sanitized = hygiene
+    ? await sanitizeDocxMetadataBuffer(rawBuffer, hygiene, {
+        outputPath: outPaths.docxPath,
+        allowCommentsPolicy: false,
+      })
+    : undefined;
+  const docxBuffer = sanitized ? sanitized.buffer : rawBuffer;
 
   const finalDocxTarget = outPaths.isExclusivePdf && outPaths.tempDocxPath
     ? outPaths.tempDocxPath
@@ -349,6 +401,12 @@ export async function compileAttackChallengeDocx(
   return {
     outputPath: outPaths.primaryOutputPath,
     pdf_path: pdfPath,
+    ...(sanitized
+      ? {
+          metadata_hygiene_profile: sanitized.profile,
+          metadata_hygiene_total_time_minutes: sanitized.total_time_minutes,
+        }
+      : {}),
     message: `Peça de Impugnação gerada com sucesso em: ${outPaths.primaryOutputPath}`,
   };
 }

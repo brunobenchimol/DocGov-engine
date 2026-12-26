@@ -16,6 +16,11 @@ import {
   assertDocGovCaseScope,
   isValidDocGovCaseScope,
 } from "../utils/paths.ts";
+import {
+  assertDocxMetadataHygiene,
+  type MetadataHygieneProfile,
+} from "../utils/openxml/metadata_hygiene_contract.ts";
+import { sanitizeDocxMetadataBuffer } from "../utils/openxml/metadata_sanitizer.ts";
 import type {
   TechnicalNoteData,
   EvolutionClauseItem,
@@ -40,11 +45,17 @@ export async function generateTechnicalNoteDocx(
   outputPath: string;
   pdf_path?: string;
   total_changes: number;
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
   message: string;
 }> {
   let noteData: TechnicalNoteData;
 
   const resolvedOutput = resolve(outputPath);
+  const hygiene = assertDocxMetadataHygiene(options?.metadataHygiene, {
+    allowCommentsPolicy: false,
+    context: "generate_technical_note_docx.metadata_hygiene",
+  });
   if (!isValidDocGovCaseScope(resolvedOutput)) {
     assertDocGovCaseScope(resolvedOutput, "generate_technical_note_docx");
   }
@@ -265,10 +276,17 @@ export async function generateTechnicalNoteDocx(
     mkdirSync(outDir, { recursive: true });
   }
 
-  const outBuffer = await zip.generateAsync({
+  const rawBuffer = await zip.generateAsync({
     type: "nodebuffer",
     compression: "DEFLATE",
   });
+  const sanitized = hygiene
+    ? await sanitizeDocxMetadataBuffer(rawBuffer, hygiene, {
+        outputPath: resolvedOutput,
+        allowCommentsPolicy: false,
+      })
+    : undefined;
+  const outBuffer = sanitized ? sanitized.buffer : rawBuffer;
 
   let pdfPath: string | undefined;
   try {
@@ -300,6 +318,12 @@ export async function generateTechnicalNoteDocx(
     outputPath: outPaths.primaryOutputPath,
     pdf_path: pdfPath,
     total_changes: totalChanges,
+    ...(sanitized
+      ? {
+          metadata_hygiene_profile: sanitized.profile,
+          metadata_hygiene_total_time_minutes: sanitized.total_time_minutes,
+        }
+      : {}),
     message: finalMessage,
   };
 }
@@ -310,6 +334,8 @@ export function formatTechnicalNoteSyntheticResult(
     message: string;
     pdf_path?: string;
     total_changes: number;
+    metadata_hygiene_profile?: MetadataHygieneProfile;
+    metadata_hygiene_total_time_minutes?: number;
   },
   baseDir: string = process.cwd()
 ): GenerateTechnicalNoteSyntheticResult {
@@ -334,6 +360,12 @@ export function formatTechnicalNoteSyntheticResult(
     outputPath: relOutput,
     ...(relPdf ? { pdf_path: relPdf } : {}),
     total_changes: result.total_changes,
+    ...(result.metadata_hygiene_profile
+      ? { metadata_hygiene_profile: result.metadata_hygiene_profile }
+      : {}),
+    ...(result.metadata_hygiene_total_time_minutes !== undefined
+      ? { metadata_hygiene_total_time_minutes: result.metadata_hygiene_total_time_minutes }
+      : {}),
     message: result.message,
     next_step_hint: nextHint,
   };

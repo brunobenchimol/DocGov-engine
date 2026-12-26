@@ -18,6 +18,11 @@ import {
   assertDocGovCaseScope,
   isValidDocGovCaseScope,
 } from "../utils/paths.ts";
+import {
+  assertDocxMetadataHygiene,
+  type MetadataHygieneProfile,
+} from "../utils/openxml/metadata_hygiene_contract.ts";
+import { sanitizeDocxMetadataBuffer } from "../utils/openxml/metadata_sanitizer.ts";
 import type {
   AuditReportData,
   AuditFinding,
@@ -50,10 +55,16 @@ export async function generateAuditDocx(
   outputPath: string;
   pdf_path?: string;
   document_type?: AuditDocumentType;
+  metadata_hygiene_profile?: MetadataHygieneProfile;
+  metadata_hygiene_total_time_minutes?: number;
   message: string;
 }> {
   const resolvedAuditJson = resolve(auditJsonPath);
   const resolvedOutput = resolve(outputPath);
+  const hygiene = assertDocxMetadataHygiene(options?.metadataHygiene, {
+    allowCommentsPolicy: false,
+    context: "generate_audit_docx.metadata_hygiene",
+  });
 
   if (!isValidDocGovCaseScope(resolvedOutput)) {
     assertDocGovCaseScope(resolvedOutput, "generate_audit_docx");
@@ -96,6 +107,12 @@ export async function generateAuditDocx(
       outputPath: techRes.outputPath,
       document_type: "TECHNICAL_NOTE",
       ...(techRes.pdf_path ? { pdf_path: techRes.pdf_path } : {}),
+      ...(techRes.metadata_hygiene_profile
+        ? { metadata_hygiene_profile: techRes.metadata_hygiene_profile }
+        : {}),
+      ...(techRes.metadata_hygiene_total_time_minutes !== undefined
+        ? { metadata_hygiene_total_time_minutes: techRes.metadata_hygiene_total_time_minutes }
+        : {}),
       message: techRes.message,
     };
   }
@@ -310,7 +327,14 @@ export async function generateAuditDocx(
 </w:document>`;
   }
 
-  const outBuffer = await packageAuditDocxBuffer(documentXml);
+  const rawBuffer = await packageAuditDocxBuffer(documentXml);
+  const sanitized = hygiene
+    ? await sanitizeDocxMetadataBuffer(rawBuffer, hygiene, {
+        outputPath: resolvedOutput,
+        allowCommentsPolicy: false,
+      })
+    : undefined;
+  const outBuffer = sanitized ? sanitized.buffer : rawBuffer;
 
   const outPaths = resolveOutputPaths(resolvedOutput, outputFormat);
   const outDir = dirname(outPaths.primaryOutputPath);
@@ -355,6 +379,12 @@ export async function generateAuditDocx(
     outputPath: outPaths.primaryOutputPath,
     document_type: documentType,
     ...(pdfPath ? { pdf_path: pdfPath } : {}),
+    ...(sanitized
+      ? {
+          metadata_hygiene_profile: sanitized.profile,
+          metadata_hygiene_total_time_minutes: sanitized.total_time_minutes,
+        }
+      : {}),
     message: finalMessage,
   };
 }
@@ -365,6 +395,8 @@ export function formatGenerateAuditDocxSyntheticResult(
     message: string;
     pdf_path?: string;
     document_type?: AuditDocumentType;
+    metadata_hygiene_profile?: MetadataHygieneProfile;
+    metadata_hygiene_total_time_minutes?: number;
   },
   baseDir: string = process.cwd()
 ): GenerateAuditDocxSyntheticResult {
@@ -415,6 +447,12 @@ export function formatGenerateAuditDocxSyntheticResult(
     ...(docType !== "AUDIT_REPORT" ? { document_type: docType } : {}),
     outputPath: relOutput,
     ...(relPdf ? { pdf_path: relPdf } : {}),
+    ...(result.metadata_hygiene_profile
+      ? { metadata_hygiene_profile: result.metadata_hygiene_profile }
+      : {}),
+    ...(result.metadata_hygiene_total_time_minutes !== undefined
+      ? { metadata_hygiene_total_time_minutes: result.metadata_hygiene_total_time_minutes }
+      : {}),
     message: result.message,
     next_step_hint: nextHint,
   };

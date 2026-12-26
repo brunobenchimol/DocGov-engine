@@ -38,6 +38,7 @@ import { handleContractsCli } from "./contracts_cli.ts";
 import { printCliHelp } from "./help.ts";
 import { computeStructuralDiff } from "../core/structural_diff.ts";
 import { safeReadJsonFile } from "../utils/json.ts";
+import { parseCliMetadataHygieneFlags } from "../utils/openxml/metadata_hygiene_contract.ts";
 import type { TechnicalNoteData } from "../types/index.ts";
 
 // ============================================================================
@@ -261,9 +262,13 @@ export async function runCli(args: string[]) {
       explicitFormat || (outPath.toLowerCase().endsWith(".pdf") ? "pdf" : undefined);
 
     try {
+      const metadataHygiene = parseCliMetadataHygieneFlags(args, {
+        allowCommentsPolicy: false,
+        context: "generate_audit_docx.metadata_hygiene",
+      });
       const rawAudit = safeReadJsonFile(resolve(auditJsonPath));
       if (rawAudit?.document_type === "BID_CHALLENGE_REPRESENTATION") {
-        const res = await compileAttackChallengeDocx(rawAudit, outPath, { outputFormat });
+        const res = await compileAttackChallengeDocx(rawAudit, outPath, { outputFormat, metadataHygiene });
         console.log(
           buildSummaryMcpEnvelope({
             status: "success",
@@ -271,6 +276,8 @@ export async function runCli(args: string[]) {
             document_type: "BID_CHALLENGE_REPRESENTATION",
             outputPath: res.outputPath,
             ...(res.pdf_path ? { pdf_path: res.pdf_path } : {}),
+            ...(res.metadata_hygiene_profile ? { metadata_hygiene_profile: res.metadata_hygiene_profile } : {}),
+            ...(res.metadata_hygiene_total_time_minutes !== undefined ? { metadata_hygiene_total_time_minutes: res.metadata_hygiene_total_time_minutes } : {}),
             message: res.message,
             next_step_hint: "Peca de impugnacao compilada em output/.",
           }).json
@@ -279,6 +286,7 @@ export async function runCli(args: string[]) {
       }
       const res = await generateAuditDocx(auditJsonPath, outPath, {
         outputFormat,
+        metadataHygiene,
       });
       console.log(buildSummaryMcpEnvelope(formatGenerateAuditDocxSyntheticResult(res)).json);
     } catch (err: any) {
@@ -348,8 +356,13 @@ export async function runCli(args: string[]) {
         noteData = createTechnicalNoteDataFromDiff(diff, resolvedOld, resolvedNew);
       }
 
+      const metadataHygiene = parseCliMetadataHygieneFlags(args, {
+        allowCommentsPolicy: false,
+        context: "generate_technical_note_docx.metadata_hygiene",
+      });
       const res = await generateTechnicalNoteDocx(noteData, outPath, {
         outputFormat,
+        metadataHygiene,
       });
       console.log(buildSummaryMcpEnvelope(formatTechnicalNoteSyntheticResult(res)).json);
     } catch (err: any) {
@@ -400,9 +413,13 @@ export async function runCli(args: string[]) {
       explicitFormat || (outPath.toLowerCase().endsWith(".pdf") ? "pdf" : undefined);
 
     try {
+      const metadataHygiene = parseCliMetadataHygieneFlags(args, {
+        allowCommentsPolicy: false,
+        context: "generate_technical_note_docx.metadata_hygiene",
+      });
       const rawNote = safeReadJsonFile(resolve(noteJsonPath));
       if (rawNote?.document_type === "LEGAL_COUNTER_REASONING") {
-        const res = await compileDefenseCounterReasoningDocx(rawNote, outPath, { outputFormat });
+        const res = await compileDefenseCounterReasoningDocx(rawNote, outPath, { outputFormat, metadataHygiene });
         console.log(
           buildSummaryMcpEnvelope({
             status: "success",
@@ -410,6 +427,8 @@ export async function runCli(args: string[]) {
             document_type: "LEGAL_COUNTER_REASONING",
             outputPath: res.outputPath,
             ...(res.pdf_path ? { pdf_path: res.pdf_path } : {}),
+            ...(res.metadata_hygiene_profile ? { metadata_hygiene_profile: res.metadata_hygiene_profile } : {}),
+            ...(res.metadata_hygiene_total_time_minutes !== undefined ? { metadata_hygiene_total_time_minutes: res.metadata_hygiene_total_time_minutes } : {}),
             message: res.message,
             next_step_hint: "Contrarrazoes compiladas em output/.",
           }).json
@@ -418,6 +437,7 @@ export async function runCli(args: string[]) {
       }
       const res = await generateTechnicalNoteDocx(noteJsonPath, outPath, {
         outputFormat,
+        metadataHygiene,
       });
       console.log(buildSummaryMcpEnvelope(formatTechnicalNoteSyntheticResult(res)).json);
     } catch (err: any) {
@@ -453,11 +473,15 @@ export async function runCli(args: string[]) {
     explicitFormat || (outPath?.toLowerCase().endsWith(".pdf") ? "pdf" : undefined);
 
   try {
+    const metadataHygiene = parseCliMetadataHygieneFlags(args, {
+      allowCommentsPolicy: true,
+      context: "fill_docx_template.metadata_hygiene",
+    });
     const res = await processDocument(
       args[templateIdx + 1],
       args[stateIdx + 1],
       args[outIdx + 1],
-      { autoInspect: !noAutoInspect, outputFormat }
+      { autoInspect: !noAutoInspect, outputFormat, metadataHygiene }
     );
     console.log(buildSummaryMcpEnvelope(formatFillDocxTemplateSyntheticResult(res)).json);
   } catch (err: any) {
