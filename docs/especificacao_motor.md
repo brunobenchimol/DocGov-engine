@@ -1,6 +1,6 @@
-# Especificação Técnica do Motor docgov-engine (v2.0.2)
+# Especificação Técnica do Motor docgov-engine (v2.0.3)
 
-Documento normativo e especificação canônica do motor standalone `docgov-engine` (`docgov-engine v2.0.2`) e servidor MCP para o ecossistema DocGov. Consulte os registros arquiteturais completos em `docs/adr/README.md` (`ADR-E01`..`ADR-E15`).
+Documento normativo e especificação canônica do motor standalone `docgov-engine` (`docgov-engine v2.0.3`) e servidor MCP para o ecossistema DocGov. Consulte os registros arquiteturais completos em `docs/adr/README.md` (`ADR-E01`..`ADR-E16`).
 
 ---
 
@@ -14,7 +14,7 @@ Documento normativo e especificação canônica do motor standalone `docgov-engi
 3. **Neutralidade Institucional Absoluta:** O motor e seus contratos utilizam exclusivamente identificadores canônicos genéricos: `ORGAO_CONTRATANTE`, `MUNICIPIO_GENERICO`, `ORGAO_A`, `ORGAO_B`, `AGU`, `MGI`, `TCU`.
 4. **Resiliência e Cache Global (core/registry/templates/):** Matching 1-para-N contra o cache global com rastreabilidade temporal (`created_at`, `updated_at`, `age_days`, `cache_date_status`, `engine_version`, `slots_count`), retrocompatibilidade com caches legados sem datas, reancoragem automática de coordenadas (`Auto-Offset`) em drift 75%–99% e `Sanity Check` descartando entradas corrompidas.
 ### Invariantes do Motor, Lei 2 Bimodal & Orçamento `tools/list`
-- **Telemetria `tools/list` Certificada (`v2.0.1` — `ADR-E02` / `ADR-E13`):** `all = 22.825 chars (16 tools) | docs = 5.737 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 11.834 (6)`; poda `POINTER` (`<= 2048 B`, margem `<= 1800 B`) segue ordem **`P1` (intocável) / `P2` (compactável) / `P3` (podável primeiro)**.
+- **Telemetria `tools/list` Certificada (`v2.0.3` — `ADR-E02` / `ADR-E13` / `ADR-E16`):** `all = 23.773 chars (16 tools) | docs = 6.685 (6) | market = 1.553 (2) | juris = 3.704 (2) | audit = 11.834 (6)`; poda `POINTER` (`<= 2048 B`, margem `<= 1800 B`) segue ordem **`P1` (intocável) / `P2` (compactável) / `P3` (podável primeiro)**.
 - **Isolamento de 4 Domínios MCP & Agregado (`ADR-E02`):** Um único binário por SO expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name = docgov_engine_<slug>`) e o agregado `docgov_engine_all` (`--domain=all`, 16 ferramentas), com `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []` e carregamento tardio (`import()`).
 - **Guardrail de Escopo DocGov & Path Jail (`ADR-E03`, ex-`ENG-10`):** Resolução canônica independente de `process.cwd()` (`resolveWorkspacePath`), confinamento em `cases/<slug>/`, modo efêmero isolado em `%TEMP%/docgov_ephemeral_inspect/` (com defesa anti-traversal/anti-symlink) e **Blindagem de Governança, Paths Locais & Teto MCP** no `bootstrap_case` (denylist preservando arquivos de governança e código-fonte).
 - **Caps Anatômicos A3 em `state/` (`ADR-E04`):** `visao_auditoria_<stem>.md <= 18.432 B` (com offload `conteudo_integral_<stem>.md`), `indice_mestre_caso.md <= 16.384 B`, `inteiro_teor_anatomico.md <= 10.240 B` e sínteses/ondas compactas em `<= 1.800 chars`.
@@ -45,7 +45,7 @@ Documento normativo e especificação canônica do motor standalone `docgov-engi
 
 ### Qualidade, Modularidade & Índice ADR
 - **`Modularidade Estrita, Decomposição em Submódulos e Economia de Tokens` (`ADR-E15`):** Guard Duplo `scripts/check_lines.ts` exigindo **`<= 500L` e `<= 43 KB` (`44.032 B`)** em 100% dos `.ts` de `src/`, `test/`, `tests_live/` e `scripts/` (allowlist zerada), além de testes seletivos por domínio e `scripts/juris_probe.ts`.
-- **Mapa de ADRs (`docs/adr/`):** `ADR-E01` (Lei 2 Bimodal), `ADR-E02` (4 Domínios MCP), `ADR-E03` (Path Jail), `ADR-E04` (Caps A3), `ADR-E05` (Lei 3 Equalizada), `ADR-E06` (Guardrails OpenXML), `ADR-E07` (Scanners Pós-Compilação), `ADR-E08` (Highlight Default), `ADR-E09` (Centavos Inteiros), `ADR-E10` (`unpdf@^3.1.0`), `ADR-E11` (JURIS Live-First & STJ), `ADR-E12` (User-Agents sem versão), `ADR-E13` (Handshake & Spec Exporter v2), `ADR-E14` (Unicode NFC) e `ADR-E15` (Guard Duplo).
+- **Mapa de ADRs (`docs/adr/`):** `ADR-E01` (Lei 2 Bimodal), `ADR-E02` (4 Domínios MCP), `ADR-E03` (Path Jail), `ADR-E04` (Caps A3), `ADR-E05` (Lei 3 Equalizada), `ADR-E06` (Guardrails OpenXML), `ADR-E07` (Scanners Pós-Compilação), `ADR-E08` (Highlight Default), `ADR-E09` (Centavos Inteiros), `ADR-E10` (`unpdf@^3.1.0`), `ADR-E11` (JURIS Live-First & STJ), `ADR-E12` (User-Agents sem versão), `ADR-E13` (Handshake & Spec Exporter v2), `ADR-E14` (Unicode NFC), `ADR-E15` (Guard Duplo) e `ADR-E16` (Higiene OpenXML `.docx`).
 
 ---
 
@@ -132,13 +132,15 @@ Injeta os dados de `estado_caso.json` no template .docx gerado.
   - Listas decimais simples de 1 nível fora de tabelas continuam utilizando `word/numbering.xml` com sequenciamento estrito.
 - **Pipeline Híbrido de Exportação DOCX para PDF (v0.9.5 / v1.0.0):** Suporta `outputFormat: "docx" | "pdf" | "both"` com conversão de alta fidelidade visual (Word COM primário / Pure-JS fallback).
 - **Auto-Inspeção Integrada:** Salva automaticamente `state/inspecao_<stem>.json` e o espelho linear de auditoria `state/visao_auditoria_<stem>.md` na pasta `state/` do caso (auto-inspecionando o PDF gerado caso `outputFormat: "pdf"`), dispensando rodar `inspect_doc` novamente.
-- **Retorno `SUMMARY` MCP (< 1024 B, `read_file_required: false`):** Devolve `status`, `engine_version`, `outputPath`, `pdf_path` (se gerado), `inspection_path`, `visao_auditoria_path` e `next_step_hint` que orienta o acionamento direto do auditor externo sobre a visão linear gerada.
+- **Higienizador / Anonimizador OpenXML Opcional (`metadata_hygiene`, `ADR-E16`):** Quando omitido, preserva 100% do comportamento legado. Quando informado (`profile: "clean" | "institutional"`, `creator?`, `company?`, `total_time_minutes?` em `[0, 525_600]`, `comments_policy?: "keep" | "anonymize" | "strip"`), remove `docProps/custom.xml`, limpa `Application`/`Template`/`Manager` (sem falsificar MS Word), renova `w:rsidRoot` HEX8 único, remove `w:rsid*` residuais, deriva `TotalTime` apenas de `state/`, `output/` e `context.json` (clamp `[1, 480]`, fallback `1`), e trata comentários de forma determinística (`strip` falha rápido com `comments` explícito não-vazio ou expurga 100% do doador + suprime `_comments`; `anonymize` remove `word/people.xml` e grava `"Revisor"`/`"RV"` em `clean`). Em CLI: `--hygiene-profile`, `--hygiene-creator`, `--hygiene-company`, `--hygiene-total-time`, `--hygiene-comments`.
+- **Retorno `SUMMARY` MCP (< 1024 B, `read_file_required: false`):** Devolve `status`, `engine_version`, `outputPath`, `pdf_path` (se gerado), `inspection_path`, `visao_auditoria_path`, `metadata_hygiene_profile`/`metadata_hygiene_total_time_minutes` (somente quando ativo) e `next_step_hint` que orienta o acionamento direto do auditor externo sobre a visão linear gerada.
 
 ### 2.5. generate_audit_docx
 Compila o parecer executivo de auditoria de controle externo em layout vertical A4 (ZERO tabelas <w:tbl>, 100% largura útil), com sanitização de crases e enums, fichas verticais e transcrições integrais em blocos de citação recuados.
 - **Validação Fail-Fast e Exact Copy-Paste Error (v0.6.2):** Campos obrigatórios `processo_id` e `resumo_executivo` devem ser strings não-vazias; `apontamentos` deve ser array.
 - **Exportação para PDF (v0.9.5 / v1.0.0):** Suporta `outputFormat: "docx" | "pdf" | "both"` com conversão via Pipeline Híbrido.
-- **Retorno `SUMMARY` MCP (< 1024 B, `read_file_required: false`):** Devolve JSON sintético com `status`, `engine_version`, `outputPath`, `pdf_path` (se gerado), `message` e `next_step_hint`.
+- **Higiene OpenXML Opcional (`ADR-E16`):** Suporta `metadata_hygiene` (`profile`, `creator?`, `company?`, `total_time_minutes?` — rejeita `comments_policy` via `unknown_keys`) e flags CLI `--hygiene-*`.
+- **Retorno `SUMMARY` MCP (< 1024 B, `read_file_required: false`):** Devolve JSON sintético com `status`, `engine_version`, `outputPath`, `pdf_path` (se gerado), `metadata_hygiene_profile`/`metadata_hygiene_total_time_minutes` (se ativo), `message` e `next_step_hint`.
 - **Contrato Canônico de `relatorio_auditoria.json`:**
 ```json
 {
@@ -178,7 +180,8 @@ Gera Nota Técnica Comparativa de Evolução Documental ('Antes vs. Depois', Mar
 - **Modos Híbridos:** Suporta modo direto via `noteJsonPath` ou modo comparativo automático derivado a partir de `oldPath` e `newPath` (com enriquecimento opcional via `noteJsonPath`).
 - **Validação Fail-Fast e Exact Copy-Paste Error:** Validação estrita de contrato impedindo geração com campos obrigatórios ausentes.
 - **Exportação para PDF:** Suporta `outputFormat: "docx" | "pdf" | "both"` via Pipeline Híbrido (Word COM primário / Pure-JS fallback).
-- **Retorno `SUMMARY` MCP (< 1024 B, `read_file_required: false`):** Devolve `status`, `engine_version`, `document_type: "TECHNICAL_NOTE"`, `outputPath`, `pdf_path` (se gerado), `total_changes`, `message` e `next_step_hint`.
+- **Higiene OpenXML Opcional (`ADR-E16`):** Suporta `metadata_hygiene` (`profile`, `creator?`, `company?`, `total_time_minutes?` — rejeita `comments_policy` via `unknown_keys`) e flags CLI `--hygiene-*`.
+- **Retorno `SUMMARY` MCP (< 1024 B, `read_file_required: false`):** Devolve `status`, `engine_version`, `document_type: "TECHNICAL_NOTE"`, `outputPath`, `pdf_path` (se gerado), `total_changes`, `metadata_hygiene_profile`/`metadata_hygiene_total_time_minutes` (se ativo), `message` e `next_step_hint`.
 - **Contrato Canônico de `nota_tecnica.json`:**
 ```json
 {
@@ -386,7 +389,7 @@ Motor determinístico de governança de Ata de Registro de Preços e gestão de 
 ```
 
 ### 2.13. docgov_evaluate_bidding_proposals (CLI: evaluate-proposals)
-Motor determinístico da Fase Externa, Conluio Forense, Exequibilidade (75%/85%), Jogo de Planilha e Fase Recursal (Gen6 Marco 9 — `v2.0.2`).
+Motor determinístico da Fase Externa, Conluio Forense, Exequibilidade (75%/85%), Jogo de Planilha e Fase Recursal (Gen6 Marco 9 — `v2.0.3`).
 - **Parâmetros MCP / CLI:** `bidding_json_path` (CLI: `--input` / `--bidding-json`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `evaluation_stance` (`"DEFENSE"` | `"ATTACK"`), `compilation_mode` (`"PROPOSAL_JUDGMENT_OPINION"` | `"ACT_DILIGENCE_LETTER"` | `"JUDGMENT_OPINION"` | `"ACT_DILIGENCE_REPORT"` | `"BOTH"` | `"APPEAL_REASONS"` | `"APPEAL_COUNTER_REASONS"` | `"PREGOEIRO_DECISION"` | `"APPEALS_BUNDLE"` | `"ALL"` | `"NONE"`), `output_format` (`"docx"` | `"pdf"` | `"both"`). *(As chaves `case_dir` e `output_dir` foram removidas e são rejeitadas).*
 - **Modelos TIC sem DEMO, Inexequibilidade (75%/85%), Jogo de Planilha & Súmula TCU 262:** Bloqueia descaracterização para alocação de postos (`[ICT_HIDDEN_LABOR_DEDICATION_DEMO_TRAP_BLOCK]`), UST = Hora-Homem pura (`[ICT_UST_RAW_HOUR_EQUIVALENCE_SUMULA269_BLOCK]`), HST sem teto em OS (`[ICT_UNBOUNDED_TECHNICAL_HOUR_PARADOX_BLOCK]`), PF/SQUAD sem vínculo com ANS, inexequibilidade < 75% (Art. 59 § 4º -> `[INEXEQUIBILITY_75_PCT_PRESUMPTION_DILIGENCE_REQUIRED]`), garantia adicional < 85% (Art. 59 § 5º -> `[INEXEQUIBILITY_ADDITIONAL_GUARANTEE_85_PCT_REQUIRED]`), sobrepreço unitário / Jogo de Planilha (`[UNIT_PRICE_OVERPRICING_JOGO_DE_PLANILHA_BLOCK]`) e desclassificação sumária sem diligência (`[SUMULA_262_DILIGENCE_REQUIRED_BLOCK]`).
 - **Conluio entre Propostas Concorrentes (`competing_proposals_meta[]`) & Motor Forense Anti-Fraude de ACT (7 Vetores + Pilares 1 e 5 `v1.7.0`):** Auto-hidratação por `act_pdf_path`/`act_structure_json_path`, divergência > 180 dias ou autoria coincidente (`[ACT_FORENSIC_SIGNATURE_DATE_MISMATCH]`), rastros `Canva/iLovePDF/Sejda` (`[ACT_PDF_EDITING_SOFTWARE_TRACE_SUSPICION]`), perícia criptográfica Pure-JS `PKCS#7/CMS/PAdES` e `/ByteRange` (`[FORENSIC_SIGNER_IDENTITY_MISMATCH_BLOCK]`, `[FORENSIC_UNTRUSTED_OR_SELF_SIGNED_CERT_BLOCK]`, `[FORENSIC_PDF_INCREMENTAL_TAMPERING_AFTER_SIGNATURE_BLOCK]`), validador algorítmico Módulo 11 de NF-e 44 dígitos em diligências ACT Via B (`[FORENSIC_NFE_44_DIGIT_CHECK_DIGIT_INVALID_BLOCK]`, `[FORENSIC_NFE_KEY_CNPJ_OR_DATE_MISMATCH_BLOCK]`), detecção de clones `w:rsidRoot` / `w:rsidR` em `.docx` mesmo com `Author` apagado (`[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`) e detecção de autoria compartilhada/criação simultânea em propostas PDF/DOCX/XLSX (`[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]`). Todas as 6 tags `[FORENSIC_*_BLOCK]` e `[ICT_PROPOSAL_BELOW_PROFILE_FLOOR_INEXEQUIBLE]` elevam `decision` para `"REJECTED"`.
@@ -406,7 +409,7 @@ Motor determinístico da Fase Externa, Conluio Forense, Exequibilidade (75%/85%)
 - **Compilação OpenXML DOCX/PDF:** Gera `Parecer_Julgamento_Proposta_Habilitacao_e_Diligencia.docx/.pdf`, `Oficio_e_Email_Diligencia_Veracidade_ACT.docx/.pdf` (Via A ao Emissor na RFB e Via B à Licitante exigindo NF-e/NFS-e 44 dígitos, Contrato, OS e SEFIP/eSocial), `Peca_Razoes_ou_Contrarrazoes_Recurso_Administrativo.docx/.pdf` e `Decisao_Pregoeiro_e_Encaminhamento_Autoridade_Superior.docx/.pdf`.
 
 ### 2.14. docgov_audit_direct_contracting (CLI: audit-direct-contracting)
-Motor determinístico de Contratação Direta e Oportunidade Estatal (Gen6 Marco 9 — `v2.0.2`).
+Motor determinístico de Contratação Direta e Oportunidade Estatal (Gen6 Marco 9 — `v2.0.3`).
 - **Parâmetros MCP / CLI:** `direct_json_path` (CLI: `--input` / `--direct-json`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `compilation_mode` (`"DIRECT_CONTRACTING_OPINION"` | `"NONE"`), `output_format` (`"docx"` | `"pdf"` | `"both"`). *(As chaves `case_dir` e `output_dir` foram removidas e são rejeitadas).*
 - **Inexigibilidade (Art. 74 Lei 14.133 / Art. 30 Lei 13.303):** Bloqueio de atestado de exclusividade genérico (Súmula TCU 255 -> `[INVALID_EXCLUSIVITY_CERTIFICATE_BLOCK]`), exigência de mínimo de 3 NFs/contratos do fornecedor (`[INEXIGIBILITY_PRICE_PROOF_INSUFFICIENT_BLOCK]`), validador algorítmico Módulo 11 de NF-e 44 dígitos em `supplier_market_price_proofs[]` (`[FORENSIC_NFE_44_DIGIT_CHECK_DIGIT_INVALID_BLOCK]`, `[FORENSIC_NFE_KEY_CNPJ_OR_DATE_MISMATCH_BLOCK]`), detecção de sobrepreço acima da mediana saneada das NFs/contratos (`[INEXIGIBILITY_OVERPRICING_ABOVE_SUPPLIER_MARKET_PROOF_BLOCK]`) e verificação forense cruzada `quotations_forensic_meta[]` em PDF/DOCX/XLSX (`[PRICE_QUOTATION_SHARED_METADATA_SIMULATION_BLOCK]` e `[FORENSIC_DOCX_RSID_CLONE_COLLUSION_BLOCK]`).
 - **Dispensa por Valor (Art. 75 / Art. 29):** Controle anual anti-fracionamento por UG e ramo `PDM / CATMAT / CATSER` (`[EXPENSE_FRAGMENTATION_BLOCK]`).
@@ -422,7 +425,7 @@ Motor determinístico de Contratação Direta e Oportunidade Estatal (Gen6 Marco
 - **Compilação OpenXML DOCX/PDF:** Gera `Parecer_Instrucao_Inexigibilidade_Dispensa_ou_Oportunidade_Estatal.docx/.pdf`.
 
 ### 2.15. docgov_audit_demo_regime (CLI: audit-demo-regime)
-Motor determinístico em centavos inteiros e basis points para modelagem, julgamento de planilhas de custos e governança contratual no Regime de Dedicação Exclusiva de Mão de Obra (DEMO — Gen6.5 Marco 9.5.1 — `v2.0.2`).
+Motor determinístico em centavos inteiros e basis points para modelagem, julgamento de planilhas de custos e governança contratual no Regime de Dedicação Exclusiva de Mão de Obra (DEMO — Gen6.5 Marco 9.5.1 — `v2.0.3`).
 - **Parâmetros MCP / CLI:** `demo_json_path` (CLI: `--input <path_or_json>`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `output_format` (`"docx"` | `"pdf"` | `"both"`) ou propriedades estruturadas do `DemoRegimeAuditInput` direto no payload.
 - **Auditoria dos Módulos 1 a 6 (Anexo VII-D da IN SEGES nº 05/2017) & 16 Tags Bloqueantes (`[DEMO_*]`):**
   - *Módulo 1:* Salário-base vs. piso CCT (`[DEMO_MOD1_CCT_FLOOR_BELOW_NORMATIVE]`), periculosidade 30%, insalubridade (10%/20%/40%), laudo LTCAT e Súmula nº 448, II do TST em banheiros públicos de grande circulação (`[DEMO_MOD1_SUMULA448_TST_INSALUBRITY_VIOLATION]`).
@@ -451,7 +454,7 @@ Motor determinístico em centavos inteiros e basis points para modelagem, julgam
 - **Artefatos em `workspace_dir` & Guarda Bimodal (`INLINE <= 8192 B` / `POINTER <= 1800B`):** Grava `demo_regime_audit.json`, `demo_regime_audit.md`, e somente o(s) formato(s) solicitado(s) (`laudo_pericial_planilha_demo.docx` / `.pdf`; omite `pdf_path` quando `output_format="docx"` e `docx_path` quando `"pdf"`). Devolve envelope bimodal com `status`, `decision`, `artifact_path`, `inline_markdown` e sentinela `[+N_TAGS_NO_DOSSIE]` em `POINTER`.
 
 ### 2.16. docgov_audit_engineering_works (CLI: audit-engineering-works)
-Motor determinístico para auditoria de Obras e Serviços de Engenharia (Geração 6.5 — Eixo 2 — `v2.0.2`).
+Motor determinístico para auditoria de Obras e Serviços de Engenharia (Geração 6.5 — Eixo 2 — `v2.0.3`).
 - **Parâmetros MCP / CLI:** `engineering_json_path` (CLI: `--input <path_or_json>`), `workspace_dir` (CLI: `--workspace-dir` / `-w`, **diretório de saída direto** — ex.: `"cases/<nome_caso>/state"`, não acrescenta `/state` automaticamente), `output_format` (`"docx"` | `"pdf"` | `"both"`) ou propriedades estruturadas de `EngineeringWorksAuditInput` direto no payload. *(Chaves de diretório removidas como `output_dir` são rejeitadas fail-fast via `unknown_keys`)*
 - **Auditoria de BDI & Súmulas TCU (Acórdão TCU 2.622/2013, Súmulas 253 e 254):**
   - *Fórmula Algébrica & Quartis por Tipologia:* Validação matemática de `BDI = ((1 + AC + S + R) * (1 + DF) * (1 + L)) / (1 - I) - 1` (`[ENG_BDI_FORMULA_ALGEBRAIC_MISMATCH_BLOCK]`) e confronto contra os quartis referenciais do Acórdão TCU nº 2.622/2013 (`CONSTRUCAO_EDIFICIOS`, `RODOVIARIA`, `REDES_AGUA_ESGOTO`, `REDES_ENERGIA_ELETRICA`, `PORTUARIA_MARITIMA`, `FORNECIMENTO_MATERIAIS_EQUIPAMENTOS` -> `[ENG_BDI_ABOVE_TCU_2622_Q3_CEILING_BLOCK]`).
