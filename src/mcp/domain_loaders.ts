@@ -7,6 +7,7 @@ import { VERSION } from "../constants/index.ts";
 import { safeReadJsonFile } from "../utils/json.ts";
 import { resolveWorkspacePath } from "../utils/paths.ts";
 import { buildSummaryMcpEnvelope } from "../utils/mcp_hybrid_output.ts";
+import { assertDocxMetadataHygiene } from "../utils/openxml/metadata_hygiene_contract.ts";
 import {
   normalizeMcpDomains,
   type McpDomainSlug,
@@ -177,6 +178,10 @@ async function dispatchDocsTool(
       compileAttackChallengeDocx,
     } = await import("../tools/audit.ts");
     const { auditJsonPath, outputPath, outputFormat, metadata_hygiene } = toolArgs;
+    assertDocxMetadataHygiene(metadata_hygiene, {
+      allowCommentsPolicy: false,
+      context: "generate_audit_docx.metadata_hygiene",
+    });
     const resolvedAuditJson = resolveWorkspacePath(auditJsonPath);
     const resolvedOutput = resolveWorkspacePath(outputPath);
     const rawData = safeReadJsonFile(resolvedAuditJson);
@@ -219,6 +224,10 @@ async function dispatchDocsTool(
       createTechnicalNoteDataFromDiff,
     } = await import("../tools/technical_note.ts");
     const { noteJsonPath, oldPath, newPath, outputPath, outputFormat, metadata_hygiene } = toolArgs;
+    assertDocxMetadataHygiene(metadata_hygiene, {
+      allowCommentsPolicy: false,
+      context: "generate_technical_note_docx.metadata_hygiene",
+    });
     if (!outputPath) {
       throw new Error(
         "Parâmetro obrigatório 'outputPath' não fornecido para generate_technical_note_docx."
