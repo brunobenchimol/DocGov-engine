@@ -1,9 +1,10 @@
 # ADR-E04 — Caps Anatômicos A3 em `state/`
 
-- **Status:** Ativo (`v2.0.1`)
-- **Contexto:** Artefatos Markdown gerados em `state/` (`visao_auditoria_*.md`, `indice_mestre_caso.md`, `inteiro_teor_anatomico.md`) ultrapassavam tetos práticos de leitura única (`read_file` ~45 KB).
+- **Status:** Ativo (`v2.0.6`)
+- **Contexto:** Artefatos Markdown gerados em `state/` (`mapa_estrutural_*.md`, `dossie_hotspots_*.md`, `indice_mestre_caso.md`, `inteiro_teor_anatomico.md`) ultrapassavam tetos práticos de leitura única (`read_file` ~45 KB).
 - **Decisão:** Impor caps determinísticos em disco com offload transparente do conteúdo integral:
-  - `visao_auditoria_<stem>.md <= 18.432 B` (offload para `conteudo_integral_<stem>.md`);
+  - `mapa_estrutural_<stem>.md <= 18.432 B` (espelho estrutural puro, sem Bloco 1.3; offload para `conteudo_integral_<stem>.md`);
+  - `dossie_hotspots_<stem>.md <= 18.432 B` (Radar `Z1..Z14` + janelas `±12L`, cobrindo também `.docx`; omitido quando `includeRadar: false`);
   - `indice_mestre_caso.md <= 16.384 B`;
   - `inteiro_teor_anatomico.md <= 10.240 B`;
   - sínteses/ondas compactas de busca (`juris`/`pncp`) em `<= 1.800 chars`.

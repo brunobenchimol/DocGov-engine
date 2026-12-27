@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.5`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.6`)
 
 ---
 
@@ -10,7 +10,12 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.5`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.6`)
+
+### Patch `v2.0.6` — Refactor Puro de Higiene Documental (`mapa_estrutural_*.md`, Radar em `dossie_hotspots_*.md` & Fix `tcdf_wave3`)
+- **Corte Limpo (Zero Alias):** `state/visao_auditoria_<stem>.md` renomeado para **`state/mapa_estrutural_<stem>.md`** (espelho estrutural puro sem Bloco 1.3 `Z1..Z14`, liberando `~5–17 KB` no teto de `18.432 B`); chaves JSON unificadas para **`structural_map_path`** (em `inspect_doc`, `fill_docx_template` e `bootstrap_case`) e **`dossie_hotspots_path`** (substituindo `dossie_path`).
+- **Radar `Z1..Z14` Consolidado + `includeRadar` (`--no-radar`):** Bloco 1.3 isolado em `state/dossie_hotspots_<stem>.md` (novo helper `src/tools/inspect/docx_radar_artifact.ts` fecha o gap DOCX; regex Z12 aceita `[P]`/`[T.R]`) + `matriz_zonas_caso.md` (`> 40` hits). Flag opcional `includeRadar?: boolean` em `inspect_doc` e `bootstrap_case` (`docs = 6.866 / 8.000`, `all = 24.793 / 30.000`); `fill_docx_template` (`autoInspect: true`) usa `includeRadar: false` internamente. `impugnation_zones` permanece no JSON bruto para `--diff`.
+- **Fixes Cirúrgicos:** (a) corrida assíncrona em `src/tools/juris/search_juris.ts` (drenagem em ordem determinística de `selectedProviders`, eliminando flakiness `tcdf_wave3`); (b) `bracket_coord` em MD/TXT (`text_markdown_pipeline.ts`); (c) `compactInspectionResult` preservando `dossie_hotspots_path` e `full_content_path`; (d) `structural_map_path` populado em `formatBootstrapCaseSyntheticResult`; (e) remoção do trimmer legado `< 900 B` em `document_pipelines.ts`.
 
 ### Patch `v2.0.5` — Hotfix Pós-Smoke ACT (`ENG-10`, Consórcio `3.4a` & `TABLE_COLUMN_COUNT_MISMATCH`)
 - **Isolamento `ENG-10` em `inspect_doc` (`core`/`docs`):** `isInsideDocGovCaseDir` + `isValidInspectExplicitOutputScope` (`cases/<slug>/...` + harnesses de teste) em `paths.ts`, `ephemeral_scope.ts`, `inspect.ts`, `non_docx_pipeline.ts` e `text_markdown_pipeline.ts`; bloqueia vazamento em `templates/`, `fixtures/`, `work/` e `tests/` fora de `cases/` redirecionando para `%TEMP%/docgov_ephemeral_inspect/`.

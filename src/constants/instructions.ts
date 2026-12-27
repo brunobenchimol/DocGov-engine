@@ -13,7 +13,7 @@ export const DOCX_ENGINE_INSTRUCTIONS = `Motor MCP standalone determinístico **
 
 ### Índice das 17 Ferramentas MCP
 1. **bootstrap_case** — Inicializa \`cases/<slug>/\`, extrai arquivos compactados, normaliza mídia (\`media_*\`, \`fileRenameMap\`) e pré-inspeciona entradas.
-2. **inspect_doc** — Extrai cartografia (\`toc_map\`), radar de zonas, perícia forense, diff e gera \`inspecao_<doc>.json\` e \`visao_auditoria_<doc>.md\`.
+2. **inspect_doc** — Extrai cartografia (\`toc_map\`), radar de zonas, perícia forense, diff e gera \`inspecao_<doc>.json\` e \`mapa_estrutural_<doc>.md\`.
 3. **build_docx_template** — Converte \`.docx\` em template com placeholders via \`slots_manifest.json\` e cache global.
 4. **fill_docx_template** — Injeta JSON (com suporte a \`unflatten\` e \`safeReadJsonFile\`), listas multinível (\`1.1, 1.1.1\`), tabelas Markdown, comentários e PDF.
 5. **generate_audit_docx** — Compila relatório de auditoria técnica em DOCX/PDF.

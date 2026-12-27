@@ -1,6 +1,6 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.4`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.6`).
 
 > **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E16`) e a camada cognitiva/operacional.
 
@@ -49,3 +49,4 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | `status: "CONFORME" \| "NAO_CONFORME" \| "blocked"` (`#11`–`#16`) | `status: "success" \| "error"` + **`decision`** (`APPROVED` / `APPROVED_WITH_WARNINGS` / `DILIGENCE_REQUIRED` / `REJECTED`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `background_copy.status: "started" \| "active"` (MCP `bootstrap_case`) | **`"completed"`** (ou `"idle"` quando vazio; `"started"` apenas em `detachedCli`) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
 | Cortes legados `920 / 990 / 1015 B` (`bootstrap_case`) | Orçamento bimodal Lei 2 (`INLINE <= 8192 B` / `POINTER <= 1800 B` margem / `2048 B` hard) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
+| `visao_auditoria_<stem>.md` / `audit_view_path` / `visao_auditoria_path` / `dossie_path` | **`mapa_estrutural_<stem>.md` / `structural_map_path` / `dossie_hotspots_path`** (corte limpo `v2.0.6`, zero alias) | [ADR-E04](ADR-E04-a3-anatomical-caps.md) |

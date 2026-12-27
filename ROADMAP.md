@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.5)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.6)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -19,7 +19,7 @@
 | **Patch `v2.0.3`** | `v2.0.3` | **Higienizador / Anonimizador de Metadados OpenXML (`.docx`)** — perfis `clean`/`institutional`, renovação `w:rsidRoot` + limpeza `w:rsid*`, `TotalTime` real (`state/`, `output/`, `context.json`, clamp `[1, 480]`) e `comments_policy` (`keep|anonymize|strip`) nos compiladores `.docx` existentes (zero nova tool MCP; `ADR-E16`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.4`** | `v2.0.4` | **Fundação `#17 docgov_audit_contract_lifecycle` (`act_issuance`, `Assert 38`, zero `.docx` hardcoded), Recalibração `ADR-E02` (`docs: 8k`, `market: 4k`, `juris: 4,5k`, `audit: 16,5k`, `all <= 30k`), `specs/audit_lifecycle.md` & Teste de Lote em `fill_docx_template`** | `[CONCLUÍDO]` |
 | **Patch `v2.0.5`** | `v2.0.5` | **Hotfix Pós-Smoke ACT (`ENG-10` em `inspect_doc` fora de `cases/`, Regra `3.4a` Consórcio Warning & Scanner `TABLE_COLUMN_COUNT_MISMATCH`)** — zero nova tool MCP (`0` bytes em `tools/list`) | `[CONCLUÍDO]` |
-| **Patch `v2.0.6`** | `v2.0.6` | **Refactor Puro de Higiene Documental** — desacoplamento do Radar das 14 Zonas & nomenclatura/estrutura de `visao_auditoria_*.md`, sem features novas | `[PLANEJADO]` |
+| **Patch `v2.0.6`** | `v2.0.6` | **Refactor Puro de Higiene Documental** — corte limpo para `mapa_estrutural_*.md` (sem Bloco 1.3), Radar `Z1..Z14` exclusivo em `dossie_hotspots_*.md` (incl. `.docx`), unificação `structural_map_path`/`dossie_hotspots_path`, `includeRadar`/`--no-radar` (`autoInspect: false` para radar) e fix determinístico `tcdf_wave3` | `[CONCLUÍDO]` |
 | **Patch `v2.0.7`** | `v2.0.7` | **Fan-Out Paralelo do `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
 | **Série `v2.0.8+`** | `v2.0.8+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
 | **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
@@ -65,8 +65,10 @@
 - [x] **2.0.5. Regra `3.4a` de Consórcio em `#17 docgov_audit_contract_lifecycle`:** `declared_members` vazio/omitido não bloqueia mais; retorna `APPROVED_WITH_WARNINGS` com `[ACT_ISSUANCE_CONSORTIUM_MEMBERS_UNVERIFIED_WARNING]` e item `CONSORTIUM_CONSTITUTION_TERM_CHECK` em `manual_check_items`. `declared_members` informado sem beneficiário mantém `REJECTED` (`[ACT_ISSUANCE_CONSORTIUM_NON_MEMBER_BLOCK]`).
 - [x] **2.0.5. Scanner `TABLE_COLUMN_COUNT_MISMATCH` (`src/tools/inspect/table_column_scanner.ts`):** política conservadora por largura lógica (`sum(colSpan) + gridBefore + gridAfter`): `rowLogical > baselineLogical` -> `CRITICAL` (`6 -> 11/26`), `rowLogical < baselineLogical && rowPhysical > 1` -> `HIGH`, silenciando divisórias 1-célula legadas, `w:gridSpan`/`w:vMerge`/`w:gridBefore`/`w:gridAfter` válidos, banner `R0` e linhas de comando `{{FOR}}/{{END-FOR}}/{{IF}}/{{END-IF}}` de templates crus.
 
-### PATCH `v2.0.6` — Refactor Puro de Higiene Documental `[PLANEJADO]`
-- [ ] **2.0.6:** Desacoplamento do Radar das 14 Zonas & nomenclatura/estrutura de `visao_auditoria_*.md`, sem features novas.
+### PATCH `v2.0.6` — Refactor Puro de Higiene Documental `[CONCLUÍDO]`
+- [x] **2.0.6. Desacoplamento do Radar `Z1..Z14` & Corte Limpo `mapa_estrutural_*.md`:** `state/visao_auditoria_<stem>.md` renomeado sem alias para `state/mapa_estrutural_<stem>.md` (Blocos 1.1/1.2 + `forensic_meta` + alertas pós-compilação + Bloco 2 / offload `conteudo_integral_<stem>.md`). Bloco 1.3 consolidado exclusivamente em `state/dossie_hotspots_<stem>.md` (incluindo `.docx` via `src/tools/inspect/docx_radar_artifact.ts`) + `state/matriz_zonas_caso.md` (`> 40` hits). Chaves JSON unificadas para `structural_map_path` e `dossie_hotspots_path`.
+- [x] **2.0.6. Controle `includeRadar` (`--no-radar`) & Quiet `autoInspect`:** Flag opcional `includeRadar?: boolean` em `inspect_doc` e `bootstrap_case` (default `true`; mantém `impugnation_zones` no JSON bruto para `--diff`); `fill_docx_template` (`autoInspect: true`) passa `includeRadar: false` internamente.
+- [x] **2.0.6. Fixes Cirúrgicos & `tcdf_wave3`:** Drenagem determinística em `src/tools/juris/search_juris.ts` (sem alterar `tcdf_wave3.test.ts:369`), `bracket_coord` em MD/TXT (`text_markdown_pipeline.ts`), preservação de `dossie_hotspots_path`/`full_content_path` em `compactInspectionResult`, preenchimento de `structural_map_path` em `formatBootstrapCaseSyntheticResult` e aposentadoria do trimmer legado `< 900 B` em `document_pipelines.ts`.
 
 ### PATCH `v2.0.7` — Fan-Out Paralelo do `ingestor_extractor` `[PLANEJADO]`
 - [ ] **2.0.7:** Fan-Out paralelo do `ingestor_extractor` para extração/ingestão de documentos em lote sobre o domínio `docs`.

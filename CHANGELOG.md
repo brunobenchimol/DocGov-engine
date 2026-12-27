@@ -6,6 +6,27 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.6] - 2026-12-26 — Refactor Puro de Higiene Documental (`mapa_estrutural_*.md`, Radar em `dossie_hotspots_*.md` & Fix `tcdf_wave3`)
+
+### Changed
+- **Corte Limpo (Zero Alias):** renomeado `state/visao_auditoria_<stem>.md` para **`state/mapa_estrutural_<stem>.md`** (espelho estrutural puro com `forensic_meta`, alertas pós-compilação, Blocos 1.1/1.2, `template_match`, `form_fields`, sub-tabelas/checkboxes e Bloco 2 / offload `conteudo_integral_<stem>.md`, **sem** Bloco 1.3 `Z1..Z14`).
+- **Unificação de Chaves JSON:** `inspect_doc.audit_view_path`, `fill_docx_template.visao_auditoria_path` e itens de `bootstrap_case` unificados para **`structural_map_path`** (passando a ser populado em `formatBootstrapCaseSyntheticResult`); `inspect_doc.dossie_path` unificado para **`dossie_hotspots_path`**.
+- **Radar `Z1..Z14` Exclusivo em `dossie_hotspots_<stem>.md` (incl. `.docx`):** `renderCartographyMarkdownBlock` decomposto em `renderStructuralCartographyBlock` e `renderImpugnationRadarBlock` (`src/core/cartography_markdown.ts`); novo helper `src/tools/inspect/docx_radar_artifact.ts` fecha o gap onde `.docx` não gerava `dossie_hotspots_<stem>.md` (e regex `Z12` expandido para `[P]`/`[T.R]`).
+- **Trimmer Legado Aposentado:** removido o corte `< 900 B` pretty-printed em `formatInspectDocSyntheticResult` (`src/tools/inspect/document_pipelines.ts`); compactação `POINTER <= 1800/2048 B` ocorre exclusivamente em `buildInspectHybridEnvelope` (Lei 2 Bimodal).
+- **Orçamento `tools/list` Atualizado (`ADR-E02`):** `docs = 6.866 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 24.793 / 30.000` chars (`instructions = 3.535 B / 4.096 B`).
+
+### Added
+- **Parâmetro `includeRadar?: boolean` (CLI `--no-radar` via `src/cli/docs_cli_flags.ts`):** exposto em `inspect_doc` e `bootstrap_case` (default `true`). Quando `false`, omite `dossie_hotspots_<stem>.md`, a §2 de 14 zonas em `indice_mestre_caso.md` e `matriz_zonas_caso.md`, preservando `impugnation_zones` no JSON bruto para `--diff` / `zones_delta`.
+- **Quiet `autoInspect` em `fill_docx_template`:** passa `includeRadar: false` internamente ao inspecionar o output compilado, eliminando ruído `Z1..Z14` e a gravação silenciosa de `dossie_hotspots_<stem>.md` em `outputFormat: "pdf"`.
+- **Suíte `test/docs/structural_map_and_radar_split.test.ts`:** valida geração DOCX de `dossie_hotspots_`, `includeRadar: false` com preservação de `--diff` e `bootstrapCase` com `structural_map_path`.
+
+### Fixed
+- **Corrida Assíncrona em `src/tools/juris/search_juris.ts` (`tcdf_wave3.test.ts:369`):** resultados de `Promise.all(providerTasks)` agora são acumulados localmente e drenados na ordem determinística de `selectedProviders`, eliminando flakiness `["TCDF", "TCE-CE"]` vs `["TCE-CE", "TCDF"]` em `windows-latest` sem alterar o teste.
+- **Bug `bracket_coord` em MD/TXT (`src/tools/inspect/text_markdown_pipeline.ts`):** preenchidos `bracket_coord`, `coord`, `page` e `pages: []` em `fakeExtraction`, reabilitando janelas `±12L` no Bloco 2 de `dossie_hotspots_<stem>.md` para `.md`/`.txt`.
+- **`compactInspectionResult` (`src/tools/inspect/toc_and_compactor.ts`):** preservados `full_content_path` e `dossie_hotspots_path` no modo compacto.
+
+---
+
 ## [2.0.5] - 2026-12-26 — Hotfix Pós-Smoke ACT (`ENG-10`, Consórcio `3.4a` & `TABLE_COLUMN_COUNT_MISMATCH`)
 
 ### Added
