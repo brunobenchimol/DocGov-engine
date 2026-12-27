@@ -21,53 +21,60 @@ const PRIORITY: Record<OutlineHeadingSource, number> = {
   lexical: 1,
 };
 
-// Preposições, artigos e conjunções que denunciam linha quebrada no meio da frase (Ajuste #3b)
+// Preposições, artigos e conjunções que denunciam linha quebrada no meio da frase
 const DANGLING_TRAILING_STOPWORD_RE =
   /\b(?:de|da|do|dos|das|a|o|os|as|à|em|no|na|nos|nas|para|com|por|que|e|ou|se|ao|aos|pelo|pela|entre|sobre|sob)$/i;
 
-// Verbos e locuções típicas de corpo de cláusula (não de título)
+// Verbos e locuções típicas de corpo de cláusula (nunca título em mixed case)
 const BODY_VERB_OR_CLAUSE_RE =
-  /\b(?:devera|deverao|podera|poderao|sera|serao|exige-se|fica\s+vedad|a\s+contratada|o\s+contratante|o\s+licitante|no\s+prazo\s+de|nos\s+termos\s+d|a\s+contar\s+d|em\s+caso\s+de|mediante\s+apresentacao|tem\s+por\s+objeto)\b/i;
+  /\b(?:devera|deverao|podera|poderao|sera|serao|serao observadas|exige-se|fica\s+vedad|a\s+contratada|o\s+contratante|o\s+licitante|no\s+prazo\s+de|nos\s+termos\s+d|a\s+contar\s+d|em\s+caso\s+de|mediante\s+apresentacao|tem\s+por\s+objeto|a\s+plataforma\s+deve|o\s+atraso\s+superior|o\s+presente\s+contrato|fazem\s+parte\s+integrante|a\s+devolucao\s+da|o\s+prazo\s+de\s+vigencia|este\s+contrato|as\s+partes)\b/i;
 
-// Unidades de medida/tempo comuns que nunca formam capítulo numerado sem ponto (Ajuste #2)
 const NUMERIC_UNIT_BLOCK_RE =
   /^\d{1,2}\s+(?:DIAS|MESES|HORAS|ANOS|REAIS|UNIDADES)\b/;
 
-// Prefixos estruturais fortes (independentes de tipo documental)
+const FORMULA_OR_EQUATION_RE =
+  /[=<>].*[+\-*/x×]|^[A-Z]\s*=\s*\(/;
+
+const DEEP_NUMBERING_RE = /^(\d{1,2}(?:\.\d{1,2}){2,})\.?\s+/;
+
+const MACRO_PREFIX_NORM_RE =
+  /^(?:EDITAL|CLAUSULA|CAPITULO|SECAO|ANEXO|ADENDO|APENDICE|TERMO DE REFERENCIA|ESTUDO TECNICO PRELIMINAR|MINUTA|ATA DE REGISTRO|PLANILHA)\b/;
+
+const MACRO_COMMA_LOWER_PROSE_RE =
+  /^(?:EDITAL|CL[ÁA]USULA|CAP[IÍ]TULO|SE[ÇC][ÃA]O|ANEXO|ADENDO|AP[EÊ]NDICE|TERMO DE REFER[EÊ]NCIA|ESTUDO T[EÉ]CNICO PRELIMINAR|MINUTA(?:\s+D[EO]\s+CONTRATO)?|ATA DE REGISTRO|PLANILHA)\s*,\s+[a-zà-öø-ÿ]/;
+
 const STRONG_STRUCTURAL_PREFIX_RE =
   /^(?:EDITAL|PREAMBULO|CLAUSULA|SECAO|CAPITULO|TITULO|ANEXO|APENDICE|ADENDO|TERMO DE REFERENCIA|ESTUDO TECNICO PRELIMINAR|PROJETO BASICO|PLANILHA|MINUTA DE CONTRATO|MINUTA DO CONTRATO|ATA DE REGISTRO|TERMO ADITIVO|ADITIVO|PARECER|NOTA TECNICA|DESPACHO|RELATORIO|DISPOSICOES GERAIS|DISPOSICOES FINAIS)\b/;
 
-// Prefixos secundários (exigem ALL CAPS ou forma curta de título sem verbo de corpo)
 const SECONDARY_STRUCTURAL_PREFIX_RE =
   /^(?:ESPECIFICACOES TECNICAS|ESPECIFICACAO TECNICA|HABILITACAO|DA HABILITACAO|QUALIFICACAO|DA QUALIFICACAO|OBJETO|DO OBJETO|OBRIGACOES|DAS OBRIGACOES|SANCOES|DAS SANCOES|VIGENCIA|PAGAMENTO|FISCALIZACAO|JUSTIFICATIVA)\b/;
 
-function cleanLine(raw: string): string {
-  return (raw || "").replace(/\s+/g, " ").trim();
-}
-
-function isAllCapsText(text: string): boolean {
-  return /[A-ZÀ-ÖØ-Þ]/.test(text) && text === text.toUpperCase();
-}
-
-function countWords(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
-}
+const cleanLine = (raw: string): string => (raw || "").replace(/\s+/g, " ").trim();
+const isAllCapsText = (text: string): boolean => /[A-ZÀ-ÖØ-Þ]/.test(text) && text === text.toUpperCase();
+const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+const isLowercaseListPrefix = (text: string): boolean => /^(?:[a-z]|[ivxlcdm]+)\s*[\.\-\)]\s+/.test(text);
 
 function firstAlphaIsLower(text: string): boolean {
   const m = text.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/);
-  if (!m) return false;
-  const ch = m[0];
-  return ch === ch.toLowerCase() && ch !== ch.toUpperCase();
+  return Boolean(m && m[0] === m[0].toLowerCase() && m[0] !== m[0].toUpperCase());
 }
 
-function isLowercaseListPrefix(text: string): boolean {
-  // Rejeita alíneas minúsculas e letras isoladas (i., ii., iv., a), b)) em caixa ORIGINAL
-  return /^(?:[a-z]|[ivxlcdm]+)\s*[\.\-\)]\s+/.test(text);
+function isMacroCommaContinuation(trimmed: string): boolean {
+  const m = trimmed.match(
+    /^(?:edital|cl[áa]usula|cap[ií]tulo|se[çc][ãa]o|anexo|adendo|ap[eê]ndice|termo de refer[eê]ncia|estudo t[eé]cnico preliminar|minuta(?:\s+d[eo]\s+contrato)?|ata de registro|planilha)\s*,\s+(\S)/i
+  );
+  if (m && /^[a-zà-öø-ÿ]/.test(m[1])) return true;
+  return MACRO_COMMA_LOWER_PROSE_RE.test(trimmed);
+}
+
+export function isMacroStructuralHeadingTitle(raw: string): boolean {
+  const trimmed = cleanLine(raw);
+  if (!trimmed || firstAlphaIsLower(trimmed) || isMacroCommaContinuation(trimmed)) return false;
+  return MACRO_PREFIX_NORM_RE.test(normalizeText(trimmed));
 }
 
 function looksLikeBodySentence(trimmed: string, nextLineOnSamePage?: string): boolean {
-  const norm = normalizeText(trimmed);
-  if (BODY_VERB_OR_CLAUSE_RE.test(norm)) return true;
+  if (BODY_VERB_OR_CLAUSE_RE.test(normalizeText(trimmed))) return true;
   if (DANGLING_TRAILING_STOPWORD_RE.test(trimmed)) return true;
   if (nextLineOnSamePage) {
     const nextTrim = cleanLine(nextLineOnSamePage);
@@ -77,86 +84,113 @@ function looksLikeBodySentence(trimmed: string, nextLineOnSamePage?: string): bo
 }
 
 function normalizeHeaderKey(text: string): string {
-  return normalizeText(cleanLine(text))
-    .replace(/\b\d+\b/g, "#")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeText(cleanLine(text)).replace(/\b\d+\b/g, "#").replace(/\s+/g, " ").trim();
 }
 
 /**
- * Avalia se uma linha de texto cru é candidata a heading na Camada 3 (Fallback Léxico),
- * avaliando caixa original ANTES de normalizeText().toUpperCase().
+ * Higiene universal aplicada sobre TODAS as camadas de PDF
+ * (`outline`, `struct_tree`, `typography` e `lexical`).
+ * Retorna `{ ok, isDeepAllCaps }` para rebaixar profundidade >= 3 ALL CAPS à prioridade secundária.
+ */
+export function evaluateUniversalPdfHeadingHygiene(
+  rawText: string
+): { ok: boolean; isDeepAllCaps: boolean } {
+  const trimmed = cleanLine(rawText);
+  if (!trimmed || trimmed.length < 3 || trimmed.length > 140) return { ok: false, isDeepAllCaps: false };
+  if (trimmed.includes(" | ")) return { ok: false, isDeepAllCaps: false };
+  if (/^[a-zà-öø-ÿ]/.test(trimmed)) return { ok: false, isDeepAllCaps: false };
+  if (isLowercaseListPrefix(trimmed)) return { ok: false, isDeepAllCaps: false };
+  if (/[,;]$/.test(trimmed)) return { ok: false, isDeepAllCaps: false };
+  if (FORMULA_OR_EQUATION_RE.test(trimmed)) return { ok: false, isDeepAllCaps: false };
+  if (isMacroCommaContinuation(trimmed)) return { ok: false, isDeepAllCaps: false };
+
+  const isAllCaps = isAllCapsText(trimmed);
+  const norm = normalizeText(trimmed);
+
+  // Profundidade >= 3 (ex.: 11.1.1., 11.4.22, 20.21.4.3.8)
+  if (DEEP_NUMBERING_RE.test(trimmed)) {
+    if (isAllCaps && trimmed.length <= 80 && !/[.:]$/.test(trimmed) && !BODY_VERB_OR_CLAUSE_RE.test(norm)) {
+      return { ok: true, isDeepAllCaps: true };
+    }
+    return { ok: false, isDeepAllCaps: false };
+  }
+
+  // Exceção macro-estrutural (não continuação de frase)
+  const isMacro = isMacroStructuralHeadingTitle(trimmed);
+  if (isMacro) {
+    if (countWords(trimmed) <= 12 && !BODY_VERB_OR_CLAUSE_RE.test(norm)) {
+      if (!/[.:]$/.test(trimmed) || isAllCaps || /^CL[ÁA]USULA\s+\d+[ªºa°]?\.?$/i.test(trimmed)) {
+        return { ok: true, isDeepAllCaps: false };
+      }
+    }
+    return { ok: false, isDeepAllCaps: false };
+  }
+
+  // Frases de corpo corrido em mixed case (mesmo em outline / struct_tree / typography)
+  if (!isAllCaps) {
+    if (/[.:]$/.test(trimmed)) return { ok: false, isDeepAllCaps: false };
+    if (countWords(trimmed) > 12) return { ok: false, isDeepAllCaps: false };
+    if (BODY_VERB_OR_CLAUSE_RE.test(norm)) return { ok: false, isDeepAllCaps: false };
+  }
+
+  return { ok: true, isDeepAllCaps: false };
+}
+
+/**
+ * Avalia se uma linha de texto cru é candidata na Camada 3 (Fallback Léxico),
+ * após higiene universal e caixa original pré-normalizeText().
  */
 export function isLexicalHeadingCandidate(
   text: string,
   nextLineOnSamePage?: string
 ): boolean {
   const trimmed = cleanLine(text);
-  if (!trimmed || trimmed.length < 3 || trimmed.length > 140) return false;
-  if (trimmed.includes(" | ")) return false;
-  if (/[;,]$/.test(trimmed)) return false;
-  if (isLowercaseListPrefix(trimmed)) return false;
-  if (/^[a-zà-öø-ÿ]/.test(trimmed)) return false;
+  const hygiene = evaluateUniversalPdfHeadingHygiene(trimmed);
+  if (!hygiene.ok) return false;
+  if (hygiene.isDeepAllCaps) return true;
 
   const isAllCaps = isAllCapsText(trimmed);
   const norm = normalizeText(trimmed);
 
-  // Ajuste #2: capítulos ALL CAPS numerados sem ponto (ex.: "7 JULGAMENTO", "10 HABILITAÇÃO")
+  // Capítulos ALL CAPS numerados sem ponto (ex.: "7 JULGAMENTO", "10 HABILITAÇÃO")
   if (isAllCaps && !/[.,;]$/.test(trimmed)) {
     const noDotMatch = trimmed.match(/^(\d{1,2})\s+([A-ZÀ-ÖØ-Þ]{2,}.*)$/);
     if (noDotMatch) {
       const letters = (trimmed.match(/[A-ZÀ-ÖØ-Þ]/g) || []).length;
-      if (letters >= 3 && !NUMERIC_UNIT_BLOCK_RE.test(norm)) {
-        return true;
-      }
+      if (letters >= 3 && !NUMERIC_UNIT_BLOCK_RE.test(norm)) return true;
     }
   }
 
-  // Numeração com delimitador explícito (decimal hierárquico ou romano ESTRITAMENTE maiúsculo)
+  // Numeração com delimitador explícito (decimal ou romano ESTRITAMENTE maiúsculo)
   const decimalDelimMatch = trimmed.match(
     /^(\d{1,2}(?:\.\d{1,2}){0,2})(?:\.\s+|\s*[-–—]\s+)([A-ZÀ-ÖØ-Þ].*)$/
   );
-  const decimalSubNoDotMatch = trimmed.match(
-    /^(\d{1,2}\.\d{1,2})\s+([A-ZÀ-ÖØ-Þ].*)$/
-  );
+  const decimalSubNoDotMatch = trimmed.match(/^(\d{1,2}\.\d{1,2})\s+([A-ZÀ-ÖØ-Þ].*)$/);
   const romanMatch = trimmed.match(
     /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\s*[\.\-–—\)]\s+([A-ZÀ-ÖØ-Þ].*)$/
   );
 
   if (decimalDelimMatch || decimalSubNoDotMatch || romanMatch) {
-    if (isAllCaps && !/\.$/.test(trimmed) && !BODY_VERB_OR_CLAUSE_RE.test(norm)) {
-      return true;
-    }
+    if (isAllCaps && !/\.$/.test(trimmed) && !BODY_VERB_OR_CLAUSE_RE.test(norm)) return true;
     const prefix = decimalDelimMatch?.[1] || decimalSubNoDotMatch?.[1] || "";
     const depth = prefix ? prefix.split(".").length : 1;
-    // Ajuste #3: anti-prosa quebrada para depth <= 2 mixed case
-    if (
+    return (
       depth <= 2 &&
       trimmed.length <= 80 &&
       !/[\.:]$/.test(trimmed) &&
       countWords(trimmed) <= 9 &&
       !looksLikeBodySentence(trimmed, nextLineOnSamePage)
-    ) {
-      return true;
-    }
-    return false;
+    );
   }
 
-  // Prefixos estruturais agnósticos (somente se 1ª letra original for maiúscula)
   if (firstAlphaIsLower(trimmed)) return false;
 
-  if (STRONG_STRUCTURAL_PREFIX_RE.test(norm)) {
-    if (trimmed.length <= 120 && !/\.$/.test(trimmed)) {
-      if (isAllCaps || !BODY_VERB_OR_CLAUSE_RE.test(norm)) {
-        return true;
-      }
-    }
+  if (STRONG_STRUCTURAL_PREFIX_RE.test(norm) && trimmed.length <= 120 && !/\.$/.test(trimmed)) {
+    if (isAllCaps || !BODY_VERB_OR_CLAUSE_RE.test(norm)) return true;
   }
 
   if (SECONDARY_STRUCTURAL_PREFIX_RE.test(norm)) {
-    if (isAllCaps && trimmed.length <= 100 && !/\.$/.test(trimmed)) {
-      return true;
-    }
+    if (isAllCaps && trimmed.length <= 100 && !/\.$/.test(trimmed)) return true;
     if (
       trimmed.length <= 70 &&
       !/[\.:]$/.test(trimmed) &&
@@ -189,8 +223,7 @@ function buildRunningHeaderBlacklist(
 ): Set<string> {
   const blacklist = new Set<string>();
   const resolvedPageCount =
-    pageCount ??
-    new Set(entries.map((e) => e.page).filter((p): p is number => p !== undefined)).size;
+    pageCount ?? new Set(entries.map((e) => e.page).filter((p): p is number => p !== undefined)).size;
   if (resolvedPageCount < 3) return blacklist;
 
   const threshold = Math.max(3, Math.ceil(resolvedPageCount * 0.4));
@@ -214,35 +247,30 @@ function isTypographyHeadingCandidate(
   meta: PdfLineTypographyMeta | undefined,
   bodyFontSize: number | undefined,
   nextLineOnSamePage?: string
-): boolean {
-  if (!meta || bodyFontSize === undefined || bodyFontSize <= 0) return false;
-  if (trimmed.length < 3 || trimmed.length > 140) return false;
-  if (trimmed.includes(" | ")) return false;
-  if (/[;,]$/.test(trimmed)) return false;
-  if (isLowercaseListPrefix(trimmed)) return false;
-  if (/^[a-zà-öø-ÿ]/.test(trimmed)) return false;
+): { ok: boolean; isDeepAllCaps: boolean } {
+  if (!meta || bodyFontSize === undefined || bodyFontSize <= 0) {
+    return { ok: false, isDeepAllCaps: false };
+  }
+  const hygiene = evaluateUniversalPdfHeadingHygiene(trimmed);
+  if (!hygiene.ok) return { ok: false, isDeepAllCaps: false };
 
-  const isLargerFont =
-    meta.fontSize >= bodyFontSize * 1.15 && meta.fontSize - bodyFontSize >= 1.2;
-  if (isLargerFont) {
-    if (/\.$/.test(trimmed) && (trimmed.length > 95 || countWords(trimmed) > 14)) {
-      return false;
-    }
-    return true;
+  // Títulos reais com fonte destacada acima da mediana do corpo
+  if (meta.fontSize >= bodyFontSize * 1.15 && meta.fontSize - bodyFontSize >= 1.2) {
+    return { ok: true, isDeepAllCaps: hygiene.isDeepAllCaps };
   }
 
+  // Negrito no mesmo tamanho do corpo: régua estrita (<= 85 chars, sem [.,;:], verbo ou continuação minúscula)
   if (
     meta.isBold === true &&
     meta.fontSize >= bodyFontSize - 0.1 &&
-    trimmed.length <= 100 &&
-    !/[.;,]$/.test(trimmed) &&
-    countWords(trimmed) <= 12 &&
+    trimmed.length <= 85 &&
+    !/[.,;:]$/.test(trimmed) &&
     !looksLikeBodySentence(trimmed, nextLineOnSamePage)
   ) {
-    return true;
+    return { ok: true, isDeepAllCaps: hygiene.isDeepAllCaps };
   }
 
-  return false;
+  return { ok: false, isDeepAllCaps: false };
 }
 
 function findMatchingEntryOnPage(
@@ -275,21 +303,13 @@ export interface LayeredHeadingsInput {
 }
 
 /**
- * Mescla ADITIVA das camadas 1–3 com deduplicação por prioridade:
- * outline > struct_tree > typography > lexical (Ajuste #1).
- * Em DOCX/MD preserva docx_style/markdown com prioridade equivalente a outline.
+ * Mescla ADITIVA das camadas 1–3 com higiene universal em TODAS as camadas PDF
+ * e deduplicação por prioridade: outline > struct_tree > typography > lexical.
  */
 export function detectOutlineHeadingsLayered(
   input: LayeredHeadingsInput
 ): OutlineHeadingItem[] {
-  const {
-    entries,
-    pdfOutline,
-    structTreeHeadings,
-    lineTypographyMeta,
-    bodyFontSize,
-    pageCount,
-  } = input;
+  const { entries, pdfOutline, structTreeHeadings, lineTypographyMeta, bodyFontSize, pageCount } = input;
 
   const runningHeaders = buildRunningHeaderBlacklist(entries, pageCount);
   const entriesByPage = new Map<number, IndexedLineEntry[]>();
@@ -306,50 +326,50 @@ export function detectOutlineHeadingsLayered(
     normTitle: string;
     priority: number;
   }
-
   const candidates: Candidate[] = [];
   let syntheticOrder = 0;
 
-  // Camada 1 (PDF Bookmarks/Outline) — nunca desliga Camadas 2 e 3
+  // Camada 1 (PDF Bookmarks/Outline) — sujeita à higiene universal
   if (pdfOutline && pdfOutline.length > 0) {
     for (const bm of pdfOutline) {
-      const page = bm.targetPageNumber;
-      if (page === null) continue;
-      const matched = findMatchingEntryOnPage(entriesByPage, page, bm.title);
-      const coord = matched
-        ? matched.coord
-        : `[PAG_${String(page).padStart(3, "0")} | L0000]`;
+      if (bm.targetPageNumber === null) continue;
       const title = cleanLine(bm.title);
+      const hygiene = evaluateUniversalPdfHeadingHygiene(title);
+      if (!hygiene.ok) continue;
+      const matched = findMatchingEntryOnPage(entriesByPage, bm.targetPageNumber, title);
+      const coord = matched ? matched.coord : `[PAG_${String(bm.targetPageNumber).padStart(3, "0")} | L0000]`;
       candidates.push({
         coord,
         title,
-        page,
+        page: bm.targetPageNumber,
         ...(matched?.line !== undefined ? { line: matched.line } : {}),
-        level: bm.level,
+        level: hygiene.isDeepAllCaps ? Math.max(3, bm.level) : bm.level,
         source: "outline",
         orderIdx: matched ? entries.indexOf(matched) : syntheticOrder++ * 0.001,
         normTitle: normalizeText(title),
-        priority: PRIORITY.outline,
+        priority: hygiene.isDeepAllCaps ? 0.5 : PRIORITY.outline,
       });
     }
   }
 
-  // Camada 2a (StructTree H1..H6) — aditiva
+  // Camada 2a (StructTree H1..H6) — sujeita à higiene universal
   if (structTreeHeadings && structTreeHeadings.length > 0) {
     for (const sh of structTreeHeadings) {
-      const matched = findMatchingEntryOnPage(entriesByPage, sh.page, sh.text);
-      if (!matched) continue;
       const title = cleanLine(sh.text);
+      const hygiene = evaluateUniversalPdfHeadingHygiene(title);
+      if (!hygiene.ok) continue;
+      const matched = findMatchingEntryOnPage(entriesByPage, sh.page, title);
+      if (!matched) continue;
       candidates.push({
         coord: matched.coord,
         title,
         page: sh.page,
         ...(matched.line !== undefined ? { line: matched.line } : {}),
-        level: sh.level,
+        level: hygiene.isDeepAllCaps ? Math.max(3, sh.level) : sh.level,
         source: "struct_tree",
         orderIdx: entries.indexOf(matched),
         normTitle: normalizeText(title),
-        priority: PRIORITY.struct_tree,
+        priority: hygiene.isDeepAllCaps ? 0.5 : PRIORITY.struct_tree,
       });
     }
   }
@@ -364,9 +384,7 @@ export function detectOutlineHeadingsLayered(
 
     const nextEntry = entries[i + 1];
     const nextLineSamePage =
-      nextEntry && nextEntry.page === entry.page && !nextEntry.isTableRow
-        ? nextEntry.text
-        : undefined;
+      nextEntry && nextEntry.page === entry.page && !nextEntry.isTableRow ? nextEntry.text : undefined;
 
     if (entry.isExplicitHeading) {
       const source: OutlineHeadingSource = entry.headingSource ?? "docx_style";
@@ -384,12 +402,11 @@ export function detectOutlineHeadingsLayered(
       continue;
     }
 
-    const headerKey = normalizeHeaderKey(trimmed);
-    if (runningHeaders.has(headerKey)) continue;
+    if (runningHeaders.has(normalizeHeaderKey(trimmed))) continue;
 
-    const typoMeta =
-      entry.line !== undefined ? lineTypographyMeta?.[entry.line] : undefined;
-    if (isTypographyHeadingCandidate(trimmed, typoMeta, bodyFontSize, nextLineSamePage)) {
+    const typoMeta = entry.line !== undefined ? lineTypographyMeta?.[entry.line] : undefined;
+    const typoRes = isTypographyHeadingCandidate(trimmed, typoMeta, bodyFontSize, nextLineSamePage);
+    if (typoRes.ok) {
       candidates.push({
         coord: entry.coord,
         title: trimmed,
@@ -398,12 +415,13 @@ export function detectOutlineHeadingsLayered(
         source: "typography",
         orderIdx: i,
         normTitle: normalizeText(trimmed),
-        priority: PRIORITY.typography,
+        priority: typoRes.isDeepAllCaps ? 0.5 : PRIORITY.typography,
       });
       continue;
     }
 
     if (isLexicalHeadingCandidate(trimmed, nextLineSamePage)) {
+      const hygiene = evaluateUniversalPdfHeadingHygiene(trimmed);
       candidates.push({
         coord: entry.coord,
         title: trimmed,
@@ -412,34 +430,26 @@ export function detectOutlineHeadingsLayered(
         source: "lexical",
         orderIdx: i,
         normTitle: normalizeText(trimmed),
-        priority: PRIORITY.lexical,
+        priority: hygiene.isDeepAllCaps ? 0.5 : PRIORITY.lexical,
       });
     }
   }
 
-  // Deduplicação por prioridade (por coord e por título na mesma página)
   const bestByCoord = new Map<string, Candidate>();
   for (const cand of candidates) {
     const existing = bestByCoord.get(cand.coord);
-    if (!existing || cand.priority > existing.priority) {
-      bestByCoord.set(cand.coord, cand);
-    }
+    if (!existing || cand.priority > existing.priority) bestByCoord.set(cand.coord, cand);
   }
 
   const dedupedByPageTitle = new Map<string, Candidate>();
   for (const cand of bestByCoord.values()) {
     const key = `${cand.page ?? "DOC"}::${cand.normTitle}`;
     const existing = dedupedByPageTitle.get(key);
-    if (!existing || cand.priority > existing.priority) {
-      dedupedByPageTitle.set(key, cand);
-    }
+    if (!existing || cand.priority > existing.priority) dedupedByPageTitle.set(key, cand);
   }
 
-  const sorted = Array.from(dedupedByPageTitle.values()).sort(
-    (a, b) => a.orderIdx - b.orderIdx
-  );
+  const sorted = Array.from(dedupedByPageTitle.values()).sort((a, b) => a.orderIdx - b.orderIdx);
 
-  // Deduplica cabeçalhos idênticos em páginas adjacentes (exceto outline nativo)
   const finalOut: OutlineHeadingItem[] = [];
   for (const c of sorted) {
     const prev = finalOut[finalOut.length - 1];

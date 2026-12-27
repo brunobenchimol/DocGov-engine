@@ -101,4 +101,78 @@ describe("v2.0.7 — Split Panorâmico 273+ Páginas (<= 18.432 B), MD:L e Prote
       expect(fullLines[mdLine - 1]).toContain(coord);
     }
   });
+
+  test("prioridade estratificada preserva 100% dos macro-títulos Tier 1, reordena cronologicamente e não desperdiça > 3 KB", () => {
+    const totalPages = 273;
+    const outlineLines: string[] = [];
+    const bodyPages: string[] = [];
+    let globalLine = 0;
+
+    const macroByPage = new Map<number, string>([
+      [1, "EDITAL DE PREGÃO ELETRÔNICO Nº 01/2026"],
+      [50, "10 HABILITAÇÃO"],
+      [110, "CLÁUSULA 1ª"],
+      [200, "ANEXO I - TERMO DE REFERÊNCIA"],
+      [273, "MINUTA DE CONTRATO"],
+    ]);
+
+    for (let p = 1; p <= totalPages; p++) {
+      const pPad = String(p).padStart(3, "0");
+      globalLine++;
+      const coord = `[PAG_${pPad} | L${String(globalLine).padStart(4, "0")}]`;
+      const macro = macroByPage.get(p);
+      if (macro) {
+        outlineLines.push(`- **${coord}** ${macro}`);
+      } else {
+        outlineLines.push(`- **${coord}** ${p}.1. Submódulo Operacional Detalhado Número ${p}`);
+      }
+      bodyPages.push(`### Página ${pPad}\n- ${coord} Conteúdo integral da página ${p}.`);
+    }
+
+    const rawAuditMd = [
+      "# Mapa Estrutural: macro_273p.pdf",
+      "> Total de páginas: 273",
+      "",
+      "## 🔍 Resumo Forense de Metadados (`forensic_meta`)",
+      "- **Software Criador:** Word",
+      "",
+      "## Bloco 1: Mapa Cartográfico Estrutural",
+      "",
+      "### 1.1. Esqueleto de Títulos e Fronteiras (`outline_headings`)",
+      ...outlineLines,
+      "",
+      "### 1.2. Densidade Técnica e Tabelas de Itens (`page_signals`)",
+      "- *(Sem sinais)*",
+      "",
+      "---",
+      "",
+      "## Bloco 2: Conteúdo Integral Paginado",
+      "",
+      ...bodyPages,
+      "",
+    ].join("\n");
+
+    const res = splitAuditViewIfNeeded({
+      auditViewPath: "state/mapa_estrutural_macro_273p.md",
+      stem: "macro_273p",
+      auditMd: rawAuditMd,
+    });
+
+    const bytes = Buffer.byteLength(res.auditMd, "utf8");
+    expect(bytes).toBeLessThanOrEqual(VISUAL_AUDIT_MAX_BYTES);
+    // Não desperdiça > 3 KB quando houve truncamento
+    expect(VISUAL_AUDIT_MAX_BYTES - bytes).toBeLessThanOrEqual(3072);
+
+    // 100% dos Tier 1 sobrevivem e em ordem cronológica
+    let lastPos = -1;
+    for (const macro of macroByPage.values()) {
+      const pos = res.auditMd.indexOf(macro);
+      expect(pos).toBeGreaterThan(lastPos);
+      lastPos = pos;
+    }
+
+    // Cobertura panorâmica até a última página (Modo B 4/linha)
+    expect(res.auditMd).toMatch(/(?:PAG_001|P001)/);
+    expect(res.auditMd).toMatch(/(?:PAG_273|P273)/);
+  });
 });

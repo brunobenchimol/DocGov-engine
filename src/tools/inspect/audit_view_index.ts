@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { sanitizeControlChars } from "../../utils/text.ts";
+import { isMacroStructuralHeadingTitle } from "../../core/cartography_headings.ts";
 
 export interface FullContentIndexEntry {
   label: string;
@@ -226,13 +227,16 @@ function renderModeBuckets(
  */
 export function buildPanoramicIndexText(
   sectionIndex: FullContentIndexEntry[],
-  idxBudget: number
+  idxBudget: number,
+  preferCompactGrid: boolean = false
 ): string {
   if (sectionIndex.length === 0) return "";
   const fits = (s: string) => Buffer.byteLength(s, "utf8") <= idxBudget;
 
-  const modeA = renderModeA(sectionIndex);
-  if (fits(modeA)) return modeA;
+  if (!preferCompactGrid) {
+    const modeA = renderModeA(sectionIndex);
+    if (fits(modeA)) return modeA;
+  }
 
   const modeBPag = renderModeGrid(sectionIndex, 3, true);
   if (fits(modeBPag)) return modeBPag;
@@ -255,6 +259,10 @@ export function buildPanoramicIndexText(
     }
   }
   return best;
+}
+
+export function estimateModeBBytes(sectionIndex: FullContentIndexEntry[]): number {
+  return Buffer.byteLength(renderModeGrid(sectionIndex, 4, false), "utf8");
 }
 
 function isProtectedForensicHeading(line: string): boolean {
@@ -324,34 +332,100 @@ export function compactHeadPartForBudget(
   }
   if (fits()) return renderAll();
 
-  // Passo 2: abrevia títulos longos em 1.1 preservando MD:L
+  // Passo 2: trunca apenas TÍTULOS acima de 110 chars preservando prefixo [coord] (MD:L)
   for (const c of chunks) {
     if (c.kind !== "b11" || fits()) continue;
     c.lines = c.lines.map((l) => {
-      if (!l.startsWith("- **") || l.length <= 92) return l;
-      return l.slice(0, 89).trimEnd() + "…";
+      const m = l.match(/^(- \*\*\[[^\]]+\]\*\*(?: \(`MD:L\d+`\))? )(.+)$/);
+      if (!m) return l;
+      const title = m[2];
+      return title.length > 110 ? `${m[1]}${title.slice(0, 107).trimEnd()}…` : l;
     });
   }
   if (fits()) return renderAll();
 
-  // Passo 3: amostra distribuída de 1.1 (sempre preserva 1º, meio e último marcos)
-  for (const keepCount of [30, 18, 10, 6]) {
-    if (fits()) break;
-    for (const c of chunks) {
-      if (c.kind !== "b11") continue;
-      const items = c.lines.slice(1).filter((l) => l.startsWith("- **"));
-      if (items.length <= keepCount) continue;
-      const picked: string[] = [];
-      for (let k = 0; k < keepCount; k++) {
-        const idx = Math.floor((k * (items.length - 1)) / Math.max(1, keepCount - 1));
-        if (!picked.includes(items[idx])) picked.push(items[idx]);
+  // Passo 3: amostragem estratificada por prioridade (Tier 1 macro/ALL CAPS intocável + busca binária Tier 2)
+  const extractHeadingTitle = (line: string): string => {
+    const m = line.match(/^- \*\*\[[^\]]+\]\*\*(?: \(`MD:L\d+`\))? (.+)$/);
+    return m ? m[1].trim() : line;
+  };
+  const isTier1Line = (line: string): boolean => {
+    const title = extractHeadingTitle(line);
+    if (isMacroStructuralHeadingTitle(title)) return true;
+    const isTopLevelNumberedAllCaps =
+      /^\d{1,2}\.?\s+[A-ZÀ-ÖØ-Þ]/.test(title) &&
+      /[A-ZÀ-ÖØ-Þ]/.test(title) &&
+      title === title.toUpperCase();
+    return isTopLevelNumberedAllCaps;
+  };
+  const sampleDistributed = <T>(arr: T[], count: number): T[] => {
+    if (count <= 0) return [];
+    if (count >= arr.length) return arr.slice();
+    const out: T[] = [];
+    const used = new Set<number>();
+    for (let k = 0; k < count; k++) {
+      const idx = Math.floor((k * (arr.length - 1)) / Math.max(1, count - 1));
+      if (!used.has(idx)) {
+        used.add(idx);
+        out.push(arr[idx]);
       }
+    }
+    return out;
+  };
+
+  for (const c of chunks) {
+    if (c.kind !== "b11") continue;
+    const items = c.lines
+      .slice(1)
+      .filter((l) => l.startsWith("- **"))
+      .map((line, idx) => ({ line, idx, tier1: isTier1Line(line) }));
+    const tier1 = items.filter((it) => it.tier1);
+    const tier2 = items.filter((it) => !it.tier1);
+
+    const applyPicked = (selected: typeof items, totalCount: number) => {
+      const ordered = selected.slice().sort((a, b) => a.idx - b.idx);
+      const omitted = totalCount - ordered.length;
       c.lines = [
         c.header,
-        ...picked,
-        `- *(+${items.length - picked.length} marcos adicionais em \`${fullFileName}\`)*`,
+        ...ordered.map((x) => x.line),
+        ...(omitted > 0 ? [`- *(+${omitted} marcos adicionais em \`${fullFileName}\`)*`] : []),
         "",
       ];
+    };
+
+    // Primeiro tenta manter 100% de Tier 1 + maior quantidade possível de Tier 2 distribuído
+    applyPicked(tier1, items.length);
+    if (fits()) {
+      let lo = 0;
+      let hi = tier2.length;
+      let bestK = 0;
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        applyPicked([...tier1, ...sampleDistributed(tier2, mid)], items.length);
+        if (fits()) {
+          bestK = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      applyPicked([...tier1, ...sampleDistributed(tier2, bestK)], items.length);
+    } else {
+      // Caso extremo: nem todos os Tier 1 cabem -> amostra distribuída somente nos Tier 1
+      let lo = 1;
+      let hi = tier1.length;
+      let bestK = 1;
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        applyPicked(sampleDistributed(tier1, mid), items.length);
+        if (fits()) {
+          bestK = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      applyPicked(sampleDistributed(tier1, bestK), items.length);
     }
   }
   if (fits()) return renderAll();

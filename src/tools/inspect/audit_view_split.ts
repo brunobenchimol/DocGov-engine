@@ -11,6 +11,7 @@ import {
   buildPanoramicIndexText,
   compactHeadPartForBudget,
   estimateModeABytes,
+  estimateModeBBytes,
   extractBloco2OriginalHeading,
   type FullContentIndexEntry,
 } from "./audit_view_index.ts";
@@ -141,20 +142,22 @@ export function splitAuditViewIfNeeded(params: {
   const frameBytes = Buffer.byteLength(offloadFrame, "utf8") + 1; // +1 '\n' final
   const headBytes = Buffer.byteLength(annotatedHead, "utf8");
   const modeABytes = estimateModeABytes(sectionIndex);
+  const modeBBytes = estimateModeBBytes(sectionIndex);
   const baseHeadCap = Math.floor(maxBytes * 0.58);
+  const preferCompactGrid =
+    sectionIndex.length > 80 && maxBytes - modeABytes - frameBytes < 10_000;
+  const preferredIdxReserve = preferCompactGrid ? modeBBytes : modeABytes;
   const baseIdxCap = Math.max(200, maxBytes - baseHeadCap - frameBytes);
 
   let headBudget: number;
-  let idxBudget: number;
   if (headBytes <= baseHeadCap) {
     headBudget = headBytes;
-    idxBudget = Math.max(120, maxBytes - headBytes - frameBytes);
-  } else if (modeABytes <= baseIdxCap) {
-    idxBudget = modeABytes;
-    headBudget = Math.max(400, maxBytes - modeABytes - frameBytes);
+  } else if (preferredIdxReserve <= baseIdxCap) {
+    headBudget = Math.max(400, maxBytes - preferredIdxReserve - frameBytes);
+  } else if (preferCompactGrid) {
+    headBudget = Math.max(baseHeadCap, maxBytes - modeBBytes - frameBytes);
   } else {
     headBudget = baseHeadCap;
-    idxBudget = baseIdxCap;
   }
 
   const finalHead = compactHeadPartForBudget(
@@ -165,7 +168,11 @@ export function splitAuditViewIfNeeded(params: {
   ).trimEnd();
   const actualHeadBytes = Buffer.byteLength(finalHead, "utf8");
   const remainingIdxBudget = Math.max(100, maxBytes - actualHeadBytes - frameBytes);
-  const indexText = buildPanoramicIndexText(sectionIndex, remainingIdxBudget);
+  const indexText = buildPanoramicIndexText(
+    sectionIndex,
+    remainingIdxBudget,
+    preferCompactGrid
+  );
 
   let compactAuditMd = `${finalHead}${offloadFrame}${indexText}\n`;
   if (Buffer.byteLength(compactAuditMd, "utf8") > maxBytes) {

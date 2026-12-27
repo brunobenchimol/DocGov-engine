@@ -394,7 +394,7 @@ export async function tryExtractStructTreeHeadings(
         if (segs) parts.push(...segs);
       }
       const text = sanitizeControlChars(parts.join(" ")).replace(/\s+/g, " ").trim();
-      if (text && text.length >= 2 && text.length <= 160) {
+      if (text && text.length >= 3 && text.length <= 140 && !text.includes(" | ")) {
         headings.push({ page: pageNumber, level: hn.level, text });
       }
     }
