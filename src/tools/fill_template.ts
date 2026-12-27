@@ -299,9 +299,10 @@ export async function processDocument(
         outPaths.isExclusivePdf && pdfPath ? pdfPath : outPaths.docxPath;
       const inspResult = await inspectDocx(inspectTarget, inspectionPath, true, {
         commentsUnmatched: commentsResult.unmatched,
+        includeRadar: false,
       });
       auditViewPath =
-        inspResult.audit_view_path ?? resolve(stateDir, `visao_auditoria_${stem}.md`);
+        inspResult.structural_map_path ?? resolve(stateDir, `mapa_estrutural_${stem}.md`);
 
       const relVisao =
         relative(process.cwd(), auditViewPath).replace(/\\/g, "/") ||
@@ -310,9 +311,9 @@ export async function processDocument(
       if (pdfPath) {
         const relPdf =
           relative(process.cwd(), pdfPath).replace(/\\/g, "/") || pdfPath;
-        nextHint = `Documento compilado em PDF (${relPdf}) e visão linear de auditoria gerada automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente a visão linear (dispensado rodar inspect_doc novamente).`;
+        nextHint = `Documento compilado em PDF (${relPdf}) e mapa estrutural gerado automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente o mapa estrutural (dispensado rodar inspect_doc novamente).`;
       } else {
-        nextHint = `Documento compilado e visão linear de auditoria gerada automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente a visão linear (dispensado rodar inspect_doc novamente).`;
+        nextHint = `Documento compilado e mapa estrutural gerado automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente o mapa estrutural (dispensado rodar inspect_doc novamente).`;
       }
     } else {
       const relOutput =
@@ -352,7 +353,7 @@ export async function processDocument(
     ...(pdfPath ? { pdf_path: pdfPath } : {}),
     ...(tierUsed ? { tier_used: tierUsed } : {}),
     ...(inspectionPath ? { inspection_path: inspectionPath } : {}),
-    ...(auditViewPath ? { visao_auditoria_path: auditViewPath } : {}),
+    ...(auditViewPath ? { structural_map_path: auditViewPath } : {}),
     ...(commentsResult.commentsCount > 0 || mergedComments.length > 0
       ? { comments_count: commentsResult.commentsCount }
       : {}),
@@ -384,16 +385,16 @@ export function formatFillDocxTemplateSyntheticResult(
   const relInspection = result.inspection_path
     ? relative(baseDir, result.inspection_path).replace(/\\/g, "/")
     : undefined;
-  const relVisao = result.visao_auditoria_path
-    ? relative(baseDir, result.visao_auditoria_path).replace(/\\/g, "/")
+  const relVisao = result.structural_map_path
+    ? relative(baseDir, result.structural_map_path).replace(/\\/g, "/")
     : undefined;
 
   let nextHint: string;
   if (relVisao) {
     if (relPdf) {
-      nextHint = `Documento compilado em PDF (${relPdf}) e visão linear de auditoria gerada automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente a visão linear.`;
+      nextHint = `Documento compilado em PDF (${relPdf}) e mapa estrutural gerado automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente o mapa estrutural.`;
     } else {
-      nextHint = `Documento compilado e visão linear de auditoria gerada automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente a visão linear (dispensado rodar inspect_doc novamente).`;
+      nextHint = `Documento compilado e mapa estrutural gerado automaticamente em ${relVisao}. Próximo: acione o Auditor Externo lendo diretamente o mapa estrutural (dispensado rodar inspect_doc novamente).`;
     }
   } else {
     if (relPdf && result.outputPath.endsWith(".pdf")) {
@@ -409,7 +410,7 @@ export function formatFillDocxTemplateSyntheticResult(
     outputPath: relOutput,
     ...(relPdf ? { pdf_path: relPdf } : {}),
     ...(relInspection ? { inspection_path: relInspection } : {}),
-    ...(relVisao ? { visao_auditoria_path: relVisao } : {}),
+    ...(relVisao ? { structural_map_path: relVisao } : {}),
     ...(result.comments_count !== undefined
       ? { comments_count: result.comments_count }
       : {}),
@@ -440,17 +441,17 @@ export function formatFillDocxTemplateSyntheticResult(
       .slice(0, 3)
       .map((item) => (item.length > 36 ? `${item.slice(0, 33)}...` : item));
     if (totalUnmatched > 3) {
-      preview.push(`... (+${totalUnmatched - 3} na visao_auditoria)`);
+      preview.push(`... (+${totalUnmatched - 3} no mapa_estrutural)`);
     }
     summary.comments_unmatched = preview;
     if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 1000) {
       summary.comments_unmatched = [
         `${summary.comments_unmatched[0].slice(0, 28)}...`,
-        `+${totalUnmatched - 1} na visao_auditoria`,
+        `+${totalUnmatched - 1} no mapa_estrutural`,
       ];
     }
     if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 1000) {
-      summary.comments_unmatched = [`+${totalUnmatched} na visao_auditoria`];
+      summary.comments_unmatched = [`+${totalUnmatched} no mapa_estrutural`];
     }
   }
 

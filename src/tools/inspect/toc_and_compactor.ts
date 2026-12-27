@@ -204,7 +204,7 @@ export function compactInspectionResult(
       ? { structure_fingerprint: full.structure_fingerprint }
       : {}),
     ...(full.template_match ? { template_match: full.template_match } : {}),
-    ...(full.audit_view_path ? { audit_view_path: full.audit_view_path } : {}),
+    ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
     ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
     ...(full.pdf_forensic_meta ? { pdf_forensic_meta: full.pdf_forensic_meta } : {}),
     ...(full.scanned_pages_detected

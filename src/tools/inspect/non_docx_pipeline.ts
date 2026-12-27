@@ -55,6 +55,7 @@ export async function inspectSpreadsheetDocument(
     deferMarkdownWrite?: boolean;
     resolvedOutDir?: string;
     resolvedTargetOutputPath?: string;
+    includeRadar?: boolean;
   } = {}
 ): Promise<DocxInspectionResult> {
   const isCsv = resolvedDocx.toLowerCase().endsWith(".csv");
@@ -100,7 +101,8 @@ export async function inspectSpreadsheetDocument(
     mkdirSync(outDir, { recursive: true });
   }
 
-  const auditViewPath = resolve(outDir, `visao_auditoria_${baseStem}.md`);
+  const emitRadar = options.includeRadar !== false;
+  const auditViewPath = resolve(outDir, `mapa_estrutural_${baseStem}.md`);
   const dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
   const budgetAuditPath = resolve(
     outDir,
@@ -119,6 +121,7 @@ export async function inspectSpreadsheetDocument(
     );
     if (budgetAudit.has_budget_table) {
       rawAuditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      writeFileSync(budgetAuditPath, JSON.stringify(budgetAudit, null, 2), "utf-8");
     }
     const splitRes = splitAuditViewIfNeeded({
       auditViewPath,
@@ -133,17 +136,18 @@ export async function inspectSpreadsheetDocument(
       transientFullContentMd = splitRes.fullContentMd;
     }
 
-    let dossieMd = generateSpreadsheetHotspotsDossierMarkdown(
-      basename(resolvedDocx),
-      extraction
-    );
-    if (budgetAudit.has_budget_table) {
-      dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
-      writeFileSync(budgetAuditPath, JSON.stringify(budgetAudit, null, 2), "utf-8");
+    if (emitRadar) {
+      let dossieMd = generateSpreadsheetHotspotsDossierMarkdown(
+        basename(resolvedDocx),
+        extraction
+      );
+      if (budgetAudit.has_budget_table) {
+        dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      }
+      dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
+      writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);
+      transientDossieMd = dossieMd;
     }
-    dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
-    writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);
-    transientDossieMd = dossieMd;
   }
 
   const toc_map: DocxTocMap = {
@@ -167,9 +171,9 @@ export async function inspectSpreadsheetDocument(
     page_count: extraction.sheets.length,
     line_count: extraction.totalRows,
     ...(options.skipAuditArtifacts ? {} : {
-      audit_view_path: auditViewPath,
+      structural_map_path: auditViewPath,
       ...(transientFullContentPath ? { full_content_path: transientFullContentPath } : {}),
-      dossie_hotspots_path: dossieHotspotsPath,
+      ...(emitRadar ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
     }),
     headers: [],
     footers: [],
@@ -202,6 +206,7 @@ export async function inspectPdfDocument(
     deferMarkdownWrite?: boolean;
     resolvedOutDir?: string;
     resolvedTargetOutputPath?: string;
+    includeRadar?: boolean;
   } = {}
 ): Promise<DocxInspectionResult> {
   if (!isPdfBuffer(buffer)) {
@@ -279,7 +284,7 @@ export async function inspectPdfDocument(
   let transientPdfFullContentPath: string | undefined;
   let transientPdfFullContentMd: string | undefined;
   if (!options.skipAuditArtifacts) {
-    auditViewPath = resolve(outDir, `visao_auditoria_${baseStem}.md`);
+    auditViewPath = resolve(outDir, `mapa_estrutural_${baseStem}.md`);
     let rawAuditMd = generatePdfLinearAuditViewMarkdown(
       basename(resolvedDocx),
       extraction,
@@ -302,19 +307,21 @@ export async function inspectPdfDocument(
       transientPdfFullContentMd = splitRes.fullContentMd;
     }
 
-    dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
-    let dossieMd = generateHotspotsDossierMarkdown(
-      basename(resolvedDocx),
-      extraction,
-      cartography,
-      extractedImagesManifest
-    );
-    if (budgetAudit.has_budget_table) {
-      dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+    if (options.includeRadar !== false) {
+      dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
+      let dossieMd = generateHotspotsDossierMarkdown(
+        basename(resolvedDocx),
+        extraction,
+        cartography,
+        extractedImagesManifest
+      );
+      if (budgetAudit.has_budget_table) {
+        dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      }
+      dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
+      writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);
+      transientPdfDossieMd = dossieMd;
     }
-    dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
-    writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);
-    transientPdfDossieMd = dossieMd;
   }
 
   const toc_map: DocxTocMap = {
@@ -340,7 +347,7 @@ export async function inspectPdfDocument(
     page_signals: cartography.page_signals,
     impugnation_zones: cartography.impugnation_zones,
     toc_map,
-    ...(auditViewPath ? { audit_view_path: auditViewPath } : {}),
+    ...(auditViewPath ? { structural_map_path: auditViewPath } : {}),
     ...(transientPdfFullContentPath ? { full_content_path: transientPdfFullContentPath } : {}),
     ...(dossieHotspotsPath ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
     ...(extraction.scanned_pages_detected

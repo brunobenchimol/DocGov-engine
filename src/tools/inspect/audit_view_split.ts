@@ -1,5 +1,5 @@
 // ============================================================================
-// Split Automático de visao_auditoria_<stem>.md (<= 18 KB) e Cap de Hotspots
+// Split Automático de mapa_estrutural_<stem>.md (<= 18 KB) e Cap de Hotspots
 // docgov-engine v2.0 — src/tools/inspect/audit_view_split.ts
 // ============================================================================
 
@@ -130,7 +130,7 @@ export function capMarkdownArtifactToBytes(
 }
 
 /**
- * Quando `visao_auditoria_<stem>.md` exceder 18 KB, move o Bloco 2 verbatim para
+ * Quando `mapa_estrutural_<stem>.md` exceder 18 KB, move o Bloco 2 verbatim para
  * `conteudo_integral_<stem>.md` (com índice de linhas single-pass, offset=0)
  * e retorna a visão compacta <= 18 KB com link/índice para o arquivo integral.
  */
@@ -162,7 +162,7 @@ export function splitAuditViewIfNeeded(params: {
       headPart = normalized.slice(0, firstSectionIdx).trimEnd();
       bodyPart = normalized.slice(firstSectionIdx + 1).trim();
     } else {
-      headPart = `# Visão Linear de Auditoria — ${params.stem}`;
+      headPart = `# Mapa Estrutural — ${params.stem}`;
       bodyPart = normalized.trim();
     }
   }
@@ -179,7 +179,7 @@ export function splitAuditViewIfNeeded(params: {
   const moreIdx = sectionIndex.length - previewIndex.length;
 
   let offloadBlock = `\n\n---\n\n## Bloco 2: Offload Integral\n\n`;
-  offloadBlock += `> 📦 **Corpo bruto movido para:** [${fullFileName}](${fullFileName}) (${fullLines} linhas, ${fullKb} KB) para manter \`visao_auditoria\` <= 18 KB.\n`;
+  offloadBlock += `> 📦 **Corpo bruto movido para:** [${fullFileName}](${fullFileName}) (${fullLines} linhas, ${fullKb} KB) para manter \`mapa_estrutural\` <= 18 KB.\n`;
   offloadBlock += `> Use \`read_file\` com \`StartLine\`/\`EndLine\` sobre \`${fullFileName}\` usando o índice abaixo.\n\n`;
   offloadBlock += `### Índice Rápido de Seções\n`;
   for (const e of previewIndex) {

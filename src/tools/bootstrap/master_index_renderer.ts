@@ -79,7 +79,7 @@ export function generateCaseMasterIndexWithOffload(
   lines.push("## 1. Inventário de Documentos do Processo");
   lines.push("");
   lines.push(
-    "| Arquivo | Tipo | Tamanho (`size_bytes`) | Volume | Estrutura JSON | Visão de Auditoria | Dossiê de Hotspots | Conteúdo Integral | Zonas Ativas |"
+    "| Arquivo | Tipo | Tamanho (`size_bytes`) | Volume | Estrutura JSON | Mapa Estrutural | Dossiê de Hotspots | Conteúdo Integral | Zonas Ativas |"
   );
   lines.push(
     "| :--- | :---: | :---: | :--- | :--- | :--- | :--- | :--- | :---: |"

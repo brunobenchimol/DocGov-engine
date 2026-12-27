@@ -2,7 +2,7 @@ import { VERSION } from "../../constants/index.ts";
 import { formatAssetAnchorLine, formatCompactForensicMetaMarkdown } from "../../utils/pdf/forensic_cross_audit.ts";
 import {
   buildDocxCartography,
-  renderCartographyMarkdownBlock,
+  renderStructuralCartographyBlock,
   type DocumentCartography,
 } from "../../core/cartography.ts";
 import { formatBudgetAuditMarkdownBlock } from "../../core/budget_auditor.ts";
@@ -29,7 +29,7 @@ export function generatePdfLinearAuditViewMarkdown(
   extractedImagesManifest?: Array<Omit<ExtractedPdfImageAsset, "png_data">>
 ): string {
   const lines: string[] = [];
-  lines.push(`# Visão Linear de Auditoria: ${docName}`);
+  lines.push(`# Mapa Estrutural: ${docName}`);
   lines.push(
     `> Espelho estrutural paginado gerado por docgov-engine v${VERSION} (${extraction.pageCount} página(s), ${extraction.lineCount} linha(s)).`
   );
@@ -54,7 +54,7 @@ export function generatePdfLinearAuditViewMarkdown(
   lines.push("");
 
   lines.push(...formatCompactForensicMetaMarkdown(extraction.forensic_meta));
-  lines.push(...renderCartographyMarkdownBlock(cartography));
+  lines.push(...renderStructuralCartographyBlock(cartography));
 
   lines.push("## Bloco 2: Conteúdo Integral Paginado");
   lines.push("");
@@ -107,7 +107,7 @@ export function generateLinearAuditViewMarkdown(
   inspection: DocxInspectionResult
 ): string {
   const lines: string[] = [];
-  lines.push(`# Visão Linear de Auditoria: ${docName.normalize("NFC")}`);
+  lines.push(`# Mapa Estrutural: ${docName.normalize("NFC")}`);
   lines.push(
     `> Espelho estrutural gerado por docgov-docx v${VERSION} para leitura integral em turno único.`
   );
@@ -170,7 +170,7 @@ export function generateLinearAuditViewMarkdown(
           inspection.toc_map
         );
 
-  lines.push(...renderCartographyMarkdownBlock(cartography));
+  lines.push(...renderStructuralCartographyBlock(cartography));
 
   if (inspection.template_match) {
     const tm = inspection.template_match;
@@ -343,11 +343,11 @@ export function generateTextLinearAuditViewMarkdown(
   cartography: DocumentCartography,
   isMarkdown: boolean
 ): string {
-  let md = `# Visão Linear de Auditoria — ${fileName}\n\n`;
+  let md = `# Mapa Estrutural — ${fileName}\n\n`;
   md += `> ℹ️ **AVISO DE INGESTÃO:** Documento de ${
     isMarkdown ? "Markdown (.md)" : "Texto Puro (.txt)"
   } inspecionado com sucesso. Para máxima fidelidade visual, metadados OpenXML e parametrização de templates, recomenda-se que as minutas originais em formato binário (.docx / .pdf) estejam presentes na pasta .user_uploaded ou inputs/.\n\n`;
-  md += renderCartographyMarkdownBlock(cartography).join("\n");
+  md += renderStructuralCartographyBlock(cartography).join("\n");
   md += "\n\n---\n\n## Bloco 2: Leitura Sequencial Integral\n\n";
 
   for (const p of paragraphs) {

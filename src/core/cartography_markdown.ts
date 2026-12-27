@@ -2,6 +2,7 @@ import type {
   ImpugnationZoneId,
   DocumentCartography,
   ExtractedPdfImageAsset,
+  PdfExtractionResult,
 } from "../types/index.ts";
 import { VERSION } from "../constants/index.ts";
 import { formatAssetAnchorLine } from "../utils/pdf/forensic_cross_audit.ts";
@@ -72,14 +73,6 @@ export function renderImpugnationRadarBlock(
   return lines;
 }
 
-export function renderCartographyMarkdownBlock(
-  cartography: DocumentCartography
-): string[] {
-  const structural = renderStructuralCartographyBlock(cartography);
-  structural[0] = "## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação";
-  return [...structural, ...renderImpugnationRadarBlock(cartography)];
-}
-
 /**
  * Geração do Dossiê Executivo de Hotspots (state/dossie_hotspots_<stem>.md v0.9.0):
  * Condensa em um único arquivo o Mapa Cartográfico Completo e janelas expandidas (±12 linhas de contexto)
@@ -101,8 +94,10 @@ export function generateHotspotsDossierMarkdown(
   );
   lines.push("");
 
-  // Bloco 1: Mapa Cartográfico Completo
-  lines.push(...renderCartographyMarkdownBlock(cartography));
+  // Bloco 1: Mapa Cartográfico Estrutural + Radar Z1..Z14 (Bloco 1.3 exclusivo do dossiê)
+  const structuralBlock = renderStructuralCartographyBlock(cartography);
+  structuralBlock[0] = "## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação";
+  lines.push(...structuralBlock, ...renderImpugnationRadarBlock(cartography));
 
   // Bloco 2: Janelas Expandidas dos Hotspots
   lines.push("## Bloco 2: Janelas Expandidas dos Hotspots (±12 Linhas de Contexto)");

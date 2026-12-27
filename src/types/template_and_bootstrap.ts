@@ -119,6 +119,7 @@ export interface BootstrapCaseOptions {
   fileRenameMap?: Record<string, string>;
   waitBackground?: boolean;
   detachedCli?: boolean;
+  includeRadar?: boolean;
 }
 
 export interface BootstrapCaseInspectedDocx {
@@ -131,7 +132,7 @@ export interface BootstrapCaseInspectedDocx {
   compactStructure: DocxInspectionResult;
   forensic_meta?: DocumentForensicMeta;
   template_match?: TemplateMatchResult;
-  audit_view_path?: string;
+  structural_map_path?: string;
   dossie_hotspots_path?: string;
   full_content_path?: string;
 }
@@ -141,7 +142,7 @@ export interface BootstrapCaseInspectedPdf {
   pdfPath: string;
   structurePath: string;
   size_bytes?: number;
-  audit_view_path?: string;
+  structural_map_path?: string;
   dossie_hotspots_path?: string;
   full_content_path?: string;
   scanned_pages_detected?: number[];
@@ -194,7 +195,7 @@ export interface BootstrapCaseSyntheticDocx {
     template_id?: string;
     similarity?: number;
   };
-  audit_view_path?: string;
+  structural_map_path?: string;
 }
 
 export interface BootstrapCaseSyntheticResult extends McpDeliveryEnvelopeFields {
@@ -212,7 +213,7 @@ export interface BootstrapCaseSyntheticResult extends McpDeliveryEnvelopeFields 
   pdf_inspected?: Array<{
     filename: string;
     structure_json: string;
-    audit_view_path?: string;
+    structural_map_path?: string;
     page_count: number;
     line_count: number;
   }>;
@@ -238,9 +239,9 @@ export interface InspectDocSyntheticResult extends McpDeliveryEnvelopeFields {
   rows: number;
   paragraphs: number;
   template_match?: TemplateMatchResult;
-  audit_view_path?: string;
+  structural_map_path?: string;
   full_content_path?: string;
-  dossie_path?: string;
+  dossie_hotspots_path?: string;
   scanned_pages?: number[];
   hybrid_scan_pages_count?: number;
   assets_extracted_count?: number;
@@ -305,7 +306,7 @@ export interface ProcessDocumentResult {
   pdf_path?: string;
   tier_used?: string;
   inspection_path?: string;
-  visao_auditoria_path?: string;
+  structural_map_path?: string;
   comments_count?: number;
   comments_unmatched?: string[];
   metadata_hygiene_profile?: MetadataHygieneProfile;
@@ -319,7 +320,7 @@ export interface FillDocxTemplateSyntheticResult extends McpDeliveryEnvelopeFiel
   outputPath: string;
   pdf_path?: string;
   inspection_path?: string;
-  visao_auditoria_path?: string;
+  structural_map_path?: string;
   comments_count?: number;
   comments_unmatched?: string[];
   metadata_hygiene_profile?: MetadataHygieneProfile;

@@ -90,7 +90,7 @@ export async function inspectCaseInputsDirectory(
           compactStructure: compact,
           ...(compact.forensic_meta ? { forensic_meta: compact.forensic_meta } : {}),
           ...(compact.template_match ? { template_match: compact.template_match } : {}),
-          ...(compact.audit_view_path ? { audit_view_path: compact.audit_view_path } : {}),
+          ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
           ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
           ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
         });
@@ -131,7 +131,7 @@ export async function inspectCaseInputsDirectory(
             pdfPath,
             structurePath,
             ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
-            ...(full.audit_view_path ? { audit_view_path: full.audit_view_path } : {}),
+            ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
             ...(full.dossie_hotspots_path
               ? { dossie_hotspots_path: full.dossie_hotspots_path }
               : {}),
@@ -230,7 +230,7 @@ export async function inspectCaseInputsDirectory(
             paragraphsCount: full.line_count ?? 0,
             compactStructure: compact,
             ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
-            ...(compact.audit_view_path ? { audit_view_path: compact.audit_view_path } : {}),
+            ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
             ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
             ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
           });

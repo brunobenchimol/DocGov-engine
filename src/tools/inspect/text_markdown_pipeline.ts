@@ -44,6 +44,7 @@ export async function inspectTextOrMarkdownDocument(
     deferMarkdownWrite?: boolean;
     resolvedOutDir?: string;
     resolvedTargetOutputPath?: string;
+    includeRadar?: boolean;
   } = {}
 ): Promise<DocxInspectionResult> {
   const isMd =
@@ -113,7 +114,8 @@ export async function inspectTextOrMarkdownDocument(
     mkdirSync(outDir, { recursive: true });
   }
 
-  const auditViewPath = resolve(outDir, `visao_auditoria_${baseStem}.md`);
+  const emitRadar = options.includeRadar !== false;
+  const auditViewPath = resolve(outDir, `mapa_estrutural_${baseStem}.md`);
   const dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
 
   let transientTextAuditMd: string | undefined;
@@ -161,7 +163,7 @@ export async function inspectTextOrMarkdownDocument(
     lines: textLines,
   };
 
-  if (!options.skipAuditArtifacts) {
+  if (!options.skipAuditArtifacts && emitRadar) {
     const dossieMd = capMarkdownArtifactToBytes(
       generateHotspotsDossierMarkdown(
         basename(resolvedDocx),
@@ -186,11 +188,11 @@ export async function inspectTextOrMarkdownDocument(
     ...(options.skipAuditArtifacts
       ? {}
       : {
-          audit_view_path: auditViewPath,
+          structural_map_path: auditViewPath,
           ...(transientTextFullContentPath
             ? { full_content_path: transientTextFullContentPath }
             : {}),
-          dossie_hotspots_path: dossieHotspotsPath,
+          ...(emitRadar ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
         }),
     cartography,
     headers: [],

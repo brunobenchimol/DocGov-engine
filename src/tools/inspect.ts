@@ -83,6 +83,7 @@ import {
   attachTransientInspectMarkdown,
   writeOrDeferMarkdownArtifact,
 } from "./inspect/markdown_artifacts.ts";
+import { emitDocxHotspotsDossier } from "./inspect/docx_radar_artifact.ts";
 export { buildInspectHybridEnvelope } from "./inspect/markdown_artifacts.ts";
 
 // ============================================================================
@@ -146,6 +147,7 @@ export async function inspectDocx(
     skipOutputWrite?: boolean;
     deferMarkdownWrite?: boolean;
     commentsUnmatched?: string[];
+    includeRadar?: boolean;
   } = {}
 ): Promise<DocxInspectionResult> {
   const resolvedDocx = resolveExistingPathNfc(resolve(docxPath));
@@ -412,30 +414,43 @@ export async function inspectDocx(
   rawResult.template_match = template_match;
 
   let transientAuditMd: string | undefined;
+  let transientDossieMd: string | undefined;
   let transientFullContentMd: string | undefined;
   if (!options.skipAuditArtifacts) {
     const stemNfc = baseStem.normalize("NFC");
-    const auditViewPath = resolve(outDir, `visao_auditoria_${stemNfc}.md`);
+    const docDisplayName = basename(resolvedDocx).normalize("NFC");
+    const structuralMapPath = resolve(outDir, `mapa_estrutural_${stemNfc}.md`);
 
-    let rawAuditMd = generateLinearAuditViewMarkdown(
-      basename(resolvedDocx).normalize("NFC"),
-      rawResult
-    );
+    let rawAuditMd = generateLinearAuditViewMarkdown(docDisplayName, rawResult);
     if (budgetAudit.has_budget_table) {
       rawAuditMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
     }
     const splitRes = splitAuditViewIfNeeded({
-      auditViewPath,
+      auditViewPath: structuralMapPath,
       stem: stemNfc,
       auditMd: rawAuditMd,
     });
-    writeOrDeferMarkdownArtifact(auditViewPath, splitRes.auditMd, options.deferMarkdownWrite);
-    rawResult.audit_view_path = auditViewPath;
+    writeOrDeferMarkdownArtifact(structuralMapPath, splitRes.auditMd, options.deferMarkdownWrite);
+    rawResult.structural_map_path = structuralMapPath;
     transientAuditMd = splitRes.auditMd;
     if (splitRes.split && splitRes.fullContentPath && splitRes.fullContentMd !== undefined) {
       writeOrDeferMarkdownArtifact(splitRes.fullContentPath, splitRes.fullContentMd, false);
       rawResult.full_content_path = splitRes.fullContentPath;
       transientFullContentMd = splitRes.fullContentMd;
+    }
+
+    if (options.includeRadar !== false) {
+      const dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${stemNfc}.md`);
+      transientDossieMd = emitDocxHotspotsDossier({
+        docName: docDisplayName,
+        dossieHotspotsPath,
+        paragraphs,
+        tables,
+        cartography: docxCartography,
+        budgetAudit,
+        deferMarkdownWrite: options.deferMarkdownWrite,
+      });
+      rawResult.dossie_hotspots_path = dossieHotspotsPath;
     }
   }
 
@@ -448,8 +463,8 @@ export async function inspectDocx(
   );
 
   const finalResult = compact ? compactInspectionResult(rawResult) : rawResult;
-  if (transientAuditMd !== undefined) {
-    attachTransientInspectMarkdown(finalResult, transientAuditMd, undefined, transientFullContentMd);
+  if (transientAuditMd !== undefined || transientDossieMd !== undefined) {
+    attachTransientInspectMarkdown(finalResult, transientAuditMd, transientDossieMd, transientFullContentMd);
   }
 
   if (targetOutputPath) {

@@ -270,7 +270,7 @@ export interface DocxInspectionResult {
   toc_map?: DocxTocMap;
   structure_fingerprint?: StructureFingerprint;
   template_match?: TemplateMatchResult;
-  audit_view_path?: string;
+  structural_map_path?: string;
   full_content_path?: string;
   dossie_hotspots_path?: string;
   scanned_pages_detected?: number[];

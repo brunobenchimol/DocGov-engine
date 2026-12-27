@@ -287,8 +287,8 @@ export async function bootstrapCase(
       /\\/g,
       "/"
     );
-    const relAudit = docx.audit_view_path
-      ? relative(resolvedCaseDir, docx.audit_view_path).replace(/\\/g, "/")
+    const relAudit = docx.structural_map_path
+      ? relative(resolvedCaseDir, docx.structural_map_path).replace(/\\/g, "/")
       : undefined;
     const activeCount = Object.values(
       docx.compactStructure.impugnation_zones || {}
@@ -313,7 +313,7 @@ export async function bootstrapCase(
       : undefined;
     const stateSizes = collectStateArtifactSizes({
       structurePath: docx.structurePath,
-      auditViewPath: docx.audit_view_path,
+      auditViewPath: docx.structural_map_path,
       dossieHotspotsPath: docx.dossie_hotspots_path,
       fullContentPath: docx.full_content_path,
     });
@@ -337,8 +337,8 @@ export async function bootstrapCase(
 
   for (const pdf of inspectedPdf) {
     const relStructure = relative(resolvedCaseDir, pdf.structurePath).replace(/\\/g, "/");
-    const relAudit = pdf.audit_view_path
-      ? relative(resolvedCaseDir, pdf.audit_view_path).replace(/\\/g, "/")
+    const relAudit = pdf.structural_map_path
+      ? relative(resolvedCaseDir, pdf.structural_map_path).replace(/\\/g, "/")
       : undefined;
     const relDossie = pdf.dossie_hotspots_path
       ? relative(resolvedCaseDir, pdf.dossie_hotspots_path).replace(/\\/g, "/")
@@ -348,7 +348,7 @@ export async function bootstrapCase(
       : undefined;
     const stateSizes = collectStateArtifactSizes({
       structurePath: pdf.structurePath,
-      auditViewPath: pdf.audit_view_path,
+      auditViewPath: pdf.structural_map_path,
       dossieHotspotsPath: pdf.dossie_hotspots_path,
       fullContentPath: pdf.full_content_path,
     });

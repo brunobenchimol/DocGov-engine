@@ -181,7 +181,7 @@ export function enforceMasterIndexByteCap(
     return normalized;
   }
   const footer =
-    "\n\n> *[Índice truncado no teto de 16 KB; consulte `matriz_zonas_caso.md` e os `visao_auditoria_*.md` individuais.]*\n";
+    "\n\n> *[Índice truncado no teto de 16 KB; consulte `matriz_zonas_caso.md` e os `mapa_estrutural_*.md` individuais.]*\n";
   const budget = Math.max(0, maxBytes - Buffer.byteLength(footer, "utf8"));
   const lines = normalized.split("\n");
   const kept: string[] = [];

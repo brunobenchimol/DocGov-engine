@@ -99,8 +99,8 @@ export function formatInspectDocSyntheticResult(
     }
   }
 
-  const relAuditPath = inspection.audit_view_path
-    ? toShortDocPath(inspection.audit_view_path)
+  const relAuditPath = inspection.structural_map_path
+    ? toShortDocPath(inspection.structural_map_path)
     : undefined;
 
   const relDossiePath = inspection.dossie_hotspots_path
@@ -148,10 +148,12 @@ export function formatInspectDocSyntheticResult(
         inspection.scanned_pages_detected.length > 0
         ? `ALERTA: páginas escaneadas detectadas (${inspection.scanned_pages_detected.join(
             ", "
-          )}). Leia visao_auditoria_*.md ou siga para 'generate_audit_docx'.`
-        : "PDF inspecionado com Cartografia e Radar Z1..Z14. Leia visao_auditoria_*.md ou siga para 'build_docx_template' / 'generate_audit_docx'."
+          )}). Leia mapa_estrutural_*.md ou siga para 'generate_audit_docx'.`
+        : relDossiePath
+        ? "PDF inspecionado com Mapa Estrutural e Radar Z1..Z14. Leia mapa_estrutural_*.md / dossie_hotspots_*.md ou siga para 'build_docx_template' / 'generate_audit_docx'."
+        : "PDF inspecionado com Mapa Estrutural. Leia mapa_estrutural_*.md ou siga para 'build_docx_template' / 'generate_audit_docx'."
       : inspection.doc_type === "markdown" || inspection.doc_type === "text"
-      ? "Texto/MD inspecionado com Cartografia e Radar Z1..Z14. Consulte visao_auditoria_*.md. Minutas binárias originais em .user_uploaded têm prioridade."
+      ? "Texto/MD inspecionado com Mapa Estrutural. Consulte mapa_estrutural_*.md. Minutas binárias originais em .user_uploaded têm prioridade."
       : "Inspeção gravada com toc_map. Próximo passo: elabore slots_manifest.json e chame 'build_docx_template'.";
   if (
     inspection.template_match?.status === "EXACT" ||
@@ -175,7 +177,7 @@ export function formatInspectDocSyntheticResult(
     inspection.budget_audit?.has_budget_table &&
     inspection.budget_audit.math_errors_count > 0
   ) {
-    nextHint = `ALERTA: ${inspection.budget_audit.math_errors_count} erro(s) matemático(s) na planilha. Consulte visao_auditoria_*.md.`;
+    nextHint = `ALERTA: ${inspection.budget_audit.math_errors_count} erro(s) matemático(s) na planilha. Consulte mapa_estrutural_*.md.`;
   }
 
   if (inspection.diff_result) {
@@ -204,11 +206,11 @@ export function formatInspectDocSyntheticResult(
     rows: totalRows,
     paragraphs: inspection.paragraphs?.length ?? 0,
     ...(conciseMatch ? { template_match: conciseMatch } : {}),
-    ...(relAuditPath ? { audit_view_path: relAuditPath } : {}),
+    ...(relAuditPath ? { structural_map_path: relAuditPath } : {}),
     ...(inspection.full_content_path
       ? { full_content_path: formatCompactMcpPath(inspection.full_content_path) }
       : {}),
-    ...(relDossiePath ? { dossie_path: relDossiePath } : {}),
+    ...(relDossiePath ? { dossie_hotspots_path: relDossiePath } : {}),
     ...(inspection.budget_audit && inspection.budget_audit.has_budget_table
       ? {
           budget_audit: {
@@ -258,63 +260,9 @@ export function formatInspectDocSyntheticResult(
     next_step_hint: nextHint,
   });
 
-  const currentSummary = [...toc_summary];
-  let result = buildPayload(currentSummary);
-
-  while (
-    currentSummary.length > 0 &&
-    Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 900
-  ) {
-    currentSummary.pop();
-    result = buildPayload(currentSummary);
-  }
-
-  if (
-    Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 900 &&
-    result.docxPath &&
-    result.filePath
-  ) {
-    delete result.docxPath;
-  }
-
-  if (Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 900) {
-    result.filePath = toShortDocPath(result.filePath);
-    result.outputPath = toShortDocPath(result.outputPath);
-    if (result.audit_view_path) {
-      result.audit_view_path = toShortDocPath(result.audit_view_path);
-    }
-    if (result.dossie_path) {
-      result.dossie_path = toShortDocPath(result.dossie_path);
-    }
-    if (result.template_match?.adapted_manifest_path) {
-      result.template_match.adapted_manifest_path = toShortDocPath(
-        result.template_match.adapted_manifest_path
-      );
-    }
-  }
-
-  if (
-    Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 900 &&
-    result.dossie_path
-  ) {
-    delete result.dossie_path;
-  }
-
-  if (
-    Buffer.byteLength(JSON.stringify(result, null, 2), "utf-8") >= 900 &&
-    result.next_step_hint &&
-    result.next_step_hint.length > 55
-  ) {
-    if (result.next_step_hint.includes("Cache reconhecido")) {
-      const st = result.template_match?.status ?? "EXACT";
-      const slots = result.template_match?.slots_count ?? 0;
-      result.next_step_hint = `Cache ${st} (${slots} slots). Siga para 'build_docx_template'.`;
-    } else {
-      result.next_step_hint = "Inspeção gravada. Siga para 'build_docx_template'.";
-    }
-  }
-
-  return result;
+  // Lei 2 Bimodal (v2.0.6): trimmer legado < 900 B aposentado; compactação POINTER (<= 1800/2048 B)
+  // ocorre exclusivamente em buildInspectHybridEnvelope (compactForPointer).
+  return buildPayload(toc_summary);
 }
 
 export const formatInspectDocxSyntheticResult = formatInspectDocSyntheticResult;

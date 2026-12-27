@@ -90,7 +90,7 @@ export async function buildInspectHybridEnvelope(args: {
     args.inspection
   );
 
-  const auditPath = args.inspection.audit_view_path;
+  const auditPath = args.inspection.structural_map_path;
   const transient = readTransientInspectMarkdown(args.inspection);
   let auditMd = transient.auditMd;
   if (auditMd === undefined && auditPath && existsSync(auditPath)) {
@@ -130,7 +130,7 @@ export async function buildInspectHybridEnvelope(args: {
   }
 
   const displayArtifactPath =
-    synthetic.audit_view_path || formatCompactMcpPath(auditPath);
+    synthetic.structural_map_path || formatCompactMcpPath(auditPath);
 
   return await buildHybridMcpEnvelope({
     basePayload: synthetic,
@@ -159,15 +159,15 @@ export async function buildInspectHybridEnvelope(args: {
       if (sizeOf() > targetBytes) {
         payload.filePath = toShortDocPath(payload.filePath);
         if (payload.outputPath) payload.outputPath = toShortDocPath(payload.outputPath);
-        if (payload.audit_view_path) {
-          payload.audit_view_path = toShortDocPath(payload.audit_view_path);
+        if (payload.structural_map_path) {
+          payload.structural_map_path = toShortDocPath(payload.structural_map_path);
         }
-        if (payload.dossie_path) {
-          payload.dossie_path = toShortDocPath(payload.dossie_path);
+        if (payload.dossie_hotspots_path) {
+          payload.dossie_hotspots_path = toShortDocPath(payload.dossie_hotspots_path);
         }
       }
-      if (sizeOf() > targetBytes && payload.dossie_path) {
-        delete payload.dossie_path;
+      if (sizeOf() > targetBytes && payload.dossie_hotspots_path) {
+        delete payload.dossie_hotspots_path;
       }
       if (sizeOf() > targetBytes && payload.outputPath) {
         delete payload.outputPath;
