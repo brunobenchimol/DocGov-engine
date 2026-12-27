@@ -1,10 +1,10 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.6`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.7`).
 
-> **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E16`) e a camada cognitiva/operacional.
+> **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E17`) e a camada cognitiva/operacional.
 
-## Índice de ADRs (`ADR-E01` .. `ADR-E16`)
+## Índice de ADRs (`ADR-E01` .. `ADR-E17`)
 
 | ID | Título | Status | Módulo Principal |
 | :--- | :--- | :---: | :--- |
@@ -24,6 +24,7 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) | Normalização Universal Unicode `NFD -> NFC` na Ingestão | Ativo | `src/utils/text.ts`, `src/utils/archives.ts` |
 | [ADR-E15](ADR-E15-dual-modularity-guard.md) | Guard Duplo de Modularidade (`<= 500L` e `<= 43 KB`) | Ativo | `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts` |
 | [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) | Higienizador / Anonimizador de Metadados OpenXML (`.docx`) | Ativo | `src/utils/openxml/metadata_sanitizer.ts`, `src/utils/openxml/metadata_hygiene_contract.ts` |
+| [ADR-E17](ADR-E17-agnostic-cartography-and-panoramic-index.md) | Cartografia Agnóstica em 3 Camadas, Índice Panorâmico `18 KB` & Telemetria de Volume | Ativo | `src/utils/pdf/pdf_outline.ts`, `src/tools/inspect/docx_styles_parser.ts`, `src/core/cartography_headings.ts`, `src/tools/inspect/audit_view_index.ts` |
 
 ## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.2`)
 

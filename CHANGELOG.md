@@ -6,6 +6,28 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.7] - 2026-12-27 — Onda 1: Cartografia Agnóstica (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L`), Telemetria `§1` & `.md`/`.txt` no `bootstrap_case`
+
+### Added
+- **Cartografia PDF em 3 Camadas (`src/utils/pdf/pdf_outline.ts`, sem alterar `inspectPages`):** `extractOutline(pdfProxy)` em chamada única fora do loop, `fontSize` dominante ponderado por caracteres, lookup oportunista e `try/catch` de `commonObjs.bold`/`black` pós-`inspectPages` (custo zero de `getOperatorList()`) e sondagem *fail-soft* de `page.getStructTree()` acionada apenas quando `outline < 3`.
+- **Parser OpenXML `word/styles.xml` PT-BR (`src/tools/inspect/docx_styles_parser.ts`):** resolve `w:name`, `w:basedOn` (anti-ciclo) e `w:outlineLvl` (`9` = body text cancela herança), corrigindo `styleId="Ttulo1"` PT-BR e lendo `<w:pPr>/<w:outlineLvl>` direto.
+- **Classificador Agnóstico em 3 Camadas Aditivas (`src/core/cartography_headings.ts`):** mescla aditiva `outline > struct_tree > typography > lexical` (nunca desliga Camadas 2/3), caixa original pré-`normalizeText()`, capítulos ALL CAPS numerados sem ponto (`7 JULGAMENTO`, `10 HABILITAÇÃO`, `11 RECURSOS`, `12 ADJUDICAÇÃO`, bloqueando unidades como `10 DIAS`/`12 MESES`), anti-prosa quebrada (`depth <= 2`, próxima linha minúscula, stopword final, `> 9` palavras), anti-running-header e exclusão total de linhas tabulares (`isTableRow: true` / `" | "`).
+- **Índice Panorâmico `<= 18.432 B` & `MD:L` (`src/tools/inspect/audit_view_index.ts`):** passagem única sem `slice(0, 60)`/`slice(0, 20)`, exclui wrapper `## Bloco 2:...`, preserva o cabeçalho original do Bloco 2 pós-split, anota `MD:L<n>` em Bloco 1.1 com `offset_zero` duplo, particiona `18 KB` em Modos A/B/C cobrindo `1..N` páginas e protege `Resumo Forense de Metadados` e `ALERTAS DE INTEGRIDADE PÓS-COMPILAÇÃO` de truncamento.
+- **Ingestão `.md`/`.txt` & Telemetria `§1` no `bootstrap_case`:** novo `inspectedText` / `text_inspected` (sem alterar `inspectedDocx` nem `other_files`, respeitando Lei 2 bimodal), novo `src/tools/bootstrap/master_index_entries.ts` (`bootstrap.ts` reduzido para `338L`), propagação de `ocr_applied`/`ocr_pages` e telemetria física (`linhas MD`, `est_tokens = Math.ceil(bytes / 3.0)`, `assets/`, `OCR` e `TOTAL CONSOLIDADO`) em `indice_mestre_caso.md <= 16.384 B`.
+- **6 Novas Suítes Sintéticas & `smoke:real` Multi-Órgão (`17/17 PASS`):** `cartography_docx_styles_ptbr.test.ts`, `cartography_pdf_layers.test.ts`, `audit_view_panoramic_273p.test.ts`, `cartography_signals_density.test.ts`, `master_index_volume_telemetry.test.ts`, `bootstrap_text_md_ingestion.test.ts`, `bootstrap_bg_status.test.ts` + `scripts/discover_cartography_slots.ts` e `scripts/smoke_cartography_checks.ts` (`6A–6E` sobre 2 novos slots PNCP longos de CNPJs distintos).
+- **Novo `ADR-E17`:** documenta a cartografia agnóstica em 3 camadas, índice panorâmico `18 KB` e telemetria de volume.
+
+### Changed
+- **Saneamento de `§3.2` (`src/core/cartography_rules.ts`, `src/core/cartography.ts`, `src/core/cartography_markdown.ts`):** termos classificados como `strong`/`weak`; disparo exige `strongDistinct >= 1` (`strongDistinct >= 2 || (strongDistinct >= 1 && totalHits >= 2 && distinctTotal >= 2) || (strongDistinct >= 1 && totalHits >= 3)`); compactação en-dash `PAG_004–PAG_011` compartilhada entre Bloco `1.2` e `§3.2`.
+- **Pipeline MD/TXT (`src/tools/inspect/text_markdown_pipeline.ts`):** apenas `#..######` reais viram headings explícitos; linhas sem `#` seguem exclusivamente o filtro léxico purificado.
+- **`tools/list` Inalterado:** **`0 chars` de delta** (`all = 24.793 | docs = 6.866 | market = 1.553 | juris = 3.704 | audit = 12.673`).
+
+### Fixed
+- **Shadowing em `src/tools/bootstrap.ts:195`:** removida redeclaração local de `inProcessCopyStatus` que impedia propagação correta de `completed`/`partial_error` em `backgroundCopy.status`.
+- **`compactInspectionResult` (`src/tools/inspect/toc_and_compactor.ts`):** preservados `ocr_applied` e `ocr_pages`.
+
+---
+
 ## [2.0.6] - 2026-12-26 — Refactor Puro de Higiene Documental (`mapa_estrutural_*.md`, Radar em `dossie_hotspots_*.md` & Fix `tcdf_wave3`)
 
 ### Changed

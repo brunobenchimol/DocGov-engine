@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.6)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.7)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -20,8 +20,10 @@
 | **Patch `v2.0.4`** | `v2.0.4` | **Fundação `#17 docgov_audit_contract_lifecycle` (`act_issuance`, `Assert 38`, zero `.docx` hardcoded), Recalibração `ADR-E02` (`docs: 8k`, `market: 4k`, `juris: 4,5k`, `audit: 16,5k`, `all <= 30k`), `specs/audit_lifecycle.md` & Teste de Lote em `fill_docx_template`** | `[CONCLUÍDO]` |
 | **Patch `v2.0.5`** | `v2.0.5` | **Hotfix Pós-Smoke ACT (`ENG-10` em `inspect_doc` fora de `cases/`, Regra `3.4a` Consórcio Warning & Scanner `TABLE_COLUMN_COUNT_MISMATCH`)** — zero nova tool MCP (`0` bytes em `tools/list`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.6`** | `v2.0.6` | **Refactor Puro de Higiene Documental** — corte limpo para `mapa_estrutural_*.md` (sem Bloco 1.3), Radar `Z1..Z14` exclusivo em `dossie_hotspots_*.md` (incl. `.docx`), unificação `structural_map_path`/`dossie_hotspots_path`, `includeRadar`/`--no-radar` (`autoInspect: false` para radar) e fix determinístico `tcdf_wave3` | `[CONCLUÍDO]` |
-| **Patch `v2.0.7`** | `v2.0.7` | **Fan-Out Paralelo do `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
-| **Série `v2.0.8+`** | `v2.0.8+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
+| **Patch `v2.0.7`** | `v2.0.7` | **Onda 1 — Cartografia Agnóstica de Precisão (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L` `offset_zero`), Densidade Forte `§3.2`, Telemetria de Volume em `§1`, Ingestão `.md`/`.txt` no `bootstrap_case` & `smoke:real` Multi-Órgão (`17/17`)** — `0 chars` de delta em `tools/list` (`24.793`) | `[STAGING / AGUARDANDO BLACK-BOX]` |
+| **Patch `v2.0.8`** | `v2.0.8` | **Onda 2 — Fan-Out Paralelo do `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
+| **Patch `v2.0.9`** | `v2.0.9` | **Onda 3 — Consolidação & Hardening Pós-Fan-Out** | `[PLANEJADO]` |
+| **Série `v2.0.10+`** | `v2.0.10+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
 | **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
 | **Patch `v2.1.1`** | `v2.1.1` | **Ponte Open-Data Econômico (`Assert 42`, `fetch_official_economic_indices` — `BACEN`/`IBGE`)** | `[PLANEJADO]` |
 | **Série `v2.2.x`** | `v2.2.x` | **Open Data (`fetch_supplier_integrity`, `fetch_cnpj_profile`) & Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m) — `Asserts 43–45`** | `[PLANEJADO]` |

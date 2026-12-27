@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.6`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.7`)
 
 ---
 
@@ -10,7 +10,13 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.6`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.7`)
+
+### Patch `v2.0.7` — Onda 1: Cartografia Agnóstica (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L`), Telemetria `§1` & `.md`/`.txt` no `bootstrap_case`
+- **3 Camadas Aditivas (`pdf_outline.ts`, `docx_styles_parser.ts`, `cartography_headings.ts`):** PDF mantém `inspectPages` (`ADR-E10`) intocado e adiciona `extractOutline` (1 chamada fora do loop), `fontSize` dominante, `commonObjs.bold` oportunista pós-`inspectPages` e `getStructTree()` fail-soft só quando `outline < 3`. DOCX resolve `word/styles.xml` (`w:name`, `w:basedOn`, `w:outlineLvl`, corrigindo `Ttulo1` PT-BR, protegendo `<w:numPr>` e marcando tabelas `isTableRow: true`). MD/TXT restringe headings explícitos a `#..######`. Fallback léxico avalia caixa original pré-`normalizeText()`, aceita capítulos ALL CAPS sem ponto (`7 JULGAMENTO`, `10 HABILITAÇÃO`) e bloqueia alíneas, datas, prosa quebrada, running headers e linhas `" | "`.
+- **Índice Panorâmico `18.432 B` & `MD:L` (`audit_view_index.ts`, `audit_view_split.ts`):** remove `slice(0, 60)`/`slice(0, 20)`, exclui wrapper `## Bloco 2:...`, preserva o cabeçalho original do Bloco 2 pós-split, anota `MD:L<n>` em Bloco 1.1 (`offset_zero` duplo), escolhe Modos A/B/C cobrindo `1..N` páginas e protege `Resumo Forense de Metadados` e `ALERTAS DE INTEGRIDADE PÓS-COMPILAÇÃO` de truncamento.
+- **Saneamento `§3.2`, Telemetria `§1` & `.md`/`.txt`:** `detectPageSignals` exige `strongDistinct >= 1` e unifica compactação en-dash (`PAG_004–PAG_011`). `bootstrap_case` ingere `.md`/`.txt` em `inspectedText` (sem tocar em `inspectedDocx`/`other_files`), corrige shadowing `inProcessCopyStatus` (`bootstrap.ts:195`), extrai `master_index_entries.ts` (`bootstrap.ts: 338L`, `master_index_renderer.ts: 434L`) e exibe linhas MD exatas, `est_tokens`, `assets/`, `OCR` e `TOTAL CONSOLIDADO` em `indice_mestre_caso.md <= 16.384 B`.
+- **Testes, Corpus Real & `tools/list`:** 6 novas suítes sintéticas (incl. 273 págs.), `smoke:real` expandido com 2 slots PNCP multi-órgão (`95` e `9` págs.) e checks `6A–6E` (**`17/17 PASS`**), **`0 chars` de delta em `tools/list` (`all = 24.793 | docs = 6.866`)**.
 
 ### Patch `v2.0.6` — Refactor Puro de Higiene Documental (`mapa_estrutural_*.md`, Radar em `dossie_hotspots_*.md` & Fix `tcdf_wave3`)
 - **Corte Limpo (Zero Alias):** `state/visao_auditoria_<stem>.md` renomeado para **`state/mapa_estrutural_<stem>.md`** (espelho estrutural puro sem Bloco 1.3 `Z1..Z14`, liberando `~5–17 KB` no teto de `18.432 B`); chaves JSON unificadas para **`structural_map_path`** (em `inspect_doc`, `fill_docx_template` e `bootstrap_case`) e **`dossie_hotspots_path`** (substituindo `dossie_path`).
