@@ -192,7 +192,6 @@ export async function bootstrapCase(
     }
 
     // 2. Cópia de PDFs e anexos (detachedCli preserva cópia em 2º plano; fluxo MCP copia 1 única vez sem reescritas N+1)
-    let inProcessCopyStatus: "completed" | "partial_error" | undefined;
     if (bgItems.length > 0) {
       if (options.detachedCli) {
         // Pré-cópia de PDFs válidos para inspeção imediata no fluxo detachedCli
