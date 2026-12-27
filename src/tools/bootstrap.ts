@@ -255,6 +255,7 @@ export async function bootstrapCase(
       stateDir,
       backgroundFiles,
       ingestedFiles,
+      includeRadar: options.includeRadar,
     });
 
   const resolvedBgStatus: BackgroundCopyInfo["status"] =
@@ -313,7 +314,7 @@ export async function bootstrapCase(
       : undefined;
     const stateSizes = collectStateArtifactSizes({
       structurePath: docx.structurePath,
-      auditViewPath: docx.structural_map_path,
+      structuralMapPath: docx.structural_map_path,
       dossieHotspotsPath: docx.dossie_hotspots_path,
       fullContentPath: docx.full_content_path,
     });
@@ -324,7 +325,7 @@ export async function bootstrapCase(
       sizeBytes: docx.size_bytes,
       volumeSummary,
       structureRelPath: relStructure,
-      auditViewRelPath: relAudit,
+      structuralMapRelPath: relAudit,
       dossieRelPath: relDossie,
       fullContentRelPath: relFullContent,
       stateArtifactSizes: stateSizes,
@@ -348,7 +349,7 @@ export async function bootstrapCase(
       : undefined;
     const stateSizes = collectStateArtifactSizes({
       structurePath: pdf.structurePath,
-      auditViewPath: pdf.structural_map_path,
+      structuralMapPath: pdf.structural_map_path,
       dossieHotspotsPath: pdf.dossie_hotspots_path,
       fullContentPath: pdf.full_content_path,
     });
@@ -360,7 +361,7 @@ export async function bootstrapCase(
       sizeBytes: pdf.size_bytes,
       volumeSummary: `${pdf.pageCount} página(s), ${pdf.lineCount} linha(s)`,
       structureRelPath: relStructure,
-      auditViewRelPath: relAudit,
+      structuralMapRelPath: relAudit,
       dossieRelPath: relDossie,
       fullContentRelPath: relFullContent,
       stateArtifactSizes: stateSizes,
@@ -412,7 +413,8 @@ export async function bootstrapCase(
     const built = generateCaseMasterIndexWithOffload(
       resolvedCaseDir,
       masterIndexEntries,
-      unpackedArchives
+      unpackedArchives,
+      { includeRadar: options.includeRadar }
     );
     masterIndexMarkdown = built.markdown;
     writeFileSafeSync(masterIndexPath, masterIndexMarkdown);

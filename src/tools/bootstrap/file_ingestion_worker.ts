@@ -16,6 +16,7 @@ export interface InspectCaseInputsParams {
   stateDir: string;
   backgroundFiles: string[];
   ingestedFiles: IngestedFileSummary[];
+  includeRadar?: boolean;
 }
 
 export interface InspectCaseInputsOutput {
@@ -38,7 +39,7 @@ export interface InspectCaseInputsOutput {
 export async function inspectCaseInputsDirectory(
   params: InspectCaseInputsParams
 ): Promise<InspectCaseInputsOutput> {
-  const { resolvedCaseDir, inputsDir, stateDir, backgroundFiles, ingestedFiles } = params;
+  const { resolvedCaseDir, inputsDir, stateDir, backgroundFiles, ingestedFiles, includeRadar } = params;
   // 3. Normaliza nomes NFD -> NFC em inputs/ e inspeciona todos os arquivos .docx e .pdf (v1.1.1 / ENG-09)
   const rawInputEntries = readdirSync(inputsDir, { withFileTypes: true }).sort(
     (a, b) => a.name.localeCompare(b.name)
@@ -78,7 +79,7 @@ export async function inspectCaseInputsDirectory(
         const docxPath = entryFullPath;
         const base = normalizedEntryName.replace(/\.docx$/i, "").normalize("NFC");
         const structurePath = resolve(stateDir, `estrutura_${base}.json`);
-        const full = await inspectDocx(docxPath, structurePath);
+        const full = await inspectDocx(docxPath, structurePath, false, { includeRadar });
         const compact = compactInspectionResult(full);
         inspectedDocx.push({
           fileName: normalizedEntryName,
@@ -121,7 +122,7 @@ export async function inspectCaseInputsDirectory(
         if (isPdfBuffer(buf)) {
           const base = normalizedEntryName.replace(/\.pdf$/i, "").normalize("NFC");
           const structurePath = resolve(stateDir, `estrutura_${base}.json`);
-          const full = await inspectDocx(pdfPath, structurePath, true);
+          const full = await inspectDocx(pdfPath, structurePath, true, { includeRadar });
           const activeZonesCount = Object.values(
             full.impugnation_zones || {}
           ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
@@ -219,7 +220,7 @@ export async function inspectCaseInputsDirectory(
           const ext = extname(normalizedEntryName);
           const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
           const structurePath = resolve(stateDir, `estrutura_${base}.json`);
-          const full = await inspectDocx(sheetPath, structurePath);
+          const full = await inspectDocx(sheetPath, structurePath, false, { includeRadar });
           const compact = compactInspectionResult(full);
           inspectedDocx.push({
             fileName: normalizedEntryName,

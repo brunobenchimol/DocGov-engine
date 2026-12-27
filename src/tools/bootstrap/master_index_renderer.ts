@@ -32,7 +32,7 @@ export interface MasterIndexEntry {
   errorMessage?: string;
   volumeSummary: string;
   structureRelPath?: string;
-  auditViewRelPath?: string;
+  structuralMapRelPath?: string;
   dossieRelPath?: string;
   fullContentRelPath?: string;
   stateArtifactSizes?: StateArtifactSizeMap;
@@ -56,12 +56,14 @@ export interface MasterIndexEntry {
 export function generateCaseMasterIndexWithOffload(
   caseDir: string,
   entries: MasterIndexEntry[],
-  unpackedArchives?: UnpackedArchiveSummary[]
+  unpackedArchives?: UnpackedArchiveSummary[],
+  options?: { includeRadar?: boolean }
 ): {
   markdown: string;
   totalZoneHits: number;
   matrixOffloadMarkdown?: string;
 } {
+  const includeRadar = options?.includeRadar !== false;
   const caseName = basename(caseDir);
   const lines: string[] = [];
   const sortedEntries = entries.slice().sort((a, b) => a.fileName.localeCompare(b.fileName));
@@ -71,7 +73,9 @@ export function generateCaseMasterIndexWithOffload(
     `> Documento consolidado gerado por docgov-engine v${VERSION} (${sortedEntries.length} arquivo(s) mapeado(s)).`
   );
   lines.push(
-    `> Consolidação do inventário probatório e mapa cruzado das 14 Zonas de Impugnação (Z1 a Z14) entre todos os documentos de inputs/.`
+    includeRadar
+      ? `> Consolidação do inventário probatório e mapa cruzado das 14 Zonas de Impugnação (Z1 a Z14) entre todos os documentos de inputs/.`
+      : `> Consolidação do inventário estrutural e probatório dos documentos de inputs/ (Radar Z1..Z14 omitido por includeRadar: false).`
   );
   lines.push("");
 
@@ -95,7 +99,7 @@ export function generateCaseMasterIndexWithOffload(
       rel ? `\`${rel}\`${sz !== undefined ? ` (${sz} B)` : ""}` : "-";
 
     let structCol = "-";
-    let activeZonesCol = `**${entry.activeZonesCount} / 14**`;
+    let activeZonesCol = includeRadar ? `**${entry.activeZonesCount} / 14**` : "-";
 
     if (entry.status === "error") {
       structCol = `⚠️ **Falha de leitura:** ${entry.errorMessage || "Erro na extração"}`;
@@ -107,8 +111,10 @@ export function generateCaseMasterIndexWithOffload(
       structCol = fmtArtifact(entry.structureRelPath, sSizes?.structureSizeBytes);
     }
 
-    const auditLink = fmtArtifact(entry.auditViewRelPath, sSizes?.auditViewSizeBytes);
-    const dossieLink = fmtArtifact(entry.dossieRelPath, sSizes?.dossieHotspotsSizeBytes);
+    const auditLink = fmtArtifact(entry.structuralMapRelPath, sSizes?.structuralMapSizeBytes);
+    const dossieLink = includeRadar
+      ? fmtArtifact(entry.dossieRelPath, sSizes?.dossieHotspotsSizeBytes)
+      : "-";
     const fullLink = fmtArtifact(entry.fullContentRelPath, sSizes?.fullContentSizeBytes);
     const sizeCell = formatBytesCompact(entry.sizeBytes);
 
@@ -147,9 +153,13 @@ export function generateCaseMasterIndexWithOffload(
     lines.push("");
   }
 
-  // 2. Matriz Cruzada das 14 Zonas de Impugnação (tabela compacta + offload se > 40 hits)
-  const matrix = buildZoneMatrixSections(entries);
-  lines.push(...matrix.compactLines);
+  // 2. Matriz Cruzada das 14 Zonas de Impugnação (omitida quando includeRadar: false; offload se > 40 hits)
+  const matrix = includeRadar
+    ? buildZoneMatrixSections(entries)
+    : { compactLines: [] as string[], totalZoneHits: 0, offloadMarkdown: undefined };
+  if (includeRadar) {
+    lines.push(...matrix.compactLines);
+  }
 
   // 3. Alertas Globais e Sinais de Alta Densidade
   lines.push(
@@ -205,9 +215,10 @@ export function generateCaseMasterIndexWithOffload(
 export function generateCaseMasterIndexMarkdown(
   caseDir: string,
   entries: MasterIndexEntry[],
-  unpackedArchives?: UnpackedArchiveSummary[]
+  unpackedArchives?: UnpackedArchiveSummary[],
+  options?: { includeRadar?: boolean }
 ): string {
-  return generateCaseMasterIndexWithOffload(caseDir, entries, unpackedArchives).markdown;
+  return generateCaseMasterIndexWithOffload(caseDir, entries, unpackedArchives, options).markdown;
 }
 
 export function formatBootstrapCaseSyntheticResult(
@@ -275,6 +286,14 @@ export function formatBootstrapCaseSyntheticResult(
       return {
         filename: item.fileName,
         structure_json: relPath,
+        ...(item.structural_map_path
+          ? {
+              structural_map_path: relative(res.caseDir, item.structural_map_path).replace(
+                /\\/g,
+                "/"
+              ),
+            }
+          : {}),
         tables_count: item.tablesCount,
         paragraphs_count: item.paragraphsCount,
         ...(item.template_match && item.template_match.status !== "NEW"
@@ -297,6 +316,14 @@ export function formatBootstrapCaseSyntheticResult(
               /\\/g,
               "/"
             ),
+            ...(item.structural_map_path
+              ? {
+                  structural_map_path: relative(res.caseDir, item.structural_map_path).replace(
+                    /\\/g,
+                    "/"
+                  ),
+                }
+              : {}),
             page_count: item.pageCount,
             line_count: item.lineCount,
           })),

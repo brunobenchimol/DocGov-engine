@@ -13,8 +13,8 @@ Uso:
   docgov-engine --mcp [--domain=<all|docs|market|juris|audit>]  Inicia MCP stdio (aceita CSV ex.: docs,audit)
   docgov-engine --dump-spec [caminho.md]          Exporta a especificação técnica integral do motor em Markdown
   docgov-engine --dump-spec-dir <diretorio>       Exporta especificação modular Read-on-Trigger (skill_spec.md + specs/*.md)
-  docgov-engine --bootstrap-case --case-dir <dir> [--uploads-dir <dir>] [--rename-map <json>] [--wait]
-  docgov-engine --inspect <arq.docx|.pdf> [--diff <base.docx|.pdf>] [--out <mapa.json>] [--compact]
+  docgov-engine --bootstrap-case --case-dir <dir> [--uploads-dir <dir>] [--rename-map <json>] [--wait] [--no-radar]
+  docgov-engine --inspect <arq.docx|.pdf> [--diff <base.docx|.pdf>] [--out <mapa.json>] [--compact] [--no-radar]
   docgov-engine --build-template --source <bruto.docx> --manifest <slots_manifest.json> --out <template.docx> [--save-to-registry] [--template-id <id>]
   docgov-engine --inject --template <template.docx> --state <estado.json> --out <saida.docx> [--format <docx|pdf|both>] [--no-auto-inspect] [--hygiene-profile <clean|institutional>] [--hygiene-creator <nome>] [--hygiene-company <orgao>] [--hygiene-total-time <min>] [--hygiene-comments <keep|anonymize|strip>]
   docgov-engine --generate-audit-docx --audit-json <auditoria.json> --out <parecer.docx> [--format <docx|pdf|both>] [--hygiene-profile <clean|institutional>] [--hygiene-creator <nome>] [--hygiene-company <orgao>] [--hygiene-total-time <min>]

@@ -35,6 +35,7 @@ import {
 } from "../tools/technical_note.ts";
 import { handleConnectorsCli, handleMaintenanceCli } from "./connectors_cli.ts";
 import { handleContractsCli } from "./contracts_cli.ts";
+import { parseIncludeRadarFlag } from "./docs_cli_flags.ts";
 import { printCliHelp } from "./help.ts";
 import { computeStructuralDiff } from "../core/structural_diff.ts";
 import { safeReadJsonFile } from "../utils/json.ts";
@@ -110,6 +111,7 @@ export async function runCli(args: string[]) {
         waitBackground: wait,
         detachedCli: !wait,
         fileRenameMap,
+        includeRadar: parseIncludeRadarFlag(args),
       });
       const envelope = await buildBootstrapCaseHybridEnvelope(res, caseDir);
       console.log(envelope.json);
@@ -163,6 +165,7 @@ export async function runCli(args: string[]) {
       const res = await inspectDoc(filePath, outPath, compact, {
         compareWithPath,
         deferMarkdownWrite: emitBimodal,
+        includeRadar: parseIncludeRadarFlag(args),
       });
       if (emitBimodal) {
         const envelope = await buildInspectHybridEnvelope({

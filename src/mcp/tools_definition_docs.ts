@@ -26,6 +26,10 @@ export const DOCS_TOOL_DEFINITIONS = [
           description: "Mapa opcional de renomeação de arquivos.",
           additionalProperties: { type: "string" },
         },
+        includeRadar: {
+          type: "boolean",
+          description: "Emite Radar Z1..Z14 (padrão: true).",
+        },
       },
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
@@ -33,9 +37,9 @@ export const DOCS_TOOL_DEFINITIONS = [
   {
     name: "inspect_doc",
     description:
-      "Engenharia reversa de .docx/.pdf/.xlsx/.csv/.md/.txt: toc_map, Z1..Z14, orçamento, structure_fingerprint, cache (created_at/Auto-Offset), visao_auditoria_*.md, dossie_hotspots_*.md e toc_summary.\n" +
+      "Engenharia reversa de .docx/.pdf/.xlsx/.csv/.md/.txt: toc_map, orçamento, structure_fingerprint, cache (created_at/Auto-Offset), mapa_estrutural_*.md, dossie_hotspots_*.md (Z1..Z14) e toc_summary.\n" +
       "- Quando usar: Inspecionar documento ou diff.\n" +
-      "- Próximo Passo: Em EXACT/MODIFIED, chame build_docx_template; em NEW/PDF, leia o dossiê/visão.",
+      "- Próximo Passo: Em EXACT/MODIFIED, chame build_docx_template; em NEW/PDF, leia o mapa/dossiê.",
     inputSchema: {
       type: "object",
       required: ["filePath"],
@@ -45,6 +49,7 @@ export const DOCS_TOOL_DEFINITIONS = [
         outputPath: { type: "string", description: "Caminho de saída do JSON." },
         compact: { type: "boolean", description: "Omite parágrafos/células vazias." },
         compareWithPath: { type: "string", description: "Documento base para Diff." },
+        includeRadar: { type: "boolean", description: "Emite Radar Z1..Z14 (padrão: true)." },
       },
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
@@ -77,7 +82,7 @@ export const DOCS_TOOL_DEFINITIONS = [
     description:
       "Injeta estado_caso.json (auto-reparo, unflatten) em .docx: FOR/IF, <w:tbl>, listas (word/numbering.xml), highlight, comments.xml e DOCX/PDF.\n" +
       "- Quando usar: Após build_docx_template (cases/<slug>/).\n" +
-      "- Próximo Passo: Gera minuta final e state/visao_auditoria_<stem>.md.",
+      "- Próximo Passo: Gera minuta final e state/mapa_estrutural_<stem>.md.",
     inputSchema: {
       type: "object",
       required: ["templatePath", "statePath", "outputPath"],
@@ -85,7 +90,7 @@ export const DOCS_TOOL_DEFINITIONS = [
         templatePath: { type: "string", description: "Caminho do template .docx." },
         statePath: { type: "string", description: "Caminho do JSON de estado." },
         outputPath: { type: "string", description: "Caminho da minuta final." },
-        autoInspect: { type: "boolean", description: "Gera visao_auditoria (padrão: true)." },
+        autoInspect: { type: "boolean", description: "Gera mapa_estrutural s/ radar (padrão: true)." },
         outputFormat: { type: "string", enum: ["docx", "pdf", "both"], description: "Formato (padrão: docx)." },
         highlightPlaceholders: { type: "boolean", description: "Destaca [A DEFINIR] (padrão: true)." },
         comments: {

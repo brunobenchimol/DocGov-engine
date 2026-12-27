@@ -18,20 +18,20 @@ export function getFileSizeBytes(filePath?: string): number | undefined {
 
 export interface StateArtifactSizeMap {
   structureSizeBytes?: number;
-  auditViewSizeBytes?: number;
+  structuralMapSizeBytes?: number;
   dossieHotspotsSizeBytes?: number;
   fullContentSizeBytes?: number;
 }
 
 export function collectStateArtifactSizes(paths: {
   structurePath?: string;
-  auditViewPath?: string;
+  structuralMapPath?: string;
   dossieHotspotsPath?: string;
   fullContentPath?: string;
 }): StateArtifactSizeMap {
   return {
     structureSizeBytes: getFileSizeBytes(paths.structurePath),
-    auditViewSizeBytes: getFileSizeBytes(paths.auditViewPath),
+    structuralMapSizeBytes: getFileSizeBytes(paths.structuralMapPath),
     dossieHotspotsSizeBytes: getFileSizeBytes(paths.dossieHotspotsPath),
     fullContentSizeBytes: getFileSizeBytes(paths.fullContentPath),
   };
