@@ -171,6 +171,38 @@ describe("contract_lifecycle — act_issuance (Regras 3.1–3.7, Ajustes TCU & L
     expect(evOver.blocking_tags).toContain(ACT_ISSUANCE_TAGS.CONSORTIUM_QUOTA_EXCEEDED_BLOCK);
   });
 
+  it("3.4a não bloqueia consórcio sem declared_members (vazio ou omitido) e emite WARNING + manual_check_items", () => {
+    const emptyMembers = baseInput();
+    emptyMembers.contract.consortium = {
+      is_consortium: true,
+      declared_members: [],
+    };
+    emptyMembers.act_request.beneficiary_cnpj = OUTRA_EMPRESA;
+    const evEmpty = evaluateActIssuance(emptyMembers);
+    expect(evEmpty.decision).toBe("APPROVED_WITH_WARNINGS");
+    expect(evEmpty.blocking_tags).toEqual([]);
+    expect(evEmpty.warning_tags).toContain(ACT_ISSUANCE_TAGS.CONSORTIUM_MEMBERS_UNVERIFIED_WARNING);
+    expect(evEmpty.warning_tags).not.toContain(ACT_ISSUANCE_TAGS.CONSORTIUM_NON_MEMBER_BLOCK);
+    expect(evEmpty.manual_check_items.some((m) => m.code === "CONSORTIUM_CONSTITUTION_TERM_CHECK")).toBe(true);
+    expect(evEmpty.checks.find((c) => c.rule_id === "3.4")?.severity).toBe("WARNING");
+
+    const omittedMembers = baseInput();
+    omittedMembers.contract.consortium = { is_consortium: true };
+    omittedMembers.act_request.beneficiary_cnpj = OUTRA_EMPRESA;
+    const evOmitted = evaluateActIssuance(omittedMembers);
+    expect(evOmitted.decision).toBe("APPROVED_WITH_WARNINGS");
+    expect(evOmitted.blocking_tags).toEqual([]);
+    expect(evOmitted.warning_tags).toContain(ACT_ISSUANCE_TAGS.CONSORTIUM_MEMBERS_UNVERIFIED_WARNING);
+    expect(evOmitted.manual_check_items.some((m) => m.code === "CONSORTIUM_CONSTITUTION_TERM_CHECK")).toBe(true);
+
+    const badDvEmptyMembers = baseInput();
+    badDvEmptyMembers.contract.consortium = { is_consortium: true, declared_members: [] };
+    badDvEmptyMembers.act_request.beneficiary_cnpj = "11444777000160";
+    const evBadDv = evaluateActIssuance(badDvEmptyMembers);
+    expect(evBadDv.decision).toBe("REJECTED");
+    expect(evBadDv.blocking_tags).toContain(ACT_ISSUANCE_TAGS.INVALID_CNPJ_CHECK_DIGIT_BLOCK);
+  });
+
   it("3.5 bloqueia déficit de evidências global e por item", () => {
     const inp = baseInput();
     inp.act_request.evidence_items = [{ doc_type: "OS", doc_id: "OS-1", value_cents: 2_000_000, quantity: 40 }];

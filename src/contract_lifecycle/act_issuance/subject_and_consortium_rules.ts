@@ -19,6 +19,7 @@ export interface SubjectRuleTags {
   CNPJ_MISMATCH_BLOCK: string;
   CONSORTIUM_NON_MEMBER_BLOCK: string;
   CONSORTIUM_QUOTA_EXCEEDED_BLOCK: string;
+  CONSORTIUM_MEMBERS_UNVERIFIED_WARNING: string;
   BRANCH_ESTABLISHMENT_NOTICE: string;
 }
 
@@ -174,116 +175,135 @@ export function evaluateSubjectAndConsortiumRules(
 
   // Regra 3.4 — Consórcio (Art. 67, § 10 Lei 14.133/2021) + member_cap_value_cents/quantity
   if (isConsortium && beneficiaryCnpj.valid) {
-    const exactMatch = parsedMembers.find(
-      (pm) => pm.parsed.valid && pm.parsed.normalized === beneficiaryCnpj.normalized,
-    );
-    const branchMatch = !exactMatch
-      ? parsedMembers.find((pm) => pm.parsed.valid && pm.parsed.root8 === beneficiaryCnpj.root8)
-      : undefined;
-    const successionMatch =
-      !exactMatch && !branchMatch
-        ? parsedMembers.find(
-            (pm) =>
-              pm.parsed.valid &&
-              matchesSuccession(
-                contract.declared_succession,
-                pm.parsed.normalized,
-                pm.parsed.root8,
-                beneficiaryCnpj.normalized,
-                beneficiaryCnpj.root8,
-              ),
-          )
-        : undefined;
-    const matched = exactMatch ?? branchMatch ?? successionMatch;
-
-    if (!matched) {
-      pushUnique(ctx.blockingTags, ctx.tags.CONSORTIUM_NON_MEMBER_BLOCK);
+    if (parsedMembers.length === 0) {
+      // Regra 3.4a — Termo de Constituição não anexado (declared_members vazio/omitido):
+      // NÃO bloqueia; emite WARNING + manual_check_items para conferência antes da assinatura.
+      pushUnique(ctx.warningTags, ctx.tags.CONSORTIUM_MEMBERS_UNVERIFIED_WARNING);
+      addManualCheck(
+        ctx.manualChecks,
+        "CONSORTIUM_CONSTITUTION_TERM_CHECK",
+        "Conferir o Termo de Constituição do Consórcio, os percentuais de participação (share_bps) e a repartição de escopo/limites entre as consorciadas antes da assinatura do ACT.",
+        "Art. 67, § 10 Lei 14.133/2021",
+      );
       ctx.checks.push({
         rule_id: "3.4",
-        passed: false,
-        severity: "BLOCKING",
-        detail: `Beneficiário ${beneficiaryCnpj.formatted} não consta na lista de consorciadas declaradas.`,
+        passed: true,
+        severity: "WARNING",
+        detail:
+          "Consórcio declarado sem lista de consorciadas (declared_members vazio/omitido); não bloqueado, conferência manual do Termo de Constituição exigida antes da assinatura.",
       });
     } else {
-      if (branchMatch) {
-        sameRoot8BranchNotice = true;
-        pushUnique(ctx.warningTags, ctx.tags.BRANCH_ESTABLISHMENT_NOTICE);
-        addManualCheck(
-          ctx.manualChecks,
-          "BRANCH_BILLING_ESTABLISHMENT",
-          `Confirmar que a filial ${beneficiaryCnpj.formatted} (mesma raiz ${beneficiaryCnpj.root8} da consorciada ${branchMatch.parsed.formatted}) é o estabelecimento faturador/executor.`,
-          "Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P",
-        );
-      }
-      if (successionMatch) {
-        addManualCheck(
-          ctx.manualChecks,
-          "SUCCESSION_INSTRUMENT_CHECK",
-          `Conferir instrumento societário de sucessão da consorciada ${successionMatch.parsed.formatted}.`,
-          "Art. 67, § 10 Lei 14.133/2021",
-        );
-      }
+      const exactMatch = parsedMembers.find(
+        (pm) => pm.parsed.valid && pm.parsed.normalized === beneficiaryCnpj.normalized,
+      );
+      const branchMatch = !exactMatch
+        ? parsedMembers.find((pm) => pm.parsed.valid && pm.parsed.root8 === beneficiaryCnpj.root8)
+        : undefined;
+      const successionMatch =
+        !exactMatch && !branchMatch
+          ? parsedMembers.find(
+              (pm) =>
+                pm.parsed.valid &&
+                matchesSuccession(
+                  contract.declared_succession,
+                  pm.parsed.normalized,
+                  pm.parsed.root8,
+                  beneficiaryCnpj.normalized,
+                  beneficiaryCnpj.root8,
+                ),
+            )
+          : undefined;
+      const matched = exactMatch ?? branchMatch ?? successionMatch;
 
-      const quotaIssues: string[] = [];
-      const m = matched.member;
-      if (
-        m.share_bps !== undefined &&
-        ctx.effectiveContractedValueCents !== undefined &&
-        ctx.cumulativeAttestedValueCents !== undefined
-      ) {
-        const capVal = applyBpsRounded(ctx.effectiveContractedValueCents, m.share_bps);
-        if (ctx.cumulativeAttestedValueCents > capVal) {
-          quotaIssues.push(
-            `Valor ${formatCentsPtBr(ctx.cumulativeAttestedValueCents)} > cota ${m.share_bps} bps (${formatCentsPtBr(capVal)})`,
-          );
-        }
-      }
-      if (
-        m.share_bps !== undefined &&
-        ctx.effectiveContractedQuantity !== undefined &&
-        ctx.cumulativeAttestedQuantity !== undefined
-      ) {
-        const capQty = applyBpsRounded(roundQtyScaled(ctx.effectiveContractedQuantity), m.share_bps) / 1_000_000;
-        if (roundQtyScaled(ctx.cumulativeAttestedQuantity) > roundQtyScaled(capQty)) {
-          quotaIssues.push(
-            `Qtd ${formatQty(ctx.cumulativeAttestedQuantity)} > cota ${m.share_bps} bps (${formatQty(capQty)})`,
-          );
-        }
-      }
-      if (
-        m.member_cap_value_cents !== undefined &&
-        ctx.cumulativeAttestedValueCents !== undefined &&
-        ctx.cumulativeAttestedValueCents > m.member_cap_value_cents
-      ) {
-        quotaIssues.push(
-          `Valor ${formatCentsPtBr(ctx.cumulativeAttestedValueCents)} > member_cap_value_cents (${formatCentsPtBr(m.member_cap_value_cents)})`,
-        );
-      }
-      if (
-        m.member_cap_quantity !== undefined &&
-        ctx.cumulativeAttestedQuantity !== undefined &&
-        roundQtyScaled(ctx.cumulativeAttestedQuantity) > roundQtyScaled(m.member_cap_quantity)
-      ) {
-        quotaIssues.push(
-          `Qtd ${formatQty(ctx.cumulativeAttestedQuantity)} > member_cap_quantity (${formatQty(m.member_cap_quantity)})`,
-        );
-      }
-
-      if (quotaIssues.length > 0) {
-        pushUnique(ctx.blockingTags, ctx.tags.CONSORTIUM_QUOTA_EXCEEDED_BLOCK);
+      if (!matched) {
+        pushUnique(ctx.blockingTags, ctx.tags.CONSORTIUM_NON_MEMBER_BLOCK);
         ctx.checks.push({
           rule_id: "3.4",
           passed: false,
           severity: "BLOCKING",
-          detail: quotaIssues.join("; "),
+          detail: `Beneficiário ${beneficiaryCnpj.formatted} não consta na lista de consorciadas declaradas.`,
         });
       } else {
-        ctx.checks.push({
-          rule_id: "3.4",
-          passed: true,
-          severity: branchMatch ? "WARNING" : "OK",
-          detail: `Consorciada verificada (${matched.parsed.formatted}) dentro da cota/escopo declarado.`,
-        });
+        if (branchMatch) {
+          sameRoot8BranchNotice = true;
+          pushUnique(ctx.warningTags, ctx.tags.BRANCH_ESTABLISHMENT_NOTICE);
+          addManualCheck(
+            ctx.manualChecks,
+            "BRANCH_BILLING_ESTABLISHMENT",
+            `Confirmar que a filial ${beneficiaryCnpj.formatted} (mesma raiz ${beneficiaryCnpj.root8} da consorciada ${branchMatch.parsed.formatted}) é o estabelecimento faturador/executor.`,
+            "Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P",
+          );
+        }
+        if (successionMatch) {
+          addManualCheck(
+            ctx.manualChecks,
+            "SUCCESSION_INSTRUMENT_CHECK",
+            `Conferir instrumento societário de sucessão da consorciada ${successionMatch.parsed.formatted}.`,
+            "Art. 67, § 10 Lei 14.133/2021",
+          );
+        }
+
+        const quotaIssues: string[] = [];
+        const m = matched.member;
+        if (
+          m.share_bps !== undefined &&
+          ctx.effectiveContractedValueCents !== undefined &&
+          ctx.cumulativeAttestedValueCents !== undefined
+        ) {
+          const capVal = applyBpsRounded(ctx.effectiveContractedValueCents, m.share_bps);
+          if (ctx.cumulativeAttestedValueCents > capVal) {
+            quotaIssues.push(
+              `Valor ${formatCentsPtBr(ctx.cumulativeAttestedValueCents)} > cota ${m.share_bps} bps (${formatCentsPtBr(capVal)})`,
+            );
+          }
+        }
+        if (
+          m.share_bps !== undefined &&
+          ctx.effectiveContractedQuantity !== undefined &&
+          ctx.cumulativeAttestedQuantity !== undefined
+        ) {
+          const capQty = applyBpsRounded(roundQtyScaled(ctx.effectiveContractedQuantity), m.share_bps) / 1_000_000;
+          if (roundQtyScaled(ctx.cumulativeAttestedQuantity) > roundQtyScaled(capQty)) {
+            quotaIssues.push(
+              `Qtd ${formatQty(ctx.cumulativeAttestedQuantity)} > cota ${m.share_bps} bps (${formatQty(capQty)})`,
+            );
+          }
+        }
+        if (
+          m.member_cap_value_cents !== undefined &&
+          ctx.cumulativeAttestedValueCents !== undefined &&
+          ctx.cumulativeAttestedValueCents > m.member_cap_value_cents
+        ) {
+          quotaIssues.push(
+            `Valor ${formatCentsPtBr(ctx.cumulativeAttestedValueCents)} > member_cap_value_cents (${formatCentsPtBr(m.member_cap_value_cents)})`,
+          );
+        }
+        if (
+          m.member_cap_quantity !== undefined &&
+          ctx.cumulativeAttestedQuantity !== undefined &&
+          roundQtyScaled(ctx.cumulativeAttestedQuantity) > roundQtyScaled(m.member_cap_quantity)
+        ) {
+          quotaIssues.push(
+            `Qtd ${formatQty(ctx.cumulativeAttestedQuantity)} > member_cap_quantity (${formatQty(m.member_cap_quantity)})`,
+          );
+        }
+
+        if (quotaIssues.length > 0) {
+          pushUnique(ctx.blockingTags, ctx.tags.CONSORTIUM_QUOTA_EXCEEDED_BLOCK);
+          ctx.checks.push({
+            rule_id: "3.4",
+            passed: false,
+            severity: "BLOCKING",
+            detail: quotaIssues.join("; "),
+          });
+        } else {
+          ctx.checks.push({
+            rule_id: "3.4",
+            passed: true,
+            severity: branchMatch ? "WARNING" : "OK",
+            detail: `Consorciada verificada (${matched.parsed.formatted}) dentro da cota/escopo declarado.`,
+          });
+        }
       }
     }
   } else {
