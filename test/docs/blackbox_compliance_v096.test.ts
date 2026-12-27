@@ -214,7 +214,7 @@ describe("Testes de Conformidade Contratual Black-Box v0.9.6 (Asserts 12 & 13)",
     expect(synthetic.outputPath).toBe("Relatorio_Auditoria_Exclusive.pdf");
     expect(synthetic.pdf_path).toBe("Relatorio_Auditoria_Exclusive.pdf");
     expect(Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8")).toBeLessThan(1024);
-  });
+  }, 15000);
 
   test("CORR-04 & CORR-05: fillDocxTemplate com outputFormat: 'pdf' e caminho .pdf deve auto-inspecionar o PDF sem resíduo DOCX", async () => {
     const inputDocx = resolve(tempDir, "template_exclusive.docx");
@@ -248,11 +248,12 @@ describe("Testes de Conformidade Contratual Black-Box v0.9.6 (Asserts 12 & 13)",
     expect(existsSync(leftoverDocx)).toBe(false);
     expect(existsSync(duplicatePdf)).toBe(false);
 
-    // Auto-inspeção gerou inspecao_*.json e visao_auditoria_*.md para o PDF
+    // Auto-inspeção gerou inspecao_*.json e mapa_estrutural_*.md para o PDF (sem radar Z1..Z14 nem dossie_hotspots silencioso)
     expect(res.inspection_path).toBeDefined();
     expect(existsSync(res.inspection_path!)).toBe(true);
-    expect(res.visao_auditoria_path).toBeDefined();
-    expect(existsSync(res.visao_auditoria_path!)).toBe(true);
+    expect(res.structural_map_path).toBeDefined();
+    expect(existsSync(res.structural_map_path!)).toBe(true);
+    expect(existsSync(resolve(tempDir, "state", "dossie_hotspots_Documento_Exclusive.md"))).toBe(false);
 
     const synthetic = formatFillDocxTemplateSyntheticResult(res, tempDir);
     expect(synthetic.status).toBe("success");

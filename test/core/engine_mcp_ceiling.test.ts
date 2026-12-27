@@ -140,7 +140,7 @@ describe("Testes Unitários v1.0.0: engine_version e Teto Estrito MCP (< 1024 by
       message: "Minuta gerada com sucesso com motor híbrido v0.7.0",
       outputPath: "output/DFD_Final.docx",
       inspection_path: "state/inspecao_DFD_Final.json",
-      visao_auditoria_path: "state/visao_auditoria_DFD_Final.md",
+      structural_map_path: "state/mapa_estrutural_DFD_Final.md",
       next_step_hint: "Próximo: acione o Auditor Externo.",
     });
 

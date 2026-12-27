@@ -68,7 +68,7 @@ describe("MCP Híbrido 8 KB & Lei 2 Bimodal (mcp_limits + mcp_hybrid_output)", (
     const basePayload = {
       status: "success",
       engine_version: "1.7.5",
-      dossie_path: "state/dossie_teste.md",
+      dossie_hotspots_path: "state/dossie_teste.md",
     };
 
     // Descobre o tamanho exato de padding para atingir 8192 bytes UTF-8 exatos
@@ -326,7 +326,7 @@ describe("MCP Híbrido 8 KB & Lei 2 Bimodal (mcp_limits + mcp_hybrid_output)", (
       expect(inspectCli.delivery_mode).toBe("INLINE");
       expect(inspectCli.read_file_required).toBe(false);
       expect(inspectCli.artifact_path).toBeTruthy();
-      expect(inspectCli.audit_view_path).toBeTruthy();
+      expect(inspectCli.structural_map_path).toBeTruthy();
       expect(typeof inspectCli.artifact_size_kb).toBe("number");
       expect(inspectCli.artifact_lines).toBeGreaterThan(0);
       expect(inspectCli.inline_markdown).toContain("Termo de Referência");

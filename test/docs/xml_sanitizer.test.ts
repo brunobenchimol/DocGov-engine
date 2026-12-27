@@ -131,7 +131,7 @@ describe("Testes Unitários v1.1.1: Sanitização Universal de XML BOM e Whitesp
     expect(inspection.paragraphs[0].text).toContain("1. OBJETO DA CONTRATAÇÃO");
     expect(inspection.tables[0].rows.length).toBe(2);
     expect(existsSync(outJsonPath)).toBe(true);
-    expect(inspection.audit_view_path).toBeDefined();
-    expect(existsSync(inspection.audit_view_path!)).toBe(true);
+    expect(inspection.structural_map_path).toBeDefined();
+    expect(existsSync(inspection.structural_map_path!)).toBe(true);
   });
 });

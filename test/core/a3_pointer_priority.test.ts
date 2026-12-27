@@ -118,7 +118,7 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, P1/P2/P3 e syncCompani
 
   test("3. syncCompanionWrites grava offload de forma síncrona mesmo em modo INLINE", async () => {
     const dir = makeTempDir("sync_companion");
-    const primaryPath = join(dir, "state", "visao_auditoria_doc.md");
+    const primaryPath = join(dir, "state", "mapa_estrutural_doc.md");
     const offloadPath = join(dir, "state", "conteudo_integral_doc.md");
 
     const res = await buildHybridMcpEnvelope({
@@ -127,7 +127,7 @@ describe("Onda A3 — Lei 2 Bimodal (POINTER 1800/2048 B, P1/P2/P3 e syncCompani
         full_content_path: "state/conteudo_integral_doc.md",
       },
       artifactPath: primaryPath,
-      displayArtifactPath: "state/visao_auditoria_doc.md",
+      displayArtifactPath: "state/mapa_estrutural_doc.md",
       markdownContent: "# Visão Compacta\nResumo.",
       writeMode: "write_behind",
       deferWrite: true,

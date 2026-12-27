@@ -115,7 +115,7 @@ startxref
     expect(extraction.lines[0].text).toContain("CLÁUSULA QUINTA");
   });
 
-  it("3. inspectDoc deve submeter linhas OCR ao Radar das 14 Zonas (Z4 Vistoria) e gerar visao_auditoria com badge OCR", async () => {
+  it("3. inspectDoc deve submeter linhas OCR ao Radar das 14 Zonas (Z4 Vistoria) e gerar mapa_estrutural com badge OCR", async () => {
     const mockScannedPdf = `%PDF-1.4
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
@@ -164,16 +164,16 @@ startxref
     expect(z4).toBeDefined();
     expect(z4!.length).toBeGreaterThan(0);
 
-    // Valida visão de auditoria
-    const auditViewPath = full.audit_view_path || resolve(tmpDir, "visao_auditoria_escaneado.md");
+    // Valida mapa estrutural
+    const auditViewPath = full.structural_map_path || resolve(tmpDir, "mapa_estrutural_escaneado.md");
     expect(existsSync(auditViewPath)).toBe(true);
     const auditMd = readFileSync(auditViewPath, "utf-8");
     expect(auditMd).toContain("PIPELINE OCR HEADLESS APLICADO");
 
-    // Valida teto MCP (< 900 bytes)
+    // Valida teto MCP (Lei 2 <= 1800 B minificado)
     const synthetic = formatInspectDocSyntheticResult(pdfPath, outStructurePath, full);
-    const bytes = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(bytes).toBeLessThan(900);
+    const bytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(bytes).toBeLessThanOrEqual(1800);
     expect(synthetic.ocr_applied).toBe(true);
   });
 });

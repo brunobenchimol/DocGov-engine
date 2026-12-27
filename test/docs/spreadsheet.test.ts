@@ -167,7 +167,7 @@ describe("Engenharia Tabular e Ingestão Nativa de Planilhas (.xlsx e .csv) — 
     expect(row3.cells[4].text).toBe("2.000,00");
   });
 
-  it("4. inspectDoc com arquivo .csv deve auditar matematicamente e gerar visao_auditoria e dossie_hotspots", async () => {
+  it("4. inspectDoc com arquivo .csv deve auditar matematicamente e gerar mapa_estrutural e dossie_hotspots", async () => {
     const csvContent = `Item;Descrição;Qtd;Valor Unitário;Valor Total
 1;Impressora Multifuncional;2;R$ 1.500,00;R$ 3.000,00
 2;Toner Preto Extra;4;R$ 250,00;R$ 1.000,00
@@ -189,16 +189,16 @@ describe("Engenharia Tabular e Ingestão Nativa de Planilhas (.xlsx e .csv) — 
 
     // Verifica gravação dos artefatos em disco
     expect(existsSync(outStructurePath)).toBe(true);
-    const auditViewPath = resolve(tmpDir, "visao_auditoria_planilha.md");
+    const auditViewPath = resolve(tmpDir, "mapa_estrutural_planilha.md");
     expect(existsSync(auditViewPath)).toBe(true);
     const auditMd = readFileSync(auditViewPath, "utf-8");
     expect(auditMd).toContain("MATH_ERROR");
     expect(auditMd).toContain("ERROS ARITMÉTICOS");
 
-    // Valida teto MCP (< 900 bytes)
+    // Valida teto MCP (Lei 2 <= 1800 B minificado)
     const synthetic = formatInspectDocSyntheticResult(csvPath, outStructurePath, full);
-    const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(payloadBytes).toBeLessThan(900);
+    const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(payloadBytes).toBeLessThanOrEqual(1800);
     expect(synthetic.doc_type).toBe("csv");
   });
 
@@ -219,11 +219,12 @@ describe("Engenharia Tabular e Ingestão Nativa de Planilhas (.xlsx e .csv) — 
 
     const masterMd = readFileSync(res.indice_mestre_path!, "utf-8");
     expect(masterMd).toContain("01_Orcamento.csv");
-    expect(masterMd).toContain("state/visao_auditoria_01_Orcamento.md");
+    expect(masterMd).toContain("state/mapa_estrutural_01_Orcamento.md");
     expect(masterMd).not.toContain("não inspecionado");
 
     const synthetic = formatBootstrapCaseSyntheticResult(res, "cases/teste_planilha");
-    const bytes = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(bytes).toBeLessThan(900);
+    const bytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(bytes).toBeLessThanOrEqual(1800);
+    expect(synthetic.docx_inspected[0].structural_map_path).toBe("state/mapa_estrutural_01_Orcamento.md");
   });
 });

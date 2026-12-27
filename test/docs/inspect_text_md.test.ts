@@ -15,7 +15,7 @@ describe("Testes Unitários: Inspecao Linear de .md / .txt e Guardrail Anti-JSZi
     cleanup();
   });
 
-  test("deve inspecionar arquivo .md gerando visao_auditoria e dossie_hotspots com Radar Z1..Z14", async () => {
+  test("deve inspecionar arquivo .md gerando mapa_estrutural (sem 1.3) e dossie_hotspots (com Bloco 1.3 e Bloco 2 ±12L)", async () => {
     const mdPath = resolve(tempDir, "minuta_edital.md");
     const outJsonPath = resolve(tempDir, "estrutura_minuta_edital.json");
 
@@ -42,16 +42,19 @@ describe("Testes Unitários: Inspecao Linear de .md / .txt e Guardrail Anti-JSZi
     expect(result.paragraphs.length).toBeGreaterThan(5);
     expect(existsSync(outJsonPath)).toBe(true);
 
-    expect(result.audit_view_path).toBeDefined();
-    expect(existsSync(result.audit_view_path!)).toBe(true);
-    const auditViewContent = readFileSync(result.audit_view_path!, "utf-8");
-    expect(auditViewContent).toContain("Visão Linear de Auditoria");
+    expect(result.structural_map_path).toBeDefined();
+    expect(existsSync(result.structural_map_path!)).toBe(true);
+    const auditViewContent = readFileSync(result.structural_map_path!, "utf-8");
+    expect(auditViewContent).toContain("Mapa Estrutural");
+    expect(auditViewContent).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
     expect(auditViewContent).toContain(".user_uploaded");
 
     expect(result.dossie_hotspots_path).toBeDefined();
     expect(existsSync(result.dossie_hotspots_path!)).toBe(true);
     const dossieContent = readFileSync(result.dossie_hotspots_path!, "utf-8");
     expect(dossieContent).toContain("Dossiê Executivo de Hotspots");
+    expect(dossieContent).toContain("### Hotspot 1:");
+    expect(dossieContent).toContain("*(ALVO:");
 
     // Verifica Radar Z1..Z14 (detectou Zonas nas cláusulas de habilitação e pesquisa de preços)
     expect(result.cartography?.impugnation_zones).toBeDefined();
@@ -67,9 +70,9 @@ describe("Testes Unitários: Inspecao Linear de .md / .txt e Guardrail Anti-JSZi
       outJsonPath,
       result
     );
-    const jsonStr = JSON.stringify(synthetic, null, 2);
+    const jsonStr = JSON.stringify(synthetic);
     const byteLen = Buffer.byteLength(jsonStr, "utf-8");
-    expect(byteLen).toBeLessThan(920);
+    expect(byteLen).toBeLessThanOrEqual(1800);
     expect(synthetic.doc_type).toBe("markdown");
     expect(synthetic.next_step_hint).toContain(".user_uploaded");
   });
@@ -93,7 +96,7 @@ Exigência de certidão restritiva com índice de liquidez incompatível.
     expect(result.doc_type).toBe("text");
     expect(result.format).toBe("plain_text");
     expect(result.paragraphs.length).toBeGreaterThan(3);
-    expect(existsSync(result.audit_view_path!)).toBe(true);
+    expect(existsSync(result.structural_map_path!)).toBe(true);
     expect(existsSync(result.dossie_hotspots_path!)).toBe(true);
   });
 

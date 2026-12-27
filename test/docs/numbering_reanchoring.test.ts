@@ -266,7 +266,7 @@ describe("ENG-14 e ENG-15: Reancoragem de Prefixos Multinível e Scanner de Anom
     expect(docXml).toContain('w:hanging="');
 
     // 5. Verificação da visão de auditoria: todos os itens presentes com numeração impecável
-    const auditMd = readFileSync(fillRes.visao_auditoria_path!, "utf-8");
+    const auditMd = readFileSync(fillRes.structural_map_path!, "utf-8");
     expect(auditMd).toContain("4.4.1. Periodicidade de Faturamento");
     expect(auditMd).toContain("6.1. Gestor do Contrato");
     expect(auditMd).toContain("• Objetivo Principal");

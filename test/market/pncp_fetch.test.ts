@@ -226,6 +226,7 @@ describe("Testes UnitÃ¡rios v1.3.5: Conector Nativo PNCP e Download de ContrataÃ
       const stateFiles = readdirSync(resolve(testCaseDir, "state"));
       const hasAuditDossier = stateFiles.some(
         (f) =>
+          f.startsWith("mapa_estrutural_") ||
           f.startsWith("visao_auditoria_") ||
           f.startsWith("dossie_hotspots_") ||
           f.startsWith("auditoria_orcamentaria_")

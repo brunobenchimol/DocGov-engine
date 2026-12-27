@@ -59,6 +59,7 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
     expect(syntheticMcp.docx_inspected[0]).toEqual({
       filename: "modelo_etp_base.docx",
       structure_json: "state/estrutura_modelo_etp_base.json",
+      structural_map_path: "state/mapa_estrutural_modelo_etp_base.md",
       tables_count: 2,
       paragraphs_count: 5,
     });

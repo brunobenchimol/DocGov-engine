@@ -107,7 +107,7 @@ describe("fill_docx_template — Operação em Lote ACT (Sem estado_caso.json)",
       expect(res.outputPath).toBe(outPath);
       expect(existsSync(outPath)).toBe(true);
       expect(existsSync(join(stateDir, `inspecao_${item.id}.json`))).toBe(true);
-      expect(existsSync(join(stateDir, `visao_auditoria_${item.id}.md`))).toBe(true);
+      expect(existsSync(join(stateDir, `mapa_estrutural_${item.id}.md`))).toBe(true);
 
       const compiledBuf = readFileSync(outPath);
       const compiledZip = await JSZip.loadAsync(compiledBuf);

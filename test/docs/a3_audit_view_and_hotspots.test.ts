@@ -48,7 +48,7 @@ describe("Onda A3 — Vetor 4: Bug #2 (audit_view_formatter:350), Split 18 KB e 
 
   test("2. splitAuditViewIfNeeded não cria conteudo_integral quando <= 18 KB e faz split com índice offset=0 quando > 18 KB", () => {
     const small = splitAuditViewIfNeeded({
-      auditViewPath: "state/visao_auditoria_pequeno.md",
+      auditViewPath: "state/mapa_estrutural_pequeno.md",
       stem: "pequeno",
       auditMd: "# Visão\n\n## Bloco 2: Leitura Sequencial Integral\n\n[P0] Curto.\n",
     });
@@ -56,14 +56,14 @@ describe("Onda A3 — Vetor 4: Bug #2 (audit_view_formatter:350), Split 18 KB e 
     expect(small.fullContentPath).toBeUndefined();
 
     const dir = makeTempDir("split");
-    const auditViewPath = join(dir, "visao_auditoria_grande.md");
+    const auditViewPath = join(dir, "mapa_estrutural_grande.md");
     const bigSections = Array.from(
       { length: 25 },
       (_, i) =>
         `### Página ${String(i + 1).padStart(3, "0")}\n\n` +
         `Linha técnica pericial de edital de licitação com cláusula de habilitação e orçamento detalhado (${i + 1}). `.repeat(12)
     ).join("\n\n");
-    const rawAuditMd = `# Visão Linear de Auditoria: grande.pdf\n\n## Bloco 1: Cartografia\n\n- **Total de páginas:** 25\n\n---\n\n## Bloco 2: Conteúdo Integral Paginado\n\n${bigSections}\n`;
+    const rawAuditMd = `# Mapa Estrutural: grande.pdf\n\n## Bloco 1: Cartografia\n\n- **Total de páginas:** 25\n\n---\n\n## Bloco 2: Conteúdo Integral Paginado\n\n${bigSections}\n`;
 
     const res = splitAuditViewIfNeeded({ auditViewPath, stem: "grande", auditMd: rawAuditMd });
     expect(res.split).toBe(true);

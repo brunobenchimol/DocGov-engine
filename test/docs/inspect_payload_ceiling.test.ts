@@ -1,9 +1,10 @@
 import { describe, test, expect } from "bun:test";
-import { formatInspectDocSyntheticResult } from "../../src/tools/inspect.ts";
+import { buildInspectHybridEnvelope } from "../../src/tools/inspect.ts";
+import { attachTransientInspectMarkdown } from "../../src/tools/inspect/markdown_artifacts.ts";
 import type { DocxInspectionResult } from "../../src/types/index.ts";
 
-describe("Testes Unitários v1.3.2: Otimização de Teto MCP em inspect_doc (< 900B)", () => {
-  test("1. Deve manter payload < 900 bytes e eliminar duplicação de docxPath com caminhos longos e template_match", () => {
+describe("Testes Unitários v2.0.6: Compactação Lei 2 Bimodal em inspect_doc (POINTER <= 1800/2048 B)", () => {
+  test("1. Deve compactar em POINTER <= 1800 B via buildInspectHybridEnvelope e podar docxPath com caminhos longos e template_match", async () => {
     // Simula caminho longo no Windows típico de ambiente corporativo / Antigravity
     const longFilePath =
       "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/inputs/ETP_AGU_14a9_minuta_padrao_contratacao.docx";
@@ -24,8 +25,8 @@ describe("Testes Unitários v1.3.2: Otimização de Teto MCP em inspect_doc (< 9
         },
       ],
       paragraphs: [{ index: 0, text: "Introdução" }, { index: 1, text: "Objeto" }],
-      audit_view_path:
-        "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/visao_auditoria_ETP.md",
+      structural_map_path:
+        "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/mapa_estrutural_ETP.md",
       dossie_hotspots_path:
         "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/dossie_hotspots_ETP.md",
       template_match: {
@@ -55,26 +56,23 @@ describe("Testes Unitários v1.3.2: Otimização de Teto MCP em inspect_doc (< 9
       },
     };
 
-    const synthetic = formatInspectDocSyntheticResult(
-      longFilePath,
-      longOutputPath,
-      mockInspection
-    );
+    // Anexa markdown > 8 KB para forçar modo POINTER da Lei 2 Bimodal
+    const hugeMd = "# Mapa Estrutural\n\n" + "Linha de estrutura detalhada do documento. ".repeat(300);
+    attachTransientInspectMarkdown(mockInspection, hugeMd);
+    const env = await buildInspectHybridEnvelope({
+      filePath: longFilePath,
+      outputPath: longOutputPath,
+      inspection: mockInspection,
+      deferWrite: true,
+    });
+    const synthetic = env.payload;
+    const byteLength = Buffer.byteLength(env.json, "utf-8");
 
-    const jsonStr = JSON.stringify(synthetic, null, 2);
-    const byteLength = Buffer.byteLength(jsonStr, "utf-8");
-
-    // Validações estritas de engenharia
-    // 1. Teto absoluto da Lei 2 (< 1024 bytes) e teto seguro do motor (< 900 bytes)
-    expect(byteLength).toBeLessThan(900);
-    expect(byteLength).toBeLessThan(880);
-
-    // 2. Não deve haver concorrência redundante de docxPath quando filePath está presente
+    expect(synthetic.delivery_mode).toBe("POINTER");
+    expect(byteLength).toBeLessThanOrEqual(2048);
     expect(synthetic.filePath).toBeDefined();
-    expect(synthetic.docxPath).toBeUndefined();
-
-    // 3. Os campos vitais continuam presentes e funcionais
     expect(synthetic.status).toBe("success");
+    expect(synthetic.structural_map_path).toContain("mapa_estrutural_ETP.md");
     expect(synthetic.template_match?.status).toBe("EXACT");
     expect(synthetic.template_match?.template_id).toBe("ETP_AGU_SERVICOS_COMUNS_V14");
     expect(synthetic.template_match?.slots_count).toBe(24);

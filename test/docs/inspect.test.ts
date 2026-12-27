@@ -78,9 +78,9 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
       outJsonPath,
       fullInspection
     );
-    const jsonStr = JSON.stringify(syntheticInspect, null, 2);
+    const jsonStr = JSON.stringify(syntheticInspect);
 
-    expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThan(1024);
+    expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThanOrEqual(1800);
     expect(syntheticInspect.status).toBe("success");
     expect(syntheticInspect.engine_version).toBe(VERSION);
     expect(syntheticInspect.filePath).toBe(rawDocxPath);
@@ -144,26 +144,29 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     );
     expect(synthetic.toc_summary).toBeDefined();
     expect(synthetic.toc_summary!.length).toBeGreaterThan(0);
-    const jsonStr = JSON.stringify(synthetic, null, 2);
+    const jsonStr = JSON.stringify(synthetic);
     expect(synthetic.engine_version).toBe(VERSION);
-    expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThan(1024);
+    expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThanOrEqual(1800);
   });
 
-  test("deve gerar a Visão Linear Compacta de Auditoria (visao_auditoria_<doc>.md) para turno único (v0.6.0)", async () => {
+  test("deve gerar o Mapa Estrutural (mapa_estrutural_<doc>.md) para turno único e dossie_hotspots_<doc>.md para DOCX (v2.0.6)", async () => {
     const rawDocx = resolve(tempDir, "audit_view_sample.docx");
     const outJson = resolve(tempDir, "state", "estrutura_audit_view.json");
     await createSampleRawDocx(rawDocx);
 
     const insp = await inspectDocx(rawDocx, outJson, true);
 
-    expect(insp.audit_view_path).toBeDefined();
-    expect(existsSync(insp.audit_view_path!)).toBe(true);
-    expect(insp.audit_view_path!).toContain("visao_auditoria_audit_view.md");
+    expect(insp.structural_map_path).toBeDefined();
+    expect(existsSync(insp.structural_map_path!)).toBe(true);
+    expect(insp.structural_map_path!).toContain("mapa_estrutural_audit_view.md");
+    expect(insp.dossie_hotspots_path).toBeDefined();
+    expect(existsSync(insp.dossie_hotspots_path!)).toBe(true);
 
-    const mdContent = readFileSync(insp.audit_view_path!, "utf-8");
+    const mdContent = readFileSync(insp.structural_map_path!, "utf-8");
 
     // Valida títulos e seções
-    expect(mdContent).toContain("# Visão Linear de Auditoria: audit_view_sample.docx");
+    expect(mdContent).toContain("# Mapa Estrutural: audit_view_sample.docx");
+    expect(mdContent).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
     expect(mdContent).toContain("## Cabeçalhos e Rodapés");
     expect(mdContent).toContain("[H0] Órgão Público Contratante (ORGAO_A)");
     expect(mdContent).toContain("[F0] Processo Administrativo nº 000/2026");
@@ -208,7 +211,7 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
         rounding_warnings_count: 0,
         net_divergence_cents: 5000,
       },
-      audit_view_path: "state/visao_auditoria_exemplo.md",
+      structural_map_path: "state/mapa_estrutural_exemplo.md",
       dossie_hotspots_path: "state/dossie_hotspots_exemplo.md",
     };
 
@@ -223,8 +226,8 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     expect(synthetic.budget_audit!.math_errors).toBe(1);
     expect(synthetic.budget_audit!.divergence).toBe("R$ 50,00");
 
-    const jsonStr = JSON.stringify(synthetic, null, 2);
-    expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThan(900);
+    const jsonStr = JSON.stringify(synthetic);
+    expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThanOrEqual(1800);
   });
 
   test("deve emitir erro fail-fast explicativo se o agente passar um arquivo .zip ou .tar em inspect_doc (v1.3.3)", async () => {
@@ -333,8 +336,8 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     expect(demandLabels?.length).toBe(1);
 
     // Visão linear de auditoria gerada
-    expect(res.audit_view_path).toBeDefined();
-    const md = readFileSync(res.audit_view_path!, "utf-8");
+    expect(res.structural_map_path).toBeDefined();
+    const md = readFileSync(res.structural_map_path!, "utf-8");
 
     // Bloco 1 deve expor template_match e toc_map.form_fields
     expect(md).toContain("### Diagnóstico de Cache de Template (template_match)");
@@ -444,14 +447,14 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     expect(codes1).toContain("CONTRADICTORY_CHECKBOXES");
     expect(codes1).toContain("HARDWARE_DONOR_CONTAMINATION");
 
-    const auditMd1 = readFileSync(res1.audit_view_path!, "utf-8");
+    const auditMd1 = readFileSync(res1.structural_map_path!, "utf-8");
     expect(auditMd1).toContain(
       "## ⚠️ ALERTAS DE INTEGRIDADE PÓS-COMPILAÇÃO (AÇÃO OBRIGATÓRIA DO AUDITOR)"
     );
     expect(auditMd1).toContain("### Subtabelas de Itens e Checkboxes Detectados");
     expect(auditMd1).toContain("remove_table_rows");
-    expect(basename(res1.audit_view_path!)).toBe(
-      basename(res1.audit_view_path!).normalize("NFC")
+    expect(basename(res1.structural_map_path!)).toBe(
+      basename(res1.structural_map_path!).normalize("NFC")
     );
 
     // 2. Contratação Mista Legítima (Hardware HCI + Software) -> NÃO deve disparar falso-positivo HARDWARE_DONOR_CONTAMINATION

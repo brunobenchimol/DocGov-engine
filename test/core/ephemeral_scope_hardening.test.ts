@@ -172,8 +172,8 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
       expect(insp.diff_result?.diff_report_path).toBeDefined();
       expect(insp.diff_result!.diff_report_path!.startsWith(resolve(getEphemeralRootDir()))).toBe(true);
     } finally {
-      if (insp.audit_view_path) {
-        rmSync(dirname(insp.audit_view_path), { recursive: true, force: true });
+      if (insp.structural_map_path) {
+        rmSync(dirname(insp.structural_map_path), { recursive: true, force: true });
       }
     }
   });
@@ -240,9 +240,9 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
     const insp = await inspectDocx(extDoc);
     try {
       const inspPayload = formatInspectDocSyntheticResult(extDoc, undefined, insp);
-      expect(inspPayload.audit_view_path || "").not.toContain("../");
+      expect(inspPayload.structural_map_path || "").not.toContain("../");
     } finally {
-      if (insp.audit_view_path) rmSync(dirname(insp.audit_view_path), { recursive: true, force: true });
+      if (insp.structural_map_path) rmSync(dirname(insp.structural_map_path), { recursive: true, force: true });
     }
   });
 
@@ -262,17 +262,17 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
 
     // 1. inputs/ sem outputPath -> redireciona para state/
     const resInput = await inspectDocx(inputDocx);
-    expect(dirname(resInput.audit_view_path!)).toBe(resolve(stateDir));
+    expect(dirname(resInput.structural_map_path!)).toBe(resolve(stateDir));
     expect(readdirSync(inputsDir)).toEqual(["edital.docx"]);
 
     // 2. templates/ sem outputPath -> preserva templates/ (Sub-Assert 28.3)
     const resTpl = await inspectDocx(tplDocx);
-    expect(dirname(resTpl.audit_view_path!)).toBe(resolve(templatesDir));
+    expect(dirname(resTpl.structural_map_path!)).toBe(resolve(templatesDir));
 
     // 3. --out explícito em inputs/ -> preserva caminho explícito (Sub-Assert 33.3)
     const explicitOut = join(inputsDir, "estrutura_custom.json");
     const resExplicit = await inspectDocx(inputDocx, explicitOut);
-    expect(dirname(resExplicit.audit_view_path!)).toBe(resolve(inputsDir));
+    expect(dirname(resExplicit.structural_map_path!)).toBe(resolve(inputsDir));
 
     // 4. Tool Gen5 com input JSON dentro de inputs/ e sem outputDir -> redireciona para state/
     const arpInput = join(inputsDir, "arp_input.json");
@@ -389,21 +389,21 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
     const resTpl = await inspectDocx(tplDocx);
     try {
       expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
-      expect(resTpl.audit_view_path).toBeDefined();
-      expect(resolve(resTpl.audit_view_path!).startsWith(ephRoot)).toBe(true);
-      expect(existsSync(resTpl.audit_view_path!)).toBe(true);
+      expect(resTpl.structural_map_path).toBeDefined();
+      expect(resolve(resTpl.structural_map_path!).startsWith(ephRoot)).toBe(true);
+      expect(existsSync(resTpl.structural_map_path!)).toBe(true);
     } finally {
-      cleanEphemeral(resTpl.audit_view_path);
+      cleanEphemeral(resTpl.structural_map_path);
     }
 
     // 2. templates/padrao_act/ com outputPath também fora de cases/ -> redireciona para %TEMP%
     const resTplOut = await inspectDocx(tplDocx, join(tplDir, "out.json"));
     try {
       expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
-      expect(resTplOut.audit_view_path).toBeDefined();
-      expect(resolve(resTplOut.audit_view_path!).startsWith(ephRoot)).toBe(true);
+      expect(resTplOut.structural_map_path).toBeDefined();
+      expect(resolve(resTplOut.structural_map_path!).startsWith(ephRoot)).toBe(true);
     } finally {
-      cleanEphemeral(resTplOut.audit_view_path);
+      cleanEphemeral(resTplOut.structural_map_path);
     }
 
     // 3. fixtures/*.md e work/*.txt sem outputPath -> redirecionam para %TEMP%
@@ -412,18 +412,18 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
     try {
       expect(readdirSync(fixturesDir)).toEqual(["nota.md"]);
       expect(readdirSync(workDir)).toEqual(["rascunho.txt"]);
-      expect(resolve(resMd.audit_view_path!).startsWith(ephRoot)).toBe(true);
-      expect(resolve(resTxt.audit_view_path!).startsWith(ephRoot)).toBe(true);
+      expect(resolve(resMd.structural_map_path!).startsWith(ephRoot)).toBe(true);
+      expect(resolve(resTxt.structural_map_path!).startsWith(ephRoot)).toBe(true);
     } finally {
-      cleanEphemeral(resMd.audit_view_path);
-      cleanEphemeral(resTxt.audit_view_path);
+      cleanEphemeral(resMd.structural_map_path);
+      cleanEphemeral(resTxt.structural_map_path);
     }
 
     // 4. Fonte em templates/ com outputPath válido dentro de cases/<slug>/state/ -> grava em state/ sem sujar templates/
     const validOut = join(caseStateDir, "estrutura_act.json");
     const resInCase = await inspectDocx(tplDocx, validOut);
     expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
-    expect(dirname(resInCase.audit_view_path!)).toBe(resolve(caseStateDir));
+    expect(dirname(resInCase.structural_map_path!)).toBe(resolve(caseStateDir));
     expect(existsSync(validOut)).toBe(true);
   });
 });

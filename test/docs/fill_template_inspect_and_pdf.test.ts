@@ -19,7 +19,7 @@ describe("Testes Unitários: fill_docx_template (Auto-Inspeção Integrada e Exp
     cleanup();
   });
 
-  test("deve executar auto-inspeção integrada em fill_docx_template gerando inspecao_<stem>.json e visao_auditoria_<stem>.md, retornando payload sintético < 1024b (v0.6.4)", async () => {
+  test("deve executar auto-inspeção integrada em fill_docx_template gerando inspecao_<stem>.json e mapa_estrutural_<stem>.md (sem radar Z1..Z14), retornando payload sintético < 1024b (v0.6.4)", async () => {
     const caseFolder = resolve(tempDir, "auto_inspect_case");
     const inputsDir = resolve(caseFolder, "inputs");
     const stateDir = resolve(caseFolder, "state");
@@ -71,28 +71,30 @@ describe("Testes Unitários: fill_docx_template (Auto-Inspeção Integrada e Exp
     expect(existsSync(finalDocx)).toBe(true);
 
     const expectedInspectionPath = resolve(stateDir, "inspecao_ETP_Final.json");
-    const expectedAuditViewPath = resolve(stateDir, "visao_auditoria_ETP_Final.md");
+    const expectedAuditViewPath = resolve(stateDir, "mapa_estrutural_ETP_Final.md");
 
     expect(result.inspection_path).toBe(expectedInspectionPath);
-    expect(result.visao_auditoria_path).toBe(expectedAuditViewPath);
+    expect(result.structural_map_path).toBe(expectedAuditViewPath);
     expect(existsSync(expectedInspectionPath)).toBe(true);
     expect(existsSync(expectedAuditViewPath)).toBe(true);
+    expect(existsSync(resolve(stateDir, "dossie_hotspots_ETP_Final.md"))).toBe(false);
 
     const auditViewContent = readFileSync(expectedAuditViewPath, "utf-8");
     expect(auditViewContent).toContain("ETP_Final.docx");
     expect(auditViewContent).toContain("Necessidade validada e aprovada pelo órgão.");
     expect(auditViewContent).toContain("Coordenação de Tecnologia e Governança");
+    expect(auditViewContent).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
 
-    expect(result.next_step_hint).toContain("Documento compilado e visão linear de auditoria gerada automaticamente em");
-    expect(result.next_step_hint).toContain("visao_auditoria_ETP_Final.md");
-    expect(result.next_step_hint).toContain("Próximo: acione o Auditor Externo lendo diretamente a visão linear (dispensado rodar inspect_doc novamente).");
+    expect(result.next_step_hint).toContain("Documento compilado e mapa estrutural gerado automaticamente em");
+    expect(result.next_step_hint).toContain("mapa_estrutural_ETP_Final.md");
+    expect(result.next_step_hint).toContain("Próximo: acione o Auditor Externo lendo diretamente o mapa estrutural (dispensado rodar inspect_doc novamente).");
 
     const synthetic = formatFillDocxTemplateSyntheticResult(result);
     expect(synthetic.status).toBe("success");
     expect(synthetic.engine_version).toBe(VERSION);
     expect(synthetic.outputPath).toContain("ETP_Final.docx");
     expect(synthetic.inspection_path).toContain("inspecao_ETP_Final.json");
-    expect(synthetic.visao_auditoria_path).toContain("visao_auditoria_ETP_Final.md");
+    expect(synthetic.structural_map_path).toContain("mapa_estrutural_ETP_Final.md");
     expect(synthetic.next_step_hint).toBe(result.next_step_hint);
 
     const payloadBytes = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
@@ -109,16 +111,16 @@ describe("Testes Unitários: fill_docx_template (Auto-Inspeção Integrada e Exp
     expect(resultNoInspect.success).toBe(true);
     expect(existsSync(finalDocxNoInspect)).toBe(true);
     expect(resultNoInspect.inspection_path).toBeUndefined();
-    expect(resultNoInspect.visao_auditoria_path).toBeUndefined();
+    expect(resultNoInspect.structural_map_path).toBeUndefined();
     expect(existsSync(resolve(stateDir, "inspecao_ETP_NoInspect.json"))).toBe(false);
-    expect(existsSync(resolve(stateDir, "visao_auditoria_ETP_NoInspect.md"))).toBe(false);
+    expect(existsSync(resolve(stateDir, "mapa_estrutural_ETP_NoInspect.md"))).toBe(false);
     expect(resultNoInspect.next_step_hint).toContain("inspect_doc");
 
     const syntheticNoInspect = formatFillDocxTemplateSyntheticResult(resultNoInspect);
     expect(syntheticNoInspect.status).toBe("success");
     expect(syntheticNoInspect.engine_version).toBe(VERSION);
     expect(syntheticNoInspect.inspection_path).toBeUndefined();
-    expect(syntheticNoInspect.visao_auditoria_path).toBeUndefined();
+    expect(syntheticNoInspect.structural_map_path).toBeUndefined();
     expect(Buffer.byteLength(JSON.stringify(syntheticNoInspect), "utf-8")).toBeLessThan(1024);
   });
 
@@ -156,8 +158,9 @@ describe("Testes Unitários: fill_docx_template (Auto-Inspeção Integrada e Exp
     expect(resPdf.pdf_path).toBe(expectedPdf);
     expect(existsSync(expectedPdf)).toBe(true);
     expect(readFileSync(expectedPdf).subarray(0, 5).toString("utf-8")).toBe("%PDF-");
-    expect(resPdf.visao_auditoria_path).toBeDefined();
-    expect(existsSync(resPdf.visao_auditoria_path!)).toBe(true);
+    expect(resPdf.structural_map_path).toBeDefined();
+    expect(existsSync(resPdf.structural_map_path!)).toBe(true);
+    expect(existsSync(resolve(stateDir, "dossie_hotspots_Documento_Final.md"))).toBe(false);
 
     const syntheticPdf = formatFillDocxTemplateSyntheticResult(resPdf, testCase);
     expect(syntheticPdf.status).toBe("success");

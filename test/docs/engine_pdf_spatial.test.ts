@@ -108,12 +108,12 @@ describe("Testes Unitários v0.9.0: Reconstrução Espacial de Tabelas e Colunas
     expect(dossieContent).toContain("*(ALVO:");
     expect(dossieContent).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
 
-    // Verifica que o payload sintético inclui dossie_path e respeita o teto de 1024 bytes (Lei 2)
+    // Verifica que o payload sintético inclui dossie_hotspots_path e respeita o teto de 1024 bytes (Lei 2)
     const synthetic = formatInspectDocxSyntheticResult(pdfPath, outJsonPath, result);
-    expect(synthetic.dossie_path).toBeDefined();
-    expect(synthetic.dossie_path).toContain("dossie_hotspots_edital_dossie_teste.md");
-    const byteLen = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(byteLen).toBeLessThan(1024);
+    expect(synthetic.dossie_hotspots_path).toBeDefined();
+    expect(synthetic.dossie_hotspots_path).toContain("dossie_hotspots_edital_dossie_teste.md");
+    const byteLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(byteLen).toBeLessThanOrEqual(1800);
 
     rmSync(suiteDir, { recursive: true, force: true });
   });
@@ -205,9 +205,9 @@ describe("Testes Unitários v0.9.0: Reconstrução Espacial de Tabelas e Colunas
     expect(result.scanned_pages_detected).toBeDefined();
     expect(result.scanned_pages_detected).toEqual([2]);
 
-    // Verifica que o marcador de alerta crítico foi injetado na visao_auditoria_*.md
-    expect(result.audit_view_path).toBeDefined();
-    const auditMd = readFileSync(result.audit_view_path!, "utf-8");
+    // Verifica que o marcador de alerta crítico foi injetado na mapa_estrutural_*.md
+    expect(result.structural_map_path).toBeDefined();
+    const auditMd = readFileSync(result.structural_map_path!, "utf-8");
     expect(auditMd).toContain("[ALERTA CRÍTICO: PÁGINA ESCANEADA COMO IMAGEM — SEM CAMADA DE TEXTO EXTRAÍVEL]");
     expect(auditMd).toContain("### Página 002");
 
@@ -215,8 +215,8 @@ describe("Testes Unitários v0.9.0: Reconstrução Espacial de Tabelas e Colunas
     const synthetic = formatInspectDocxSyntheticResult(pdfPath, outJsonPath, result);
     expect(synthetic.scanned_pages).toEqual([2]);
     expect(synthetic.next_step_hint).toContain("ALERTA: páginas escaneadas detectadas (2)");
-    const byteLen = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(byteLen).toBeLessThan(1024);
+    const byteLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(byteLen).toBeLessThanOrEqual(1800);
 
     rmSync(suiteDir, { recursive: true, force: true });
   });
@@ -291,8 +291,8 @@ describe("Testes Unitários v0.9.0: Reconstrução Espacial de Tabelas e Colunas
     // Retorno sintético deve conter master_index_path e manter teto < 1024 bytes (Lei 2)
     const synthetic = formatBootstrapCaseSyntheticResult(res, "cases/caso_multi_doc");
     expect(synthetic.master_index_path).toBe("state/indice_mestre_caso.md");
-    const byteLen = Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8");
-    expect(byteLen).toBeLessThan(1024);
+    const byteLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
+    expect(byteLen).toBeLessThanOrEqual(1800);
 
     rmSync(suiteDir, { recursive: true, force: true });
   });

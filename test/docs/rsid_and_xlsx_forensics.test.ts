@@ -196,7 +196,7 @@ describe("Pilar 5.2 & 5.3 (v1.7.0) — Clones w:rsid em DOCX & forensic_meta em 
     expect(xlsxMeta.author).toBe("Operador Unico");
   });
 
-  test("5. Polimento R4: bloco compacto forensic_meta no topo de visao_auditoria_*.md (PDF, DOCX e XLSX)", async () => {
+  test("5. Polimento R4: bloco compacto forensic_meta no topo de mapa_estrutural_*.md (PDF, DOCX e XLSX)", async () => {
     const dir = makeTempDir("docgov-visao-forensic-");
     const xlsxPath = join(dir, "planilha_r4.xlsx");
     const docxPath = join(dir, "minuta_r4.docx");
@@ -204,15 +204,15 @@ describe("Pilar 5.2 & 5.3 (v1.7.0) — Clones w:rsid em DOCX & forensic_meta em 
     writeFileSync(docxPath, await buildSyntheticDocx({ rsidRoot: "1234ABCD", rsidRs: ["1234ABCD", "AABB1122"], author: "Perito DOCX R4" }));
 
     const xlsxRes = await inspectDocx(xlsxPath, undefined, true);
-    if (xlsxRes.audit_view_path) tempDirs.push(dirname(xlsxRes.audit_view_path));
-    const xlsxMd = readFileSync(xlsxRes.audit_view_path!, "utf-8");
+    if (xlsxRes.structural_map_path) tempDirs.push(dirname(xlsxRes.structural_map_path));
+    const xlsxMd = readFileSync(xlsxRes.structural_map_path!, "utf-8");
     expect(xlsxMd).toContain("## 🔍 Resumo Forense de Metadados (`forensic_meta`)");
     expect(xlsxMd).toContain("`.xlsx`");
     expect(xlsxMd).toContain("**Author:** Perito XLSX R4");
 
     const docxRes = await inspectDocx(docxPath, undefined, true);
-    if (docxRes.audit_view_path) tempDirs.push(dirname(docxRes.audit_view_path));
-    const docxMd = readFileSync(docxRes.audit_view_path!, "utf-8");
+    if (docxRes.structural_map_path) tempDirs.push(dirname(docxRes.structural_map_path));
+    const docxMd = readFileSync(docxRes.structural_map_path!, "utf-8");
     expect(docxMd).toContain("## 🔍 Resumo Forense de Metadados (`forensic_meta`)");
     expect(docxMd).toContain("`.docx`");
     expect(docxMd).toContain("`rsid_root=1234ABCD`");

@@ -194,7 +194,7 @@ describe("Testes Unitários: fill_docx_template (Listas Multinível Híbridas e 
       "- Termo de recebimento definitivo em 5 dias."
     );
 
-    const auditMd = readFileSync(fillRes.visao_auditoria_path!, "utf-8");
+    const auditMd = readFileSync(fillRes.structural_map_path!, "utf-8");
     expect(auditMd).toContain(
       "4.1. Sustentabilidade Ambiental: A contratada deverá observar diretrizes federais."
     );

@@ -418,11 +418,11 @@ describe("Testes Unitários: Feature A (Highlight CT_RPr) & Feature B (word/comm
     expect(jsonBytes).toBeLessThan(1024);
     expect(synthetic.comments_unmatched).toBeDefined();
 
-    const auditMd = readFileSync(res.visao_auditoria_path!, "utf-8");
+    const auditMd = readFileSync(res.structural_map_path!, "utf-8");
     expect(auditMd).toContain("TRECHO_INEXISTENTE_LONGO_PARA_ESTRESSE_19_ABCDEFGHIJKLMN");
   });
 
-  test("9. Preservação de <w:tbl>/<w:numPr> e visao_auditoria_*.md sem poluição nem falsos alertas", async () => {
+  test("9. Preservação de <w:tbl>/<w:numPr> e mapa_estrutural_*.md sem poluição nem falsos alertas", async () => {
     const numberingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="${W_NS}">
   <w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>
@@ -460,7 +460,7 @@ describe("Testes Unitários: Feature A (Highlight CT_RPr) & Feature B (word/comm
     expect(getAllElements(docXml, "w:tbl").length).toBe(1);
     expect(getAllElements(docXml, "w:numPr").length).toBe(1);
 
-    const auditMd = readFileSync(res.visao_auditoria_path!, "utf-8");
+    const auditMd = readFileSync(res.structural_map_path!, "utf-8");
     expect(auditMd).toContain("Comentários nativos (word/comments.xml): 1");
     expect(auditMd).toContain("**[P1]** 1. Subitem de lista com [A DEFINIR: detalhe].");
     expect(auditMd).toContain("[T0.R0.C1] Entrega em 10 dias para ORGAO_CONTRATANTE.");

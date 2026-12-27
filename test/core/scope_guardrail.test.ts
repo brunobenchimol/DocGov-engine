@@ -122,16 +122,16 @@ describe("Testes Unitários v1.3.8: Guardrail de Escopo DocGov e Isolamento Efê
 
       // Garante que não criou state/ ou arquivos markdown dentro da pasta outsideDir
       expect(existsSync(resolve(outsideDir, "state"))).toBe(false);
-      expect(existsSync(resolve(outsideDir, "visao_auditoria_anexo_externo.md"))).toBe(false);
+      expect(existsSync(resolve(outsideDir, "mapa_estrutural_anexo_externo.md"))).toBe(false);
 
       // Garante que os artefatos foram gravados em subpasta isolada dentro da pasta efêmera
-      expect(result.audit_view_path).toBeDefined();
-      expect(result.audit_view_path!.startsWith(ephemeralDir)).toBe(true);
-      expect(dirname(result.audit_view_path!)).not.toBe(resolve(ephemeralDir));
-      expect(existsSync(result.audit_view_path!)).toBe(true);
+      expect(result.structural_map_path).toBeDefined();
+      expect(result.structural_map_path!.startsWith(ephemeralDir)).toBe(true);
+      expect(dirname(result.structural_map_path!)).not.toBe(resolve(ephemeralDir));
+      expect(existsSync(result.structural_map_path!)).toBe(true);
     } finally {
-      if (result.audit_view_path) {
-        const sessionDir = dirname(result.audit_view_path);
+      if (result.structural_map_path) {
+        const sessionDir = dirname(result.structural_map_path);
         if (sessionDir.startsWith(resolve(ephemeralDir)) && sessionDir !== resolve(ephemeralDir)) {
           rmSync(sessionDir, { recursive: true, force: true });
         }

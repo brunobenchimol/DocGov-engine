@@ -104,7 +104,7 @@ describe("Scanner TABLE_COLUMN_COUNT_MISMATCH (v2.0.5)", () => {
     expect(alert2!.message).toContain("11 col. lógicas");
     expect(alert2!.message).toContain("6 em R0");
 
-    const auditMd2 = readFileSync(insp2.audit_view_path!, "utf-8");
+    const auditMd2 = readFileSync(insp2.structural_map_path!, "utf-8");
     expect(auditMd2).toContain("⚠️ ALERTAS DE INTEGRIDADE PÓS-COMPILAÇÃO");
     expect(auditMd2).toContain("TABLE_COLUMN_COUNT_MISMATCH");
 

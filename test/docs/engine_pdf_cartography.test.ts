@@ -84,7 +84,7 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(firstPage3.text).toBe("ANEXO II - ESPECIFICAÇÕES TÉCNICAS");
   });
 
-  test("2. inspect_doc deve processar arquivo .pdf gerando state/estrutura_<stem>.json e state/visao_auditoria_<stem>.md com Cartografia e Radar Z1..Z14", async () => {
+  test("2. inspect_doc deve processar arquivo .pdf gerando state/estrutura_<stem>.json, state/mapa_estrutural_<stem>.md (estrutural puro) e state/dossie_hotspots_<stem>.md (Radar Z1..Z14)", async () => {
     const pdfPath = resolve(suiteDir, "edital_consolidado_orgao_a.pdf");
     const outJsonPath = resolve(
       suiteDir,
@@ -99,8 +99,8 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(result.page_count).toBe(3);
     expect(result.line_count).toBe(22);
     expect(existsSync(outJsonPath)).toBe(true);
-    expect(result.audit_view_path).toBeDefined();
-    expect(existsSync(result.audit_view_path!)).toBe(true);
+    expect(result.structural_map_path).toBeDefined();
+    expect(existsSync(result.structural_map_path!)).toBe(true);
 
     // Camada 1: outline_headings
     expect(result.outline_headings).toBeDefined();
@@ -142,20 +142,25 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
       }
     }
 
-    // Verifica conteúdo da visao_auditoria_<stem>.md (Bloco 1 + Bloco 2)
-    const auditMd = readFileSync(result.audit_view_path!, "utf-8");
-    expect(auditMd).toContain(
-      "## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação"
-    );
-    expect(auditMd).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
-    expect(auditMd).toContain("Z7_DIRECIONAMENTO_OCULTO_DATASHEET_TRAP");
-    expect(auditMd).toContain("Z12_MAPA_CRUZADO_MULTIPECA");
-    expect(auditMd).toContain("Z13_MARCA_EXPLICITA_PADRONIZACAO_NICHO");
-    expect(auditMd).toContain("Z14_METRICA_UNIDADE_MEDIDA_E_LICENCIAMENTO");
+    // Verifica conteúdo de mapa_estrutural_<stem>.md (espelho estrutural puro, SEM Bloco 1.3)
+    const auditMd = readFileSync(result.structural_map_path!, "utf-8");
+    expect(auditMd).toContain("## Bloco 1: Mapa Cartográfico Estrutural");
+    expect(auditMd).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
+    expect(auditMd).not.toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
     expect(auditMd).toContain("## Bloco 2: Conteúdo Integral Paginado");
     expect(auditMd).toContain("[PAG_001 | L0001]");
     expect(auditMd).toContain("[PAG_002 | L0008]");
     expect(auditMd).toContain("[PAG_003 | L0015]");
+
+    // Verifica que o Radar Z1..Z14 vive exclusivamente em dossie_hotspots_<stem>.md
+    expect(result.dossie_hotspots_path).toBeDefined();
+    const dossieMd = readFileSync(result.dossie_hotspots_path!, "utf-8");
+    expect(dossieMd).toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
+    expect(dossieMd).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
+    expect(dossieMd).toContain("Z7_DIRECIONAMENTO_OCULTO_DATASHEET_TRAP");
+    expect(dossieMd).toContain("Z12_MAPA_CRUZADO_MULTIPECA");
+    expect(dossieMd).toContain("Z13_MARCA_EXPLICITA_PADRONIZACAO_NICHO");
+    expect(dossieMd).toContain("Z14_METRICA_UNIDADE_MEDIDA_E_LICENCIAMENTO");
 
     // Verifica retorno sintético MCP < 1024 bytes (Lei 2)
     const synthetic = formatInspectDocxSyntheticResult(
@@ -200,23 +205,30 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     const pdfAuditViewPath = resolve(
       caseDir,
       "state",
-      "visao_auditoria_edital_pregao_orgao_b.md"
+      "mapa_estrutural_edital_pregao_orgao_b.md"
     );
     expect(existsSync(pdfStructurePath)).toBe(true);
     expect(existsSync(pdfAuditViewPath)).toBe(true);
 
-    // Verifica que visao_auditoria_*.md do .docx também inclui o Bloco 1 Cartográfico + Radar Z1..Z14
+    // Verifica que mapa_estrutural_*.md do .docx é estrutural puro e dossie_hotspots_*.md existe com Bloco 1.3
     const docxAuditViewPath = resolve(
       caseDir,
       "state",
-      "visao_auditoria_minuta_etp_orgao_b.md"
+      "mapa_estrutural_minuta_etp_orgao_b.md"
+    );
+    const docxDossiePath = resolve(
+      caseDir,
+      "state",
+      "dossie_hotspots_minuta_etp_orgao_b.md"
     );
     expect(existsSync(docxAuditViewPath)).toBe(true);
     const docxAuditMd = readFileSync(docxAuditViewPath, "utf-8");
-    expect(docxAuditMd).toContain(
-      "## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação"
-    );
-    expect(docxAuditMd).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
+    expect(docxAuditMd).toContain("## Bloco 1: Mapa Cartográfico Estrutural");
+    expect(docxAuditMd).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
+    expect(existsSync(docxDossiePath)).toBe(true);
+    const docxDossieMd = readFileSync(docxDossiePath, "utf-8");
+    expect(docxDossieMd).toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
+    expect(docxDossieMd).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
 
     const synthetic = formatBootstrapCaseSyntheticResult(
       res,

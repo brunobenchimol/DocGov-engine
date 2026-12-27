@@ -21,7 +21,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("{{FOR item IN lista}}");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("1.1, 1.1.1");
     expect(DOCX_ENGINE_INSTRUCTIONS).toContain("inspecao_");
-    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("visao_auditoria_");
+    expect(DOCX_ENGINE_INSTRUCTIONS).toContain("mapa_estrutural_");
 
     // 2. Camada 2: ListTools enriquecido com pré/pós-condições, descriptions em todas as propriedades e annotations
     const tools = getMcpToolsDefinition();
@@ -68,7 +68,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     }
 
     const fillTool = tools.find((t) => t.name === "fill_docx_template")!;
-    expect(fillTool.description).toContain("visao_auditoria");
+    expect(fillTool.description).toContain("mapa_estrutural");
 
     // 3. Camada 3: Capacitador prompts nativo (ListPrompts e GetPrompt)
     const prompts = getMcpPromptsDefinition();
@@ -77,7 +77,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(prompts[0].description).toBeDefined();
     expect(DOCX_WORKFLOW_GUIDE_TEXT).toContain("Guia de Arquitetura");
     expect(DOCX_WORKFLOW_GUIDE_TEXT).toContain("slots_manifest.json");
-    expect(DOCX_WORKFLOW_GUIDE_TEXT).toContain("visao_auditoria");
+    expect(DOCX_WORKFLOW_GUIDE_TEXT).toContain("mapa_estrutural");
 
     // 4. Camada 4: Next Step Hints nas ferramentas
     const bootstrapSynthetic = formatBootstrapCaseSyntheticResult({
@@ -144,7 +144,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(inspectTool.description).toContain("structure_fingerprint");
     expect(inspectTool.description).toContain("created_at");
     expect(inspectTool.description).toContain("Auto-Offset");
-    expect(inspectTool.description).toContain("visao_auditoria");
+    expect(inspectTool.description).toContain("mapa_estrutural");
     expect(inspectTool.description).toContain("dossie_hotspots");
 
     const buildTool = tools.find((t) => t.name === "build_docx_template")!;
@@ -165,7 +165,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(noteTool.description).toContain("Antes vs. Depois");
 
     const fillTool = tools.find((t) => t.name === "fill_docx_template")!;
-    expect(fillTool.description).toContain("visao_auditoria");
+    expect(fillTool.description).toContain("mapa_estrutural");
     expect(fillTool.description).toContain("word/numbering.xml");
     expect(fillTool.inputSchema.properties.autoInspect).toBeDefined();
   });
@@ -223,7 +223,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(spec).toContain("Sanity Check");
     expect(spec).toContain("structure_fingerprint");
     expect(spec).toContain("Auto-Offset");
-    expect(spec).toContain("visao_auditoria");
+    expect(spec).toContain("mapa_estrutural");
     expect(spec).toContain("Dossiê de Hotspots");
     expect(spec).toContain("Índice Cartográfico Mestre Unificado");
 

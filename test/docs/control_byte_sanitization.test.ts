@@ -62,9 +62,9 @@ describe("Frente A1 — Sanitização de bytes de controle pós-OCR e artefatos 
   it("4. splitAuditViewIfNeeded e writeOrDeferMarkdownArtifact sanitizam conteudo_integral_*.md", () => {
     const dir = mkdtempSync(join(tmpdir(), "docgov_a1_ctrl_"));
     try {
-      const auditViewPath = join(dir, "visao_auditoria_teste.md");
+      const auditViewPath = join(dir, "mapa_estrutural_teste.md");
       const dirtyBody =
-        "# Visão Linear\n\n---\n\n## Bloco 2: Conteúdo Integral\n" +
+        "# Mapa Estrutural\n\n---\n\n## Bloco 2: Conteúdo Integral\n" +
         ("Linha com \x00nulo e \x07bell e \x1Funit e \x7Fdel.\n".repeat(600));
 
       const split = splitAuditViewIfNeeded({
