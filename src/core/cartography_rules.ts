@@ -9,6 +9,10 @@ export interface IndexedLineEntry {
   page?: number;
   line?: number;
   isExplicitHeading?: boolean;
+  headingLevel?: number;
+  headingSource?: "docx_style" | "markdown";
+  isTableRow?: boolean;
+  isListItem?: boolean;
 }
 
 export const ALL_IMPUGNATION_ZONE_IDS: ImpugnationZoneId[] = [
@@ -33,6 +37,7 @@ export interface KeywordRule {
   normalized: string;
   wordBoundary?: boolean;
   prefixMatch?: boolean;
+  strength?: "strong" | "weak";
 }
 
 export const ZONE_DEFINITIONS: Array<{
@@ -271,42 +276,43 @@ export const ZONE_DEFINITIONS: Array<{
 ];
 
 export const BUDGET_SIGNALS: KeywordRule[] = [
-  { label: "R$", normalized: "R$" },
-  { label: "Valor Unitário", normalized: "VALOR UNITARIO" },
-  { label: "Valor Total", normalized: "VALOR TOTAL" },
-  { label: "CATMAT", normalized: "CATMAT", wordBoundary: true },
-  { label: "CATSER", normalized: "CATSER", wordBoundary: true },
+  { label: "R$", normalized: "R$", strength: "strong" },
+  { label: "Valor Unitário", normalized: "VALOR UNITARIO", strength: "strong" },
+  { label: "Valor Total", normalized: "VALOR TOTAL", strength: "strong" },
+  { label: "CATMAT", normalized: "CATMAT", wordBoundary: true, strength: "strong" },
+  { label: "CATSER", normalized: "CATSER", wordBoundary: true, strength: "strong" },
   {
     label: "Unidade de Fornecimento",
     normalized: "UNIDADE DE FORNECIMENTO",
+    strength: "strong",
   },
-  { label: "Quantidade", normalized: "QUANTIDADE", wordBoundary: true },
-  { label: "Lote", normalized: "LOTE", wordBoundary: true },
-  { label: "Item", normalized: "ITEM", wordBoundary: true },
+  { label: "Quantidade", normalized: "QUANTIDADE", wordBoundary: true, strength: "weak" },
+  { label: "Lote", normalized: "LOTE", wordBoundary: true, strength: "weak" },
+  { label: "Item", normalized: "ITEM", wordBoundary: true, strength: "weak" },
 ];
 
 export const TECH_SPEC_SIGNALS: KeywordRule[] = [
-  { label: "GHz", normalized: "GHZ", wordBoundary: true },
-  { label: "MHz", normalized: "MHZ", wordBoundary: true },
-  { label: "GB", normalized: "GB", wordBoundary: true },
-  { label: "TB", normalized: "TB", wordBoundary: true },
-  { label: "Mbps", normalized: "MBPS", wordBoundary: true },
-  { label: "Gbps", normalized: "GBPS", wordBoundary: true },
-  { label: "IOPS", normalized: "IOPS", wordBoundary: true },
-  { label: "kVA", normalized: "KVA", wordBoundary: true },
-  { label: "BTU", normalized: "BTU", wordBoundary: true },
-  { label: "mm", normalized: "MM", wordBoundary: true },
-  { label: "cm", normalized: "CM", wordBoundary: true },
-  { label: "kg", normalized: "KG", wordBoundary: true },
-  { label: "ABNT", normalized: "ABNT", wordBoundary: true },
-  { label: "NBR", normalized: "NBR", wordBoundary: true },
-  { label: "ISO", normalized: "ISO", wordBoundary: true },
-  { label: "IEC", normalized: "IEC", wordBoundary: true },
-  { label: "IEEE", normalized: "IEEE", wordBoundary: true },
-  { label: "SLA", normalized: "SLA", wordBoundary: true },
-  { label: "24x7", normalized: "24X7" },
-  { label: "part number", normalized: "PART NUMBER" },
-  { label: "garantia de", normalized: "GARANTIA DE" },
+  { label: "GHz", normalized: "GHZ", wordBoundary: true, strength: "strong" },
+  { label: "MHz", normalized: "MHZ", wordBoundary: true, strength: "strong" },
+  { label: "GB", normalized: "GB", wordBoundary: true, strength: "strong" },
+  { label: "TB", normalized: "TB", wordBoundary: true, strength: "strong" },
+  { label: "Mbps", normalized: "MBPS", wordBoundary: true, strength: "strong" },
+  { label: "Gbps", normalized: "GBPS", wordBoundary: true, strength: "strong" },
+  { label: "IOPS", normalized: "IOPS", wordBoundary: true, strength: "strong" },
+  { label: "kVA", normalized: "KVA", wordBoundary: true, strength: "strong" },
+  { label: "BTU", normalized: "BTU", wordBoundary: true, strength: "strong" },
+  { label: "mm", normalized: "MM", wordBoundary: true, strength: "weak" },
+  { label: "cm", normalized: "CM", wordBoundary: true, strength: "weak" },
+  { label: "kg", normalized: "KG", wordBoundary: true, strength: "weak" },
+  { label: "ABNT", normalized: "ABNT", wordBoundary: true, strength: "strong" },
+  { label: "NBR", normalized: "NBR", wordBoundary: true, strength: "strong" },
+  { label: "ISO", normalized: "ISO", wordBoundary: true, strength: "strong" },
+  { label: "IEC", normalized: "IEC", wordBoundary: true, strength: "strong" },
+  { label: "IEEE", normalized: "IEEE", wordBoundary: true, strength: "strong" },
+  { label: "SLA", normalized: "SLA", wordBoundary: true, strength: "strong" },
+  { label: "24x7", normalized: "24X7", strength: "strong" },
+  { label: "part number", normalized: "PART NUMBER", strength: "strong" },
+  { label: "garantia de", normalized: "GARANTIA DE", strength: "weak" },
 ];
 
 export function normalizeText(str: string): string {

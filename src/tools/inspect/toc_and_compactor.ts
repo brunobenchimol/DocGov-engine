@@ -1,3 +1,5 @@
+import { isHeadingCandidate } from "../../core/cartography_headings.ts";
+import { normalizeText } from "../../core/cartography_rules.ts";
 import type {
   BodyParagraphInfo,
   TableInfo,
@@ -19,39 +21,36 @@ export function buildTocMap(
   const form_fields: TocFormCellItem[] = [];
   const tocTables: TocTableItem[] = [];
 
+  const nonExplicitCounts = new Map<string, number>();
+  for (const p of paragraphs) {
+    const t = p.text.trim();
+    if (!t || p.isHeadingStyle || p.outlineLevel !== undefined) continue;
+    const key = normalizeText(t.replace(/\s+/g, " "));
+    nonExplicitCounts.set(key, (nonExplicitCounts.get(key) ?? 0) + 1);
+  }
+
   for (let i = 0; i < paragraphs.length; i++) {
     const p = paragraphs[i];
     const text = p.text.trim();
     if (!text || text.length > 150) continue;
 
-    const hasHeadingStyle =
-      p.style !== null &&
-      /^(?:Heading|Titulo|Título|T[ií]tulo|Header|Se[çc][ãa]o)/i.test(p.style);
+    const isExplicitStyle = Boolean(
+      p.isHeadingStyle ||
+        p.outlineLevel !== undefined ||
+        (p.style !== null &&
+          /^(?:Heading|Ttulo|Titulo|T[ií]tulo|Se[çc][ãa]o)(?:\s*\d)?$/i.test(p.style.trim()))
+    );
 
-    const isNumberedSection =
-      /^(?:(?:\d+(?:\.\d+)*|[A-Z]|\b[IVXLCDM]+\b)[\.\-\)\s]|CL[ÁA]USULA|SE[ÇC][ãA]O|CAP[IÍ]TULO|ANEXO)\s+[A-ZÀ-Ú0-9]/i.test(
-        text
-      );
+    if (!isExplicitStyle) {
+      // Itens de lista numerada com ilvl >= 1 sem estilo de título nunca entram no TOC
+      if (p.numbering && p.numbering.level >= 1) continue;
+      // Descarta possíveis cabeçalhos repetidos >= 3 vezes sem estilo explícito
+      const key = normalizeText(text.replace(/\s+/g, " "));
+      if ((nonExplicitCounts.get(key) ?? 0) >= 3) continue;
+    }
 
-    const isCommonAdminHeader =
-      /^(?:ESTUDO T[EÉ]CNICO PRELIMINAR|TERMO DE REFER[EÊ]NCIA|PROJETO B[AÁ]SICO|JUSTIFICATIVA|OBJETO(?:\s+DA\s+CONTRATA[ÇC][ãA]O)?|DISPOSI[ÇC][ÕO]ES GERAIS|MATRIZ DE RISCOS|CRONOGRAMA|PESQUISA DE PRE[ÇC]OS|CRIT[EÉ]RIOS DE HABILITA[ÇC][ãA]O|DISPOSI[ÇC][ÕO]ES FINAIS)\b/i.test(
-        text
-      );
-
-    const isAllCapsTitle =
-      text.length >= 4 &&
-      text.length <= 100 &&
-      text === text.toUpperCase() &&
-      /[A-ZÀ-Ú]/.test(text) &&
-      !/[;,.]$/.test(text) &&
-      !text.includes("\n");
-
-    if (
-      hasHeadingStyle ||
-      isNumberedSection ||
-      isCommonAdminHeader ||
-      isAllCapsTitle
-    ) {
+    const nextText = i + 1 < paragraphs.length ? paragraphs[i + 1].text : undefined;
+    if (isHeadingCandidate(text, isExplicitStyle, false, nextText)) {
       sections.push({
         coord: `P${p.index}`,
         title: text,
@@ -220,6 +219,10 @@ export function compactInspectionResult(
       : {}),
     ...(full.extracted_images_manifest
       ? { extracted_images_manifest: full.extracted_images_manifest }
+      : {}),
+    ...(full.ocr_applied ? { ocr_applied: true } : {}),
+    ...(full.ocr_pages && full.ocr_pages.length > 0
+      ? { ocr_pages: full.ocr_pages }
       : {}),
     headers: full.headers.filter((h) => h.text.trim() !== ""),
     footers: full.footers.filter((f) => f.text.trim() !== ""),

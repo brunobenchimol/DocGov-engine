@@ -21,61 +21,19 @@ import {
   formatSnippet90,
 } from "./cartography_rules.ts";
 
+import {
+  detectOutlineHeadingsLayered,
+  isHeadingCandidate,
+} from "./cartography_headings.ts";
+
 export { type IndexedLineEntry, ALL_IMPUGNATION_ZONE_IDS } from "./cartography_rules.ts";
+export { isHeadingCandidate } from "./cartography_headings.ts";
 export * from "./cartography_markdown.ts";
-export function isHeadingCandidate(
-  text: string,
-  isExplicitHeading: boolean = false
-): boolean {
-  const trimmed = text.replace(/\s+/g, " ").trim();
-  if (!trimmed || trimmed.length > 140) return false;
-  if (isExplicitHeading) return true;
-
-  const norm = normalizeText(trimmed);
-
-  // Palavras-chave estruturais de peças e seções licitatórias
-  const structuralKeywordsRegex =
-    /^(?:EDITAL\b|PREAMBULO\b|CLAUSULA\b|SECAO\b|CAPITULO\b|ANEXO\b|APENDICE\b|TERMO DE REFERENCIA\b|ESTUDO TECNICO PRELIMINAR\b|PROJETO BASICO\b|ESPECIFICACOES TECNICAS\b|ESPECIFICACAO TECNICA\b|MINUTA DE CONTRATO\b|MINUTA DO CONTRATO\b|ATA DE REGISTRO\b|HABILITACAO\b|DA HABILITACAO\b|QUALIFICACAO\b|DA QUALIFICACAO\b|OBJETO\b|DO OBJETO\b|OBRIGACOES\b|DAS OBRIGACOES\b|SANCOES\b|DAS SANCOES\b)/;
-
-  if (structuralKeywordsRegex.test(norm)) {
-    return true;
-  }
-
-  // Numeração hierárquica no início (ex.: "1. OBJETO", "1.1. HABILITAÇÃO", "II - DAS OBRIGAÇÕES")
-  const numberedHeadingRegex =
-    /^(?:(?:\d{1,2}(?:\.\d{1,2}){0,3})\.?|\b(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\b[\.\-\)])\s+[A-Z]/;
-  if (numberedHeadingRegex.test(norm)) {
-    // Evita confundir frases comuns muito longas terminadas em ponto final sem cara de título
-    const hasStructuralTerm =
-      /\b(?:EDITAL|PREAMBULO|CLAUSULA|SECAO|CAPITULO|ANEXO|APENDICE|TERMO DE REFERENCIA|ESTUDO TECNICO PRELIMINAR|ESPECIFICACOES TECNICAS|MINUTA DE CONTRATO|ATA DE REGISTRO|HABILITACAO|QUALIFICACAO|OBJETO|OBRIGACOES|SANCOES|GARANTIA|VISTORIA|AMOSTRA|PRAZO|PAGAMENTO|REAJUSTE|SUBCONTRATACAO|CONSORCIO|JULGAMENTO|RECURSOS|IMPUGNACAO|DOTACAO|VIGENCIA|FISCALIZACAO|RECEBIMENTO|ESTIMATIVA|NECESSIDADE|RISCOS)\b/.test(
-        norm
-      );
-    const isUpperCaseLine =
-      trimmed === trimmed.toUpperCase() && /[A-ZÀ-Ú]/.test(trimmed);
-    if (hasStructuralTerm || isUpperCaseLine || trimmed.length <= 95) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 export function detectOutlineHeadings(
   entries: IndexedLineEntry[]
 ): OutlineHeadingItem[] {
-  const headings: OutlineHeadingItem[] = [];
-  for (const entry of entries) {
-    const trimmed = entry.text.replace(/\s+/g, " ").trim();
-    if (isHeadingCandidate(trimmed, entry.isExplicitHeading)) {
-      headings.push({
-        coord: entry.coord,
-        title: trimmed,
-        ...(entry.page !== undefined ? { page: entry.page } : {}),
-        ...(entry.line !== undefined ? { line: entry.line } : {}),
-      });
-    }
-  }
-  return headings;
+  return detectOutlineHeadingsLayered({ entries });
 }
 
 export function detectPageSignals(
@@ -107,7 +65,12 @@ export function detectPageSignals(
   for (const [, group] of groups.entries()) {
     let budgetScore = 0;
     let techScore = 0;
-    const matchedSet = new Set<string>();
+    const budgetStrongSet = new Set<string>();
+    const budgetDistinctSet = new Set<string>();
+    const techStrongSet = new Set<string>();
+    const techDistinctSet = new Set<string>();
+    const matchedBudgetSet = new Set<string>();
+    const matchedTechSet = new Set<string>();
     let firstMatchedCoord: string | null = null;
     let lastMatchedCoord: string | null = null;
 
@@ -118,7 +81,9 @@ export function detectPageSignals(
       for (const rule of BUDGET_SIGNALS) {
         if (matchesKeywordRule(norm, rule)) {
           budgetScore++;
-          matchedSet.add(rule.label);
+          budgetDistinctSet.add(rule.label);
+          if (rule.strength === "strong") budgetStrongSet.add(rule.label);
+          matchedBudgetSet.add(rule.label);
           lineMatched = true;
         }
       }
@@ -126,7 +91,9 @@ export function detectPageSignals(
       for (const rule of TECH_SPEC_SIGNALS) {
         if (matchesKeywordRule(norm, rule)) {
           techScore++;
-          matchedSet.add(rule.label);
+          techDistinctSet.add(rule.label);
+          if (rule.strength === "strong") techStrongSet.add(rule.label);
+          matchedTechSet.add(rule.label);
           lineMatched = true;
         }
       }
@@ -137,7 +104,17 @@ export function detectPageSignals(
       }
     }
 
-    if (budgetScore > 0 || techScore > 0) {
+    // Ajuste #4: exige strongDistinct >= 1 em cada eixo qualificado (elimina ruído de Item/Quantidade/garantia de isolados)
+    const budgetQualifies =
+      budgetStrongSet.size >= 2 ||
+      (budgetStrongSet.size >= 1 && budgetScore >= 2 && budgetDistinctSet.size >= 2) ||
+      (budgetStrongSet.size >= 1 && budgetScore >= 3);
+    const techQualifies =
+      techStrongSet.size >= 2 ||
+      (techStrongSet.size >= 1 && techScore >= 2 && techDistinctSet.size >= 2) ||
+      (techStrongSet.size >= 1 && techScore >= 3);
+
+    if (budgetQualifies || techQualifies) {
       const startCoord = firstMatchedCoord || group.items[0].coord;
       const endCoord =
         lastMatchedCoord || group.items[group.items.length - 1].coord;
@@ -145,10 +122,16 @@ export function detectPageSignals(
         startCoord === endCoord ? startCoord : `${startCoord}..${endCoord}`;
 
       let signal_type: PageSignalItem["signal_type"] = "MISTO";
-      if (budgetScore > 0 && techScore === 0) {
+      const matchedSet = new Set<string>();
+      if (budgetQualifies && !techQualifies) {
         signal_type = "ORCAMENTO_ITENS";
-      } else if (techScore > 0 && budgetScore === 0) {
+        for (const t of matchedBudgetSet) matchedSet.add(t);
+      } else if (!budgetQualifies && techQualifies) {
         signal_type = "ESPECIFICACAO_TECNICA";
+        for (const t of matchedTechSet) matchedSet.add(t);
+      } else {
+        for (const t of matchedBudgetSet) matchedSet.add(t);
+        for (const t of matchedTechSet) matchedSet.add(t);
       }
 
       signals.push({
@@ -286,7 +269,14 @@ export function buildPdfCartography(
     line: l.line,
   }));
 
-  const outline_headings = detectOutlineHeadings(entries);
+  const outline_headings = detectOutlineHeadingsLayered({
+    entries,
+    pdfOutline: extraction.pdf_outline,
+    structTreeHeadings: extraction.struct_tree_headings,
+    lineTypographyMeta: extraction.line_typography_meta,
+    bodyFontSize: extraction.body_font_size,
+    pageCount: extraction.pageCount,
+  });
   const page_signals = detectPageSignals(entries);
   const impugnation_zones = detectImpugnationZones(entries, outline_headings);
 
@@ -300,21 +290,25 @@ export function buildPdfCartography(
 export function buildDocxCartography(
   paragraphs: BodyParagraphInfo[],
   tables: TableInfo[],
-  tocMap?: DocxTocMap
+  _tocMap?: DocxTocMap
 ): DocumentCartography {
   const entries: IndexedLineEntry[] = [];
-  const tocSectionCoords = new Set(
-    (tocMap?.sections || []).map((s) => `[${s.coord}]`)
-  );
 
   for (const p of paragraphs) {
     const txt = p.text.trim();
     if (!txt) continue;
     const coord = `[P${p.index}]`;
+    const isMdPart = (p as { part?: string }).part === "text";
+    const isExplicitStyle = Boolean(p.isHeadingStyle || p.outlineLevel !== undefined);
+    // Itens de lista numerada (<w:numPr>) sem estilo de título não viram heading explícito
+    const isListOnly = Boolean(p.numbering && !isExplicitStyle);
     entries.push({
       coord,
       text: txt,
-      isExplicitHeading: tocSectionCoords.has(coord),
+      isExplicitHeading: isExplicitStyle,
+      ...(p.outlineLevel !== undefined ? { headingLevel: p.outlineLevel + 1 } : {}),
+      ...(isExplicitStyle ? { headingSource: isMdPart ? "markdown" : "docx_style" } : {}),
+      ...(isListOnly && p.numbering && p.numbering.level >= 1 ? { isListItem: true } : {}),
     });
   }
 
@@ -328,11 +322,12 @@ export function buildDocxCartography(
       entries.push({
         coord: `[T${tbl.index}.R${row.rowIndex}]`,
         text: joined,
+        isTableRow: true,
       });
     }
   }
 
-  const outline_headings = detectOutlineHeadings(entries);
+  const outline_headings = detectOutlineHeadingsLayered({ entries });
   const page_signals = detectPageSignals(entries);
   const impugnation_zones = detectImpugnationZones(entries, outline_headings);
 

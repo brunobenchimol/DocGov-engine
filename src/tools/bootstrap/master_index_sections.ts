@@ -3,7 +3,11 @@
 // src/tools/bootstrap/master_index_sections.ts
 // ============================================================================
 
-import { ALL_IMPUGNATION_ZONE_IDS } from "../../core/cartography.ts";
+import {
+  ALL_IMPUGNATION_ZONE_IDS,
+  compactSequentialPageSignals,
+} from "../../core/cartography.ts";
+export { compactSequentialPageSignals };
 import type { UnpackedArchiveSummary } from "../../types/index.ts";
 import type { MasterIndexEntry } from "./master_index_renderer.ts";
 
@@ -112,64 +116,6 @@ export function buildZoneMatrixSections(entries: MasterIndexEntry[]): {
     : undefined;
 
   return { compactLines, totalZoneHits, offloadMarkdown };
-}
-
-export function compactSequentialPageSignals(
-  signals: MasterIndexEntry["pageSignals"]
-): string[] {
-  if (!signals || signals.length === 0) return [];
-  const numbered = signals
-    .filter((s) => typeof s.page === "number")
-    .slice()
-    .sort((a, b) => a.page! - b.page! || a.signal_type.localeCompare(b.signal_type));
-  const unnumbered = signals.filter((s) => typeof s.page !== "number");
-
-  const out: string[] = [];
-  interface RangeGroup {
-    startPage: number;
-    endPage: number;
-    signalType: string;
-    terms: Set<string>;
-  }
-  const groups: RangeGroup[] = [];
-
-  for (const sig of numbered) {
-    const p = sig.page!;
-    const last = groups[groups.length - 1];
-    if (last && last.signalType === sig.signal_type && p <= last.endPage + 1) {
-      last.endPage = Math.max(last.endPage, p);
-      for (const t of sig.matched_terms) last.terms.add(t);
-    } else {
-      groups.push({
-        startPage: p,
-        endPage: p,
-        signalType: sig.signal_type,
-        terms: new Set(sig.matched_terms),
-      });
-    }
-  }
-
-  for (const g of groups) {
-    const pStart = `PAG_${String(g.startPage).padStart(3, "0")}`;
-    const pEnd = `PAG_${String(g.endPage).padStart(3, "0")}`;
-    const label = g.startPage === g.endPage ? pStart : `${pStart}–${pEnd}`;
-    const termsArr = Array.from(g.terms);
-    const shownTerms =
-      termsArr.length <= 6
-        ? termsArr.join(", ")
-        : `${termsArr.slice(0, 6).join(", ")} +${termsArr.length - 6}`;
-    out.push(`  - **${label}** [${g.signalType}] — Termos: ${shownTerms}`);
-  }
-
-  for (const sig of unnumbered) {
-    const shownTerms =
-      sig.matched_terms.length <= 6
-        ? sig.matched_terms.join(", ")
-        : `${sig.matched_terms.slice(0, 6).join(", ")} +${sig.matched_terms.length - 6}`;
-    out.push(`  - **${sig.coord_range}** [${sig.signal_type}] — Termos: ${shownTerms}`);
-  }
-
-  return out;
 }
 
 export function enforceMasterIndexByteCap(

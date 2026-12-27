@@ -7,6 +7,73 @@ import type {
 import { VERSION } from "../constants/index.ts";
 import { formatAssetAnchorLine } from "../utils/pdf/forensic_cross_audit.ts";
 import { ALL_IMPUGNATION_ZONE_IDS } from "./cartography_rules.ts";
+export interface CompactPageSignalInput {
+  page?: number;
+  coord_range: string;
+  signal_type: string;
+  matched_terms: string[];
+}
+
+export function compactSequentialPageSignals(
+  signals: CompactPageSignalInput[],
+  maxTerms: number = 6,
+  indent: string = "  "
+): string[] {
+  if (!signals || signals.length === 0) return [];
+  const numbered = signals
+    .filter((s) => typeof s.page === "number")
+    .slice()
+    .sort((a, b) => a.page! - b.page! || a.signal_type.localeCompare(b.signal_type));
+  const unnumbered = signals.filter((s) => typeof s.page !== "number");
+
+  const out: string[] = [];
+  interface RangeGroup {
+    startPage: number;
+    endPage: number;
+    signalType: string;
+    terms: Set<string>;
+  }
+  const groups: RangeGroup[] = [];
+
+  for (const sig of numbered) {
+    const p = sig.page!;
+    const last = groups[groups.length - 1];
+    if (last && last.signalType === sig.signal_type && p <= last.endPage + 1) {
+      last.endPage = Math.max(last.endPage, p);
+      for (const t of sig.matched_terms) last.terms.add(t);
+    } else {
+      groups.push({
+        startPage: p,
+        endPage: p,
+        signalType: sig.signal_type,
+        terms: new Set(sig.matched_terms),
+      });
+    }
+  }
+
+  for (const g of groups) {
+    const pStart = `PAG_${String(g.startPage).padStart(3, "0")}`;
+    const pEnd = `PAG_${String(g.endPage).padStart(3, "0")}`;
+    const label = g.startPage === g.endPage ? pStart : `${pStart}–${pEnd}`;
+    const termsArr = Array.from(g.terms);
+    const shownTerms =
+      termsArr.length <= maxTerms
+        ? termsArr.join(", ")
+        : `${termsArr.slice(0, maxTerms).join(", ")} +${termsArr.length - maxTerms}`;
+    out.push(`${indent}- **${label}** [${g.signalType}] — Termos: ${shownTerms}`);
+  }
+
+  for (const sig of unnumbered) {
+    const shownTerms =
+      sig.matched_terms.length <= maxTerms
+        ? sig.matched_terms.join(", ")
+        : `${sig.matched_terms.slice(0, maxTerms).join(", ")} +${sig.matched_terms.length - maxTerms}`;
+    out.push(`${indent}- **${sig.coord_range}** [${sig.signal_type}] — Termos: ${shownTerms}`);
+  }
+
+  return out;
+}
+
 export function renderStructuralCartographyBlock(
   cartography: DocumentCartography
 ): string[] {
@@ -31,19 +98,7 @@ export function renderStructuralCartographyBlock(
   if (cartography.page_signals.length === 0) {
     lines.push("- *(Sem sinais de alta densidade orçamentária/técnica)*");
   } else {
-    for (const sig of cartography.page_signals) {
-      const pageLabel =
-        sig.page !== undefined
-          ? `PAG_${String(sig.page).padStart(3, "0")} (${sig.coord_range})`
-          : sig.coord_range;
-      lines.push(
-        `- **${pageLabel}** [${sig.signal_type}] (Orçamento: ${
-          sig.budget_score
-        }, Spec Técnica: ${sig.tech_spec_score}) — Termos: ${sig.matched_terms.join(
-          ", "
-        )}`
-      );
-    }
+    lines.push(...compactSequentialPageSignals(cartography.page_signals, 6, ""));
   }
   lines.push("");
 
