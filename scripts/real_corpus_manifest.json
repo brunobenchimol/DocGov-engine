@@ -11,7 +11,9 @@
       "ooxml_docx_agu_a": "Modelo público .docx (PK\\x03\\x04) da AGU/Gov.br com w:rsidRoot válido (#A).",
       "ooxml_docx_agu_b": "Modelo público .docx (PK\\x03\\x04) da AGU/Gov.br com w:rsidRoot válido (#B != #A).",
       "ooxml_xlsx_agu": "Planilha pública .xlsx (PK\\x03\\x04) da AGU/Compras.gov.br/PNCP com docProps.",
-      "nfe_public_transparency": "Chave pública real de NF-e modelo 55 (44 dígitos) validada pelo Módulo 11 + UF IBGE + AAMM + CNPJ."
+      "nfe_public_transparency": "Chave pública real de NF-e modelo 55 (44 dígitos) validada pelo Módulo 11 + UF IBGE + AAMM + CNPJ.",
+      "pncp_long_edital_tr": "Edital/TR público PDF longo do PNCP (>= 15 páginas, >= 500 chars visíveis, não escaneado, CNPJ distinto).",
+      "pncp_arp_or_contract": "Ata de Registro de Preços (ARP) ou Contrato público PDF do PNCP (>= 5 páginas, >= 500 chars visíveis, não escaneado, CNPJ distinto)."
     }
   },
   "slots": {
@@ -56,6 +58,24 @@
       "access_key_44": "53261011668411000176550010001482211230323007",
       "issuer_cnpj": "11668411000176",
       "issue_date": "2026-10-01"
+    },
+    "pncp_long_edital_tr": {
+      "url": "https://pncp.gov.br/pncp-api/v1/orgaos/80881915000192/compras/2026/129/arquivos/1",
+      "file_name": "pncp_long_edital_tr.pdf",
+      "sha256": "72a716d1f8416692ea4dac23d8030a9847bd1711b9baedf9e117a22e3ff58d3a",
+      "expected_magic": "%PDF-",
+      "org_cnpj": "80881915000192",
+      "page_count": 95,
+      "visible_chars": 277434
+    },
+    "pncp_arp_or_contract": {
+      "url": "https://pncp.gov.br/pncp-api/v1/orgaos/83102277000152/contratos/2026/1006/arquivos/1",
+      "file_name": "pncp_arp_or_contract.pdf",
+      "sha256": "b3e44f9a26ab203464bfd64d258de661bf4ed3dd1427c5f0ebc704f59cfdbcc4",
+      "expected_magic": "%PDF-",
+      "org_cnpj": "83102277000152",
+      "page_count": 9,
+      "visible_chars": 26700
     }
   }
 }

@@ -7,6 +7,7 @@ import { auditPdfPadesSignatures } from "../src/utils/pdf/pades_signature_audito
 import { extractDocxForensicMetaFromBuffer } from "../src/utils/pdf/docx_forensic_meta.ts";
 import { extractXlsxForensicMetaFromBuffer } from "../src/utils/pdf/xlsx_forensic_meta.ts";
 import { parseAndValidateNfeAccessKey } from "../src/utils/forensics/nfe_key_validator.ts";
+import { discoverCartographySlots } from "./discover_cartography_slots.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const MANIFEST_PATH = join(ROOT, "scripts", "real_corpus_manifest.json");
@@ -292,6 +293,8 @@ async function main() {
       console.log(`  ✅ nfe_public_transparency: AAMM=${nfe.key.slice(2, 6)}, CNPJ=${nfe.cnpj}, data=${nfe.issueDate}`);
     }
   }
+
+  await discoverCartographySlots(slots, CACHE_DIR, FORCE_REFRESH);
 
   writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n", "utf-8");
   console.log("\n📄 Manifesto atualizado em scripts/real_corpus_manifest.json");

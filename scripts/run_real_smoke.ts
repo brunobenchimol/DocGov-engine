@@ -11,6 +11,7 @@ import { parseAndValidateNfeAccessKey } from "../src/utils/forensics/nfe_key_val
 import { bootstrapCase } from "../src/tools/bootstrap.ts";
 import { evaluateBiddingProposals, serializeBiddingSyntheticResult } from "../src/bidding/evaluate_bidding_proposals.ts";
 import { auditDirectContracting, serializeDirectContractingSyntheticResult } from "../src/direct_contracting/audit_direct_contracting.ts";
+import { runCartographySmokeChecks } from "./smoke_cartography_checks.ts";
 import type { PdfPadesSignatureDetail } from "../src/types/index.ts";
 
 type CheckStatus = "PASS" | "FAIL" | "FALSE_POSITIVE" | "NEEDS_URL_REFRESH";
@@ -287,11 +288,19 @@ async function main() {
         detail: `tags=[${mismatchRes.blocking_tags.join(", ")}]`,
       });
     }
+
+    // 6. Cenário 6: Cartografia Multi-Órgão Agnóstica (6A–6E — v2.0.7)
+    const cartoOutcomes = await runCartographySmokeChecks({
+      tmpRoot,
+      slots,
+      ensureSlotBuffer,
+    });
+    outcomes.push(...cartoOutcomes);
   } finally {
     rmSync(tmpRoot, { recursive: true, force: true });
   }
 
-  console.log("\n==================== PLACAR FINAL — REAL CORPUS SMOKE TEST (v1.7.0) ====================");
+  console.log("\n==================== PLACAR FINAL — REAL CORPUS SMOKE TEST (v2.0.7) ====================");
   for (const o of outcomes) {
     const icon = o.status === "PASS" ? "✅" : o.status === "NEEDS_URL_REFRESH" ? "🔄" : "❌";
     console.log(`${icon} [${o.status}] ${o.name}\n   -> ${o.detail}`);
