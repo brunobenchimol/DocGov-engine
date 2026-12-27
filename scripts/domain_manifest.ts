@@ -93,6 +93,7 @@ export const DOMAIN_MANIFEST: Record<DomainSlug, DomainEntry> = {
       "src/core/budget_auditor.ts",
       "src/core/budget_pdf_scanner.ts",
       "src/core/cartography.ts",
+      "src/core/cartography_headings.ts",
       "src/core/cartography_markdown.ts",
       "src/core/cartography_rules.ts",
       "src/core/manifest.ts",

@@ -79,6 +79,8 @@ describe("Testes Unitários: fill_docx_template (Injeção de Slots, Loops e E2E
       index: 0,
       style: "Heading1",
       text: "ESTUDO TÉCNICO PRELIMINAR",
+      outlineLevel: 0,
+      isHeadingStyle: true,
     });
     expect(inspection.paragraphs[3]).toEqual({
       index: 3,

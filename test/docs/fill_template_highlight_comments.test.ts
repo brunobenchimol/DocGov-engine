@@ -462,7 +462,8 @@ describe("Testes Unitários: Feature A (Highlight CT_RPr) & Feature B (word/comm
 
     const auditMd = readFileSync(res.structural_map_path!, "utf-8");
     expect(auditMd).toContain("Comentários nativos (word/comments.xml): 1");
-    expect(auditMd).toContain("**[P1]** 1. Subitem de lista com [A DEFINIR: detalhe].");
+    expect(auditMd).toContain("- **[P0]** 1. OBJETO");
+    expect(auditMd).toContain("- [P1] 1. Subitem de lista com [A DEFINIR: detalhe].");
     expect(auditMd).toContain("[T0.R0.C1] Entrega em 10 dias para ORGAO_CONTRATANTE.");
     expect(auditMd).not.toContain("⚠️ ALERTAS DE INTEGRIDADE PÓS-COMPILAÇÃO");
   });
