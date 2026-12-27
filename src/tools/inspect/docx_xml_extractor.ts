@@ -13,6 +13,10 @@ import {
   createNumberingResolver,
   sanitizeXmlString,
 } from "../../utils/xml.ts";
+import {
+  createDocxStylesResolver,
+  extractRawOutlineLevelFromPPr,
+} from "./docx_styles_parser.ts";
 import type {
   BodyParagraphInfo,
   TableInfo,
@@ -90,9 +94,28 @@ export async function extractDocxXmlParts(
     : null;
   const numberingResolver = createNumberingResolver(numberingXmlStr);
 
+  const stylesFile = zip.file("word/styles.xml");
+  const stylesXmlStr = stylesFile ? await stylesFile.async("string") : null;
+  const stylesResolver = createDocxStylesResolver(stylesXmlStr);
+
   const bodyParagraphs = getDirectChildElements(body, "w:p");
   const paragraphs: BodyParagraphInfo[] = bodyParagraphs.map((p, index) => {
     const numbering = extractParagraphNumbering(p);
+    const style = extractParagraphStyle(p);
+    const directOutlineLvl = extractRawOutlineLevelFromPPr(p);
+    const resolvedStyle = stylesResolver.resolveStyle(style);
+    // <w:outlineLvl> direto em <w:pPr> prevalece sobre styles.xml (9 = body text)
+    const effectiveOutlineLvl =
+      directOutlineLvl !== undefined
+        ? directOutlineLvl <= 8
+          ? directOutlineLvl
+          : undefined
+        : resolvedStyle?.effectiveOutlineLvl;
+    const isHeadingStyle =
+      directOutlineLvl !== undefined
+        ? directOutlineLvl <= 8
+        : Boolean(resolvedStyle?.isHeadingStyle);
+
     let text = extractParagraphText(p);
     if (numbering) {
       const trimmed = text.trim();
@@ -113,9 +136,11 @@ export async function extractDocxXmlParts(
     }
     return {
       index,
-      style: extractParagraphStyle(p),
+      style,
       text,
       ...(numbering ? { numbering } : {}),
+      ...(effectiveOutlineLvl !== undefined ? { outlineLevel: effectiveOutlineLvl } : {}),
+      ...(isHeadingStyle ? { isHeadingStyle: true } : {}),
     };
   });
 

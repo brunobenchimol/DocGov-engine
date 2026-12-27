@@ -57,21 +57,16 @@ export async function inspectTextOrMarkdownDocument(
     const trimmed = line.trim();
     let style: string | null = null;
     let text = trimmed;
+    let outlineLevel: number | undefined;
+    let isHeadingStyle = false;
 
     const mdHeadingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
     if (mdHeadingMatch) {
       const level = mdHeadingMatch[1].length;
       style = `Heading ${level}`;
       text = mdHeadingMatch[2].trim();
-    } else if (
-      /^(?:(?:\d+(?:\.\d+)*|[A-Z]|\b[IVXLCDM]+\b)[\.\-\)\s]|CL[ÁA]USULA|SE[ÇC][ãA]O|CAP[IÍ]TULO|ANEXO)\s+[A-ZÀ-Ú0-9]/i.test(
-        trimmed
-      ) ||
-      /^(?:ESTUDO T[EÉ]CNICO PRELIMINAR|TERMO DE REFER[EÊ]NCIA|PROJETO B[AÁ]SICO|JUSTIFICATIVA|OBJETO|DISPOSI[ÇC][ÕO]ES)\b/i.test(
-        trimmed
-      )
-    ) {
-      style = "Heading 1";
+      outlineLevel = level - 1;
+      isHeadingStyle = true;
     }
 
     return {
@@ -80,6 +75,8 @@ export async function inspectTextOrMarkdownDocument(
       paragraphIndex: idx,
       style,
       text,
+      ...(outlineLevel !== undefined ? { outlineLevel } : {}),
+      ...(isHeadingStyle ? { isHeadingStyle: true } : {}),
     };
   });
 
