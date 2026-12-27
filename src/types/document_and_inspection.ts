@@ -43,6 +43,8 @@ export interface TableCellInfo {
 export interface TableRowInfo {
   rowIndex: number;
   cells: TableCellInfo[];
+  gridBefore?: number;
+  gridAfter?: number;
 }
 
 export interface TableInfo {
@@ -242,7 +244,8 @@ export type PostCompileAlertCode =
   | "PARTIAL_ITEM_ROW_CONTAMINATION"
   | "UNCALCULATED_TOTAL_ROW"
   | "MULTILEVEL_NUMBERING_RESET"
-  | "DUPLICATE_CONFLICTING_SLA_TABLES";
+  | "DUPLICATE_CONFLICTING_SLA_TABLES"
+  | "TABLE_COLUMN_COUNT_MISMATCH";
 
 export interface PostCompileIntegrityAlert {
   code: PostCompileAlertCode;

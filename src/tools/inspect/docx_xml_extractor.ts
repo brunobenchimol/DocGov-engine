@@ -125,6 +125,18 @@ export async function extractDocxXmlParts(
     const activeVMerges = new Map<number, string>();
 
     const rows: TableRowInfo[] = trList.map((tr, rowIndex) => {
+      const trPr = getDirectChildElements(tr, "w:trPr")[0];
+      const readTrGridOffset = (tagName: string): number => {
+        if (!trPr) return 0;
+        const el = getDirectChildElements(trPr, tagName)[0];
+        if (!el) return 0;
+        const raw = el.getAttribute("w:val") || el.getAttribute("val");
+        const parsed = raw ? parseInt(raw, 10) : 0;
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+      };
+      const gridBefore = readTrGridOffset("w:gridBefore");
+      const gridAfter = readTrGridOffset("w:gridAfter");
+
       const tcList = getDirectChildElements(tr, "w:tc");
       const cells: TableCellInfo[] = [];
       let currentVirtualCol = 0;
@@ -170,6 +182,8 @@ export async function extractDocxXmlParts(
       return {
         rowIndex,
         cells,
+        ...(gridBefore > 0 ? { gridBefore } : {}),
+        ...(gridAfter > 0 ? { gridAfter } : {}),
       };
     });
 

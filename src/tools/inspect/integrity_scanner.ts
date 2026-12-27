@@ -3,6 +3,7 @@ import type {
   PostCompileIntegrityAlert,
 } from "../../types/index.ts";
 import { detectTableSubtablesAndCheckboxes } from "./document_pipelines.ts";
+import { scanTableColumnCountMismatches } from "./table_column_scanner.ts";
 
 // ============================================================================
 // Scanner de Integridade Pós-Compilação e Anti-Contaminação (ENG-08, 13, 15)
@@ -475,6 +476,8 @@ export function scanPostCompileIntegrityAlerts(
       }
     }
   }
+
+  alerts.push(...scanTableColumnCountMismatches(inspection.tables || []));
 
   return alerts;
 }
