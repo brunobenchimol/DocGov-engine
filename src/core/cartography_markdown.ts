@@ -6,12 +6,12 @@ import type {
 import { VERSION } from "../constants/index.ts";
 import { formatAssetAnchorLine } from "../utils/pdf/forensic_cross_audit.ts";
 import { ALL_IMPUGNATION_ZONE_IDS } from "./cartography_rules.ts";
-export function renderCartographyMarkdownBlock(
+export function renderStructuralCartographyBlock(
   cartography: DocumentCartography
 ): string[] {
   const lines: string[] = [];
 
-  lines.push("## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação");
+  lines.push("## Bloco 1: Mapa Cartográfico Estrutural");
   lines.push("");
 
   // 1.1 Esqueleto de Títulos e Fronteiras
@@ -46,6 +46,14 @@ export function renderCartographyMarkdownBlock(
   }
   lines.push("");
 
+  return lines;
+}
+
+export function renderImpugnationRadarBlock(
+  cartography: DocumentCartography
+): string[] {
+  const lines: string[] = [];
+
   // 1.3 Radar Léxico das 14 Zonas de Impugnação
   lines.push("### 1.3. Radar Léxico das 14 Zonas de Impugnação (`Z1` a `Z14`)");
   for (const zoneId of ALL_IMPUGNATION_ZONE_IDS) {
@@ -62,6 +70,14 @@ export function renderCartographyMarkdownBlock(
   lines.push("");
 
   return lines;
+}
+
+export function renderCartographyMarkdownBlock(
+  cartography: DocumentCartography
+): string[] {
+  const structural = renderStructuralCartographyBlock(cartography);
+  structural[0] = "## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação";
+  return [...structural, ...renderImpugnationRadarBlock(cartography)];
 }
 
 /**
@@ -124,7 +140,7 @@ export function generateHotspotsDossierMarkdown(
         const lIdx = lineIndexByBracket.get(singleCoord)!;
         addTrigger(lIdx, { lineIdx: lIdx, zoneId, keyword: hit.keyword });
       } else {
-        const matches = hit.coord.match(/\[PAG_\d+\s*\|\s*L\d+\]/g);
+        const matches = hit.coord.match(/\[(?:PAG_\d+\s*\|\s*L\d+|P\d+|T\d+\.R\d+)\]/g);
         if (matches) {
           for (const m of matches) {
             if (lineIndexByBracket.has(m)) {

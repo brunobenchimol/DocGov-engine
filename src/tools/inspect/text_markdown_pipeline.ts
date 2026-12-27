@@ -8,7 +8,6 @@ import { basename, dirname, resolve } from "node:path";
 import {
   buildDocxCartography,
   generateHotspotsDossierMarkdown,
-  type IndexedLineEntry,
 } from "../../core/cartography.ts";
 import { resolveInspectOutputDir } from "../../utils/ephemeral_scope.ts";
 import { isInsideDocGovCaseDir } from "../../utils/paths.ts";
@@ -16,6 +15,7 @@ import type {
   BodyParagraphInfo,
   DocxInspectionResult,
   PdfExtractionResult,
+  PdfLineItem,
 } from "../../types/index.ts";
 import {
   buildTocMap,
@@ -145,16 +145,19 @@ export async function inspectTextOrMarkdownDocument(
     }
   }
 
-  const textLines: IndexedLineEntry[] = paragraphs.map((p) => ({
-    coord: `[P${p.index}]`,
-    text: p.text,
+  const textLines: PdfLineItem[] = paragraphs.map((p) => ({
+    page: Math.floor(p.index / 45) + 1,
     line: p.index + 1,
-    isExplicitHeading: Boolean(p.style && p.style.startsWith("Heading")),
+    coord: `P${p.index}`,
+    bracket_coord: `[P${p.index}]`,
+    text: p.text,
   }));
 
+  const pageCount = Math.max(1, Math.ceil(paragraphs.length / 45));
   const fakeExtraction: PdfExtractionResult = {
-    pageCount: Math.max(1, Math.ceil(paragraphs.length / 45)),
+    pageCount,
     lineCount: paragraphs.length,
+    pages: [],
     lines: textLines,
   };
 
