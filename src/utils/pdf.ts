@@ -6,8 +6,10 @@ import type {
   ExtractedPdfImageAsset,
   PdfExtractionResult,
   PdfLineItem,
+  PdfOutlineEntry,
   PdfPageInfo,
   PdfPageInspectionDetail,
+  PdfStructTreeHeading,
 } from "../types/index.ts";
 import { extractPdfForensicMeta } from "./pdf/forensic_meta.ts";
 import {
@@ -16,11 +18,21 @@ import {
 } from "./pdf/image_extractor.ts";
 import { inspectPdfPagesDetailed } from "./pdf/page_inspector.ts";
 import {
+  buildTypographyMetaMap,
+  computeWeightedMedianFontSize,
+  enrichLineMetaWithCommonObjs,
+  extractPdfOutlineSafe,
+  reconstructLinesWithMetaFromTextItems,
+  tryExtractStructTreeHeadings,
+  type RawPdfTextItem,
+  type ReconstructedLineWithMeta,
+} from "./pdf/pdf_outline.ts";
+import {
   createSyntheticPdfBuffer,
   fallbackExtractPagesFromBuffer,
 } from "./pdf/stream_fallback.ts";
 
-export { createSyntheticPdfBuffer };
+export { createSyntheticPdfBuffer, type RawPdfTextItem };
 
 export interface ExtractPdfOptions {
   skipPageInspection?: boolean;
@@ -50,165 +62,20 @@ export function formatPdfBracketCoord(page: number, line: number): string {
   return `[${formatPdfCoord(page, line)}]`;
 }
 
-export interface RawPdfTextItem {
-  str: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  fontSize: number;
-}
-
 /**
  * Reconstrução Espacial de Linhas e Colunas em PDF (Y-Axis Line Grouping v0.9.0 / v0.9.6):
- * Agrupa itens pela coordenada vertical (y) com tolerância fina (deltaY <= 2.5pt),
- * ordena horizontalmente por (x) e detecta colunas distintas de tabelas/planilhas
- * separando-as por ' | ' com suporte resiliente a Y-jitter e tokens curtos.
+ * Delegada a `reconstructLinesWithMetaFromTextItems` preservando assinatura pública.
  */
 export function reconstructLinesFromTextItems(
   items: Array<any>,
   yTolerance: number = 2.5,
   colGapThreshold: number = 18
 ): string[] {
-  const validItems: RawPdfTextItem[] = [];
-
-  for (const raw of items) {
-    if (typeof raw?.str !== "string" || raw.str.length === 0) continue;
-
-    const x =
-      Array.isArray(raw.transform) && typeof raw.transform[4] === "number"
-        ? raw.transform[4]
-        : 0;
-    const y =
-      Array.isArray(raw.transform) && typeof raw.transform[5] === "number"
-        ? raw.transform[5]
-        : 0;
-    const fontSize =
-      typeof raw.height === "number" && raw.height > 0
-        ? raw.height
-        : (Array.isArray(raw.transform) && Math.abs(raw.transform[0])) || 10;
-    const width =
-      typeof raw.width === "number" && raw.width > 0
-        ? raw.width
-        : raw.str.length * fontSize * 0.55;
-    const height =
-      typeof raw.height === "number" && raw.height > 0 ? raw.height : fontSize;
-
-    validItems.push({ str: raw.str, x, y, width, height, fontSize });
-  }
-
-  if (validItems.length === 0) return [];
-
-  validItems.sort((a, b) => {
-    if (Math.abs(b.y - a.y) > yTolerance) {
-      return b.y - a.y;
-    }
-    return a.x - b.x;
-  });
-
-  interface LineCluster {
-    anchorY: number;
-    avgY: number;
-    items: RawPdfTextItem[];
-  }
-
-  const clusters: LineCluster[] = [];
-
-  for (const it of validItems) {
-    let matchedCluster: LineCluster | null = null;
-    for (const c of clusters) {
-      if (Math.abs(c.anchorY - it.y) <= yTolerance) {
-        matchedCluster = c;
-        break;
-      }
-    }
-
-    if (matchedCluster) {
-      matchedCluster.items.push(it);
-      const n = matchedCluster.items.length;
-      matchedCluster.avgY = (matchedCluster.avgY * (n - 1) + it.y) / n;
-    } else {
-      clusters.push({ anchorY: it.y, avgY: it.y, items: [it] });
-    }
-  }
-
-  clusters.sort((a, b) => b.avgY - a.avgY);
-
-  const lines: string[] = [];
-
-  for (const cluster of clusters) {
-    cluster.items.sort((a, b) => a.x - b.x);
-
-    let lineText = "";
-    let prevItem: RawPdfTextItem | null = null;
-
-    for (const item of cluster.items) {
-      const itemStr = item.str;
-      if (!itemStr && itemStr !== "") continue;
-
-      if (
-        prevItem &&
-        Math.abs(item.x - prevItem.x) <= 1.0 &&
-        Math.abs(item.y - prevItem.y) <= 1.0 &&
-        itemStr.trim() === prevItem.str.trim()
-      ) {
-        continue;
-      }
-
-      if (!prevItem) {
-        lineText = itemStr;
-      } else {
-        const estimatedPrevWidth = Math.max(
-          1,
-          prevItem.str.length * prevItem.fontSize * 0.55
-        );
-        const effectivePrevWidth =
-          prevItem.width > 0
-            ? Math.min(prevItem.width, estimatedPrevWidth)
-            : estimatedPrevWidth;
-
-        const prevEnd = prevItem.x + effectivePrevWidth;
-        const gap = item.x - prevEnd;
-        const deltaX = item.x - prevItem.x;
-
-        const prevTrimmed = lineText.trim();
-        const currTrimmed = itemStr.trim();
-
-        const isShortToken = prevItem.str.trim().length <= 4;
-        const isColumnGutter =
-          (gap >= colGapThreshold || (isShortToken && deltaX >= 35)) &&
-          prevTrimmed.length > 0 &&
-          currTrimmed.length > 0;
-
-        if (isColumnGutter) {
-          if (prevTrimmed.endsWith("|") || currTrimmed.startsWith("|")) {
-            lineText += (lineText.endsWith(" ") ? "" : " ") + currTrimmed;
-          } else {
-            lineText += " | " + currTrimmed;
-          }
-        } else if (
-          lineText &&
-          !lineText.endsWith(" ") &&
-          !itemStr.startsWith(" ") &&
-          !/^[,\.;:\?!\)\]]/.test(currTrimmed) &&
-          gap > 1.0
-        ) {
-          lineText += " " + itemStr;
-        } else {
-          lineText += itemStr;
-        }
-      }
-
-      prevItem = item;
-    }
-
-    const cleaned = sanitizeControlChars(lineText).replace(/\s+/g, " ").trim();
-    if (cleaned) {
-      lines.push(cleaned);
-    }
-  }
-
-  return lines;
+  return reconstructLinesWithMetaFromTextItems(
+    items,
+    yTolerance,
+    colGapThreshold
+  ).map((l) => l.text);
 }
 
 export async function extractPdfPages(
@@ -222,21 +89,49 @@ export async function extractPdfPages(
   }
 
   let rawPages: string[][] = [];
+  let pagesMeta: ReconstructedLineWithMeta[][] = [];
+  let pdfOutline: PdfOutlineEntry[] = [];
+  let structTreeHeadings: PdfStructTreeHeading[] = [];
   let pdfProxy: any | null = null;
   let usedFallbackStream = false;
+  const pageRefs: any[] = [];
 
   try {
     const uint8 = new Uint8Array(buffer);
     pdfProxy = await getDocumentProxy(uint8, { verbosity: 0 });
     const numPages = pdfProxy.numPages || 0;
 
+    // Camada 1: outline/bookmarks nativos (1 única chamada fora do loop)
+    pdfOutline = await extractPdfOutlineSafe(pdfProxy);
+    let tryStructTree = pdfOutline.length < 3;
+    let structProbeRetried = false;
+
     for (let p = 1; p <= numPages; p++) {
       const page = await pdfProxy.getPage(p);
+      pageRefs.push(page);
       const textContent = await page.getTextContent();
-      const pageLines = reconstructLinesFromTextItems(
+      const lineMeta = reconstructLinesWithMetaFromTextItems(
         textContent.items as Array<any>
       );
-      rawPages.push(pageLines);
+      pagesMeta.push(lineMeta);
+      rawPages.push(lineMeta.map((l) => l.text));
+
+      // StructTree só é acionado quando outline < 3 e fail-soft
+      if (tryStructTree) {
+        const res = await tryExtractStructTreeHeadings(page, p);
+        if (!res.supported) {
+          const totalChars = lineMeta.reduce((acc, l) => acc + l.charCount, 0);
+          if (p === 1 && numPages >= 2 && totalChars <= 50 && !structProbeRetried) {
+            structProbeRetried = true;
+          } else if (structProbeRetried && totalChars > 50) {
+            tryStructTree = false;
+          } else if (p > 1 || totalChars > 50 || numPages === 1) {
+            tryStructTree = false;
+          }
+        } else if (res.headings.length > 0) {
+          structTreeHeadings.push(...res.headings);
+        }
+      }
     }
   } catch {
     pdfProxy = null;
@@ -244,6 +139,7 @@ export async function extractPdfPages(
 
   if (rawPages.length === 0) {
     rawPages = fallbackExtractPagesFromBuffer(buffer);
+    pagesMeta = [];
     usedFallbackStream = true;
   }
 
@@ -265,6 +161,13 @@ export async function extractPdfPages(
       pageInspectionSummary = inspection.details;
       scanned_pages_detected = inspection.scanned_pages_detected;
       hybrid_scan_pages = inspection.hybrid_scan_pages;
+
+      // Lookup oportunista em commonObjs (já populado por inspectPages, custo zero de getOperatorList)
+      if (pdfProxy && pagesMeta.length === pageRefs.length) {
+        for (let i = 0; i < pageRefs.length; i++) {
+          enrichLineMetaWithCommonObjs(pageRefs[i], pagesMeta[i]);
+        }
+      }
     }
 
     if (!options?.skipImageExtraction && pageInspectionSummary) {
@@ -379,6 +282,11 @@ export async function extractPdfPages(
     }
   }
 
+  const bodyFontSize =
+    pagesMeta.length > 0 ? computeWeightedMedianFontSize(pagesMeta) : undefined;
+  const lineTypographyMeta =
+    pagesMeta.length > 0 ? buildTypographyMetaMap(pages, pagesMeta) : undefined;
+
   return {
     pageCount: pages.length,
     lineCount: allLines.length,
@@ -397,5 +305,11 @@ export async function extractPdfPages(
       ? { forensic_meta: forensicMeta, pdf_forensic_meta: forensicMeta }
       : {}),
     ...(ocrApplied ? { ocr_applied: true, ocr_pages: ocrPagesApplied } : {}),
+    ...(pdfOutline.length > 0 ? { pdf_outline: pdfOutline } : {}),
+    ...(structTreeHeadings.length > 0
+      ? { struct_tree_headings: structTreeHeadings }
+      : {}),
+    ...(lineTypographyMeta ? { line_typography_meta: lineTypographyMeta } : {}),
+    ...(bodyFontSize !== undefined ? { body_font_size: bodyFontSize } : {}),
   };
 }

@@ -28,6 +28,8 @@ export interface BodyParagraphInfo {
   style: string | null;
   text: string;
   numbering?: ParagraphNumberingInfo;
+  outlineLevel?: number;
+  isHeadingStyle?: boolean;
 }
 
 export interface TableCellInfo {
@@ -171,6 +173,31 @@ export interface ExtractedPdfImageAsset {
   png_data?: Buffer;
 }
 
+export type OutlineHeadingSource =
+  | "outline"
+  | "struct_tree"
+  | "typography"
+  | "docx_style"
+  | "markdown"
+  | "lexical";
+
+export interface PdfOutlineEntry {
+  title: string;
+  level: number;
+  targetPageNumber: number | null;
+}
+
+export interface PdfStructTreeHeading {
+  page: number;
+  level: number;
+  text: string;
+}
+
+export interface PdfLineTypographyMeta {
+  fontSize: number;
+  isBold?: boolean;
+}
+
 export interface PdfExtractionResult {
   pageCount: number;
   lineCount: number;
@@ -185,6 +212,10 @@ export interface PdfExtractionResult {
   pdf_forensic_meta?: DocumentForensicMeta;
   ocr_applied?: boolean;
   ocr_pages?: number[];
+  pdf_outline?: PdfOutlineEntry[];
+  struct_tree_headings?: PdfStructTreeHeading[];
+  line_typography_meta?: Record<number, PdfLineTypographyMeta>;
+  body_font_size?: number;
 }
 
 export interface OutlineHeadingItem {
@@ -192,6 +223,8 @@ export interface OutlineHeadingItem {
   title: string;
   page?: number;
   line?: number;
+  level?: number;
+  source?: OutlineHeadingSource;
 }
 
 export interface PageSignalItem {
