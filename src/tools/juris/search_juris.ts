@@ -104,6 +104,8 @@ export async function searchJuris(
   const providerTasks = selectedProviders.map(async (prov) => {
     const provStart = Date.now();
     const acc = createProviderRoundAccumulator();
+    const localHits: Array<{ raw: any; matchedQuery: string }> = [];
+    const localTriages: Array<Parameters<typeof collectProviderTriage>[1]> = [];
     const providerSearchOpts = {
       ...buildProviderSearchOptions(
         prov.courtId,
@@ -123,8 +125,8 @@ export async function searchJuris(
       for (const q of rawQueries) {
         if (prov.searchWithDiagnostic) {
           const res = await prov.searchWithDiagnostic(q, providerSearchOpts);
-          for (const h of res.hits) rawHits.push({ raw: h, matchedQuery: q });
-          collectProviderTriage(triageCollector, res);
+          for (const h of res.hits) localHits.push({ raw: h, matchedQuery: q });
+          localTriages.push(res);
           recordSubQueryDiagnostic(acc, res.diagnostic, res.hits.length);
         } else {
           const hits = await prov.search(q, {
@@ -132,7 +134,7 @@ export async function searchJuris(
             colegiado: options.colegiado,
             force_live: options.force_live,
           });
-          for (const h of hits) rawHits.push({ raw: h, matchedQuery: q });
+          for (const h of hits) localHits.push({ raw: h, matchedQuery: q });
           acc.hitsCount += hits.length;
           acc.subLiveOk += 1;
         }
@@ -155,10 +157,16 @@ export async function searchJuris(
       prov.recordRoundFailure?.(rawQueries.length);
     }
 
-    courtDiagnostics.push(diagnostic);
+    return { localHits, localTriages, diagnostic };
   });
 
-  await Promise.all(providerTasks);
+  // Drena resultados na ordem determinística de selectedProviders (elimina race de chegada HTTP)
+  const taskResults = await Promise.all(providerTasks);
+  for (const r of taskResults) {
+    rawHits.push(...r.localHits);
+    for (const res of r.localTriages) collectProviderTriage(triageCollector, res);
+    courtDiagnostics.push(r.diagnostic);
+  }
   const mergedTriages = finalizeTriageResults(triageCollector);
 
   // 4. Desduplicação da Rodada Atual e Cálculo Determinístico do Score (0..100)
