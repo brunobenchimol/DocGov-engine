@@ -27,7 +27,7 @@ import {
 } from "../core/structural_diff.ts";
 import {
   resolveExistingPathNfc,
-  isValidDocGovCaseScope,
+  isInsideDocGovCaseDir,
 } from "../utils/paths.ts";
 import { resolveInspectOutputDir } from "../utils/ephemeral_scope.ts";
 import { splitAuditViewIfNeeded } from "./inspect/audit_view_split.ts";
@@ -164,9 +164,7 @@ export async function inspectDocx(
     );
   }
 
-  const inScope =
-    isValidDocGovCaseScope(resolvedDocx) ||
-    Boolean(outputPath && isValidDocGovCaseScope(outputPath));
+  const inScope = isInsideDocGovCaseDir(resolvedDocx);
 
   const lowerPath = resolvedDocx.toLowerCase();
   if (

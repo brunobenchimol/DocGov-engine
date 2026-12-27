@@ -11,7 +11,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { isValidDocGovCaseScope } from "../../src/utils/paths.ts";
+import {
+  isInsideDocGovCaseDir,
+  isValidDocGovCaseScope,
+  isValidInspectExplicitOutputScope,
+} from "../../src/utils/paths.ts";
 import {
   getEphemeralRootDir,
   isNamedEphemeralSubdir,
@@ -346,5 +350,80 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
       rmSync(staleLockSentinel, { force: true });
       rmSync(staleCacheSentinel, { force: true });
     }
+  });
+
+  test("7. ENG-10 (v2.0.5): inspect_doc fora de cases/ (templates/, fixtures/, work/) nunca grava artefatos na pasta de origem", async () => {
+    const fakeRepoRoot = makeTempRoot("eng10_v205");
+    const tplDir = join(fakeRepoRoot, "templates", "padrao_act");
+    const fixturesDir = join(fakeRepoRoot, "fixtures");
+    const workDir = join(fakeRepoRoot, "work");
+    const caseStateDir = join(fakeRepoRoot, "cases", "caso_act", "state");
+    mkdirSync(tplDir, { recursive: true });
+    mkdirSync(fixturesDir, { recursive: true });
+    mkdirSync(workDir, { recursive: true });
+    mkdirSync(caseStateDir, { recursive: true });
+
+    const tplDocx = join(tplDir, "ACT_Padrao_Institucional.docx");
+    const fixMd = join(fixturesDir, "nota.md");
+    const workTxt = join(workDir, "rascunho.txt");
+    await createSampleRawDocx(tplDocx);
+    writeFileSync(fixMd, "# Fixture\nTexto de teste.\n", "utf-8");
+    writeFileSync(workTxt, "Conteudo em work fora de cases.\n", "utf-8");
+
+    expect(isInsideDocGovCaseDir(tplDocx)).toBe(false);
+    expect(isInsideDocGovCaseDir(fixMd)).toBe(false);
+    expect(isInsideDocGovCaseDir(workTxt)).toBe(false);
+    expect(isInsideDocGovCaseDir(caseStateDir)).toBe(true);
+    expect(isValidInspectExplicitOutputScope(join(tplDir, "out.json"))).toBe(false);
+    expect(isValidInspectExplicitOutputScope(join(caseStateDir, "estrutura_act.json"))).toBe(true);
+    expect(isValidInspectExplicitOutputScope(resolve("./docgov_test_sample/out.json"))).toBe(true);
+
+    const ephRoot = resolve(getEphemeralRootDir());
+    const cleanEphemeral = (auditViewPath?: string) => {
+      if (auditViewPath && resolve(auditViewPath).startsWith(ephRoot)) {
+        rmSync(dirname(auditViewPath), { recursive: true, force: true });
+      }
+    };
+
+    // 1. templates/padrao_act/ sem outputPath -> redireciona para %TEMP%/docgov_ephemeral_inspect/
+    const resTpl = await inspectDocx(tplDocx);
+    try {
+      expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
+      expect(resTpl.audit_view_path).toBeDefined();
+      expect(resolve(resTpl.audit_view_path!).startsWith(ephRoot)).toBe(true);
+      expect(existsSync(resTpl.audit_view_path!)).toBe(true);
+    } finally {
+      cleanEphemeral(resTpl.audit_view_path);
+    }
+
+    // 2. templates/padrao_act/ com outputPath também fora de cases/ -> redireciona para %TEMP%
+    const resTplOut = await inspectDocx(tplDocx, join(tplDir, "out.json"));
+    try {
+      expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
+      expect(resTplOut.audit_view_path).toBeDefined();
+      expect(resolve(resTplOut.audit_view_path!).startsWith(ephRoot)).toBe(true);
+    } finally {
+      cleanEphemeral(resTplOut.audit_view_path);
+    }
+
+    // 3. fixtures/*.md e work/*.txt sem outputPath -> redirecionam para %TEMP%
+    const resMd = await inspectDocx(fixMd);
+    const resTxt = await inspectDocx(workTxt);
+    try {
+      expect(readdirSync(fixturesDir)).toEqual(["nota.md"]);
+      expect(readdirSync(workDir)).toEqual(["rascunho.txt"]);
+      expect(resolve(resMd.audit_view_path!).startsWith(ephRoot)).toBe(true);
+      expect(resolve(resTxt.audit_view_path!).startsWith(ephRoot)).toBe(true);
+    } finally {
+      cleanEphemeral(resMd.audit_view_path);
+      cleanEphemeral(resTxt.audit_view_path);
+    }
+
+    // 4. Fonte em templates/ com outputPath válido dentro de cases/<slug>/state/ -> grava em state/ sem sujar templates/
+    const validOut = join(caseStateDir, "estrutura_act.json");
+    const resInCase = await inspectDocx(tplDocx, validOut);
+    expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
+    expect(dirname(resInCase.audit_view_path!)).toBe(resolve(caseStateDir));
+    expect(existsSync(validOut)).toBe(true);
   });
 });

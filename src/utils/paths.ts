@@ -212,6 +212,11 @@ export function resolveWorkspacePath(inputPath: string, customRoot?: string): st
 const DOCGOV_SCOPE_REGEX =
   /(^|[\\/])(cases|work|tests|evals|inputs|state|output|templates|fixtures|smoke_test|DocGov\.EngineTests|case_assert|docgov_test_[^\\/]*|docgov-real-smoke-[^\\/]*)([\\/]|$)/i;
 
+const STRICT_CASES_DIR_REGEX = /(^|[\\/])cases[\\/][^\\/]+([\\/]|$)/i;
+
+const TEST_HARNESS_SCOPE_REGEX =
+  /(^|[\\/])(DocGov\.EngineTests|case_assert|docgov_test_[^\\/]*|docgov-real-smoke-[^\\/]*)([\\/]|$)/i;
+
 function resolveDeepestExistingRealPath(resolvedPath: string): string {
   const missingTail: string[] = [];
   let cursor = resolvedPath;
@@ -258,13 +263,7 @@ function isInsideEphemeralInspectRoot(candidatePath: string): boolean {
   return false;
 }
 
-/**
- * Validador canônico de escopo do ecossistema DocGov (ENG-10).
- * Considera válido apenas caminhos pertencentes a casos ('cases/<slug>')
- * ou diretórios estruturais/harnesses de certificação e teste.
- * Bloqueia path traversal ('..'), symlinks para fora de escopo e docgov_ephemeral_inspect.
- */
-export function isValidDocGovCaseScope(targetPath: string): boolean {
+function matchesScopePattern(targetPath: string, pattern: RegExp): boolean {
   if (!targetPath || typeof targetPath !== "string") return false;
 
   const isWin = process.platform === "win32";
@@ -275,7 +274,7 @@ export function isValidDocGovCaseScope(targetPath: string): boolean {
     if (/(^|[\\/])docgov_ephemeral_inspect([\\/]|$)/i.test(lexicalWin)) {
       return false;
     }
-    return DOCGOV_SCOPE_REGEX.test(lexicalWin);
+    return pattern.test(lexicalWin);
   }
 
   if (!isPathAbsolute(targetPath)) {
@@ -283,7 +282,7 @@ export function isValidDocGovCaseScope(targetPath: string): boolean {
     if (/(^|\/)docgov_ephemeral_inspect(\/|$)/i.test(lexicalRel)) {
       return false;
     }
-    if (!DOCGOV_SCOPE_REGEX.test(lexicalRel)) {
+    if (!pattern.test(lexicalRel)) {
       return false;
     }
   }
@@ -295,7 +294,7 @@ export function isValidDocGovCaseScope(targetPath: string): boolean {
   }
 
   const normResolved = (isWin ? resolved.toLowerCase() : resolved).replace(/\\/g, "/");
-  if (!DOCGOV_SCOPE_REGEX.test(normResolved)) {
+  if (!pattern.test(normResolved)) {
     return false;
   }
 
@@ -304,11 +303,38 @@ export function isValidDocGovCaseScope(targetPath: string): boolean {
     return false;
   }
   const normReal = (isWin ? realResolved.toLowerCase() : realResolved).replace(/\\/g, "/");
-  if (!DOCGOV_SCOPE_REGEX.test(normReal)) {
-    return false;
-  }
+  return pattern.test(normReal);
+}
 
-  return true;
+/**
+ * Validador estrito de diretório de caso ('cases/<slug>/...') (ENG-10 v2.0.5).
+ * Rejeita pastas soltas fora de 'cases/' (como 'templates/', 'fixtures/', 'work/', 'tests/'),
+ * path traversal ('..'), symlinks para fora do caso e docgov_ephemeral_inspect.
+ */
+export function isInsideDocGovCaseDir(targetPath: string): boolean {
+  return matchesScopePattern(targetPath, STRICT_CASES_DIR_REGEX);
+}
+
+/**
+ * Validador de outputPath explícito para inspect_doc (ENG-10 v2.0.5).
+ * Aceita apenas caminhos dentro de 'cases/<slug>/...' ou harnesses de teste dedicados
+ * (docgov_test_*, docgov-real-smoke-*, DocGov.EngineTests, case_assert).
+ */
+export function isValidInspectExplicitOutputScope(targetPath: string): boolean {
+  return (
+    matchesScopePattern(targetPath, STRICT_CASES_DIR_REGEX) ||
+    matchesScopePattern(targetPath, TEST_HARNESS_SCOPE_REGEX)
+  );
+}
+
+/**
+ * Validador canônico de escopo do ecossistema DocGov (ENG-10).
+ * Considera válido apenas caminhos pertencentes a casos ('cases/<slug>')
+ * ou diretórios estruturais/harnesses de certificação e teste.
+ * Bloqueia path traversal ('..'), symlinks para fora de escopo e docgov_ephemeral_inspect.
+ */
+export function isValidDocGovCaseScope(targetPath: string): boolean {
+  return matchesScopePattern(targetPath, DOCGOV_SCOPE_REGEX);
 }
 
 /**

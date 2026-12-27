@@ -21,6 +21,10 @@ import {
   generateSpreadsheetHotspotsDossierMarkdown,
 } from "../../parsers/spreadsheet.ts";
 import { resolveInspectOutputDir } from "../../utils/ephemeral_scope.ts";
+import {
+  isInsideDocGovCaseDir,
+  isValidInspectExplicitOutputScope,
+} from "../../utils/paths.ts";
 import type {
   BodyParagraphInfo,
   DocxTocMap,
@@ -74,6 +78,7 @@ export async function inspectSpreadsheetDocument(
       )
     : basename(resolvedDocx).replace(/\.(?:xlsx|xls|csv)$/i, "");
 
+  const effectiveInScope = isInsideDocGovCaseDir(resolvedDocx);
   const scopeOut = options.skipOutputWrite
     ? { outDir: dirname(resolvedDocx), targetOutputPath: undefined }
     : options.resolvedOutDir
@@ -84,7 +89,7 @@ export async function inspectSpreadsheetDocument(
     : resolveInspectOutputDir({
         resolvedSource: resolvedDocx,
         outputPath,
-        inScope: Boolean(inScope),
+        inScope: Boolean(inScope) && effectiveInScope,
         baseStem,
         prefix: "inspect",
       });
@@ -214,6 +219,7 @@ export async function inspectPdfDocument(
       )
     : basename(resolvedDocx).replace(/\.pdf$/i, "");
 
+  const effectiveInScope = isInsideDocGovCaseDir(resolvedDocx);
   const scopeOut = options.skipOutputWrite
     ? { outDir: dirname(resolvedDocx), targetOutputPath: undefined }
     : options.resolvedOutDir
@@ -224,7 +230,7 @@ export async function inspectPdfDocument(
     : resolveInspectOutputDir({
         resolvedSource: resolvedDocx,
         outputPath,
-        inScope: Boolean(inScope),
+        inScope: Boolean(inScope) && effectiveInScope,
         baseStem,
         prefix: "inspect",
       });
@@ -253,6 +259,9 @@ export async function inspectPdfDocument(
 
   let auditViewPath: string | undefined;
   let dossieHotspotsPath: string | undefined;
+  const assetsInScope =
+    effectiveInScope ||
+    Boolean(outputPath && isValidInspectExplicitOutputScope(resolve(outputPath)));
   let extractedImagesManifest =
     !options.skipOutputWrite &&
     extraction.extracted_images &&
@@ -260,7 +269,7 @@ export async function inspectPdfDocument(
       ? materializeExtractedPdfImages({
           extractedImages: extraction.extracted_images,
           outDir,
-          inScope,
+          inScope: assetsInScope,
           baseStem,
         })
       : undefined;

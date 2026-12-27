@@ -15,7 +15,9 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
+  isInsideDocGovCaseDir,
   isValidDocGovCaseScope,
+  isValidInspectExplicitOutputScope,
   resolveWorkspacePath,
 } from "./paths.ts";
 
@@ -293,7 +295,7 @@ export function resolveInspectOutputDir(params: {
 
   if (outputPath) {
     const resolvedOut = resolve(outputPath);
-    if (isValidDocGovCaseScope(resolvedOut)) {
+    if (isValidInspectExplicitOutputScope(resolvedOut)) {
       return {
         outDir: dirname(resolvedOut),
         targetOutputPath: resolvedOut,
@@ -317,7 +319,7 @@ export function resolveInspectOutputDir(params: {
     };
   }
 
-  if (inScope) {
+  if (inScope && isInsideDocGovCaseDir(resolvedSource)) {
     const redirected = redirectInputsDirToSiblingState(resolvedSource);
     return {
       outDir: redirected ?? dirname(resolvedSource),

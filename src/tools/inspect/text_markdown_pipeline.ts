@@ -11,6 +11,7 @@ import {
   type IndexedLineEntry,
 } from "../../core/cartography.ts";
 import { resolveInspectOutputDir } from "../../utils/ephemeral_scope.ts";
+import { isInsideDocGovCaseDir } from "../../utils/paths.ts";
 import type {
   BodyParagraphInfo,
   DocxInspectionResult,
@@ -90,6 +91,7 @@ export async function inspectTextOrMarkdownDocument(
       )
     : basename(resolvedDocx).replace(/\.(?:md|markdown|txt|text|log)$/i, "");
 
+  const effectiveInScope = isInsideDocGovCaseDir(resolvedDocx);
   const scopeOut = options.skipOutputWrite
     ? { outDir: dirname(resolvedDocx), targetOutputPath: undefined }
     : options.resolvedOutDir
@@ -100,7 +102,7 @@ export async function inspectTextOrMarkdownDocument(
     : resolveInspectOutputDir({
         resolvedSource: resolvedDocx,
         outputPath,
-        inScope: Boolean(inScope),
+        inScope: Boolean(inScope) && effectiveInScope,
         baseStem,
         prefix: "inspect",
       });
