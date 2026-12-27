@@ -284,7 +284,8 @@ describe("unpdf@^3.1.0 Multimodal Assets, 5 Page Classes & Dual PDF/DOCX Forensi
   });
 
   it("3. inspectDoc dentro de caso deve materializar PNGs em assets/<stem>/pag_XXX_img_YY.png e injetar âncoras sem estourar 900B", async () => {
-    const caseDir = makeTmpDir("docgov-case-assets-");
+    const caseRoot = makeTmpDir("docgov-case-assets-");
+    const caseDir = join(caseRoot, "cases", "caso_assets");
     const inputsDir = join(caseDir, "inputs");
     const stateDir = join(caseDir, "state");
     mkdirSync(inputsDir, { recursive: true });

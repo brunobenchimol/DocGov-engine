@@ -13,7 +13,7 @@ import { inspectDoc, formatInspectDocSyntheticResult } from "../../src/tools/ins
 import { bootstrapCase, formatBootstrapCaseSyntheticResult } from "../../src/tools/bootstrap.ts";
 
 describe("Engenharia Tabular e Ingestão Nativa de Planilhas (.xlsx e .csv) — Marco 5.2a", () => {
-  const tmpDir = resolve("./test/fixtures/tmp_spreadsheet_test");
+  const tmpDir = resolve("./docgov_test_spreadsheet");
 
   beforeEach(() => {
     if (existsSync(tmpDir)) {
