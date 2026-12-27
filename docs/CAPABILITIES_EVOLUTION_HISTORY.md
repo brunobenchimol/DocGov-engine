@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.4`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.5`)
 
 ---
 
@@ -10,7 +10,13 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.4`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.5`)
+
+### Patch `v2.0.5` — Hotfix Pós-Smoke ACT (`ENG-10`, Consórcio `3.4a` & `TABLE_COLUMN_COUNT_MISMATCH`)
+- **Isolamento `ENG-10` em `inspect_doc` (`core`/`docs`):** `isInsideDocGovCaseDir` + `isValidInspectExplicitOutputScope` (`cases/<slug>/...` + harnesses de teste) em `paths.ts`, `ephemeral_scope.ts`, `inspect.ts`, `non_docx_pipeline.ts` e `text_markdown_pipeline.ts`; bloqueia vazamento em `templates/`, `fixtures/`, `work/` e `tests/` fora de `cases/` redirecionando para `%TEMP%/docgov_ephemeral_inspect/`.
+- **Regra `3.4a` Consórcio (`audit`):** `declared_members` vazio/omitido emite `APPROVED_WITH_WARNINGS` + `[ACT_ISSUANCE_CONSORTIUM_MEMBERS_UNVERIFIED_WARNING]` + `CONSORTIUM_CONSTITUTION_TERM_CHECK` (zero bloqueio); informado sem beneficiário mantém `REJECTED` (`[ACT_ISSUANCE_CONSORTIUM_NON_MEMBER_BLOCK]`). Spec `specs/audit_lifecycle.md` sincronizada.
+- **Scanner `TABLE_COLUMN_COUNT_MISMATCH` (`docs`):** `src/tools/inspect/table_column_scanner.ts` + leitura opcional de `w:gridBefore`/`w:gridAfter` em `docx_xml_extractor.ts` (`CRITICAL` para achatamento `rowLogical > baselineLogical`, `HIGH` para `rowLogical < baselineLogical && rowPhysical > 1`; imune a `gridSpan`/`vMerge`, divisórias 1-célula e linhas puras `{{FOR}}/{{END-FOR}}/{{IF}}/{{END-IF}}`).
+- **Paridade MCP & Roadmap:** zero nova tool MCP (`audit = 12.673`, `all = 24.612` chars inalterados). `ROADMAP.md` deslocado para `v2.0.6` (refactor higiene documental) -> `v2.0.7` (Fan-Out `ingestor_extractor`) -> `v2.0.8+` (Pregoeiro/PoC), `v2.1.0+` intacto.
 
 ### Patch `v2.0.4` — Fundação `#17 docgov_audit_contract_lifecycle` (ACT), Recalibração `ADR-E02` & Lote em `fill_docx_template`
 - **Fundação `src/contract_lifecycle/` (`audit`, `Assert 38`):** 17ª tool MCP `docgov_audit_contract_lifecycle` (schema compacto `838 B`, zero alias sem prefixo, `module` obrigatório *fail-fast*, zero compilação `.docx` hardcoded) + CLI `audit-contract-lifecycle` (`src/cli/contracts_cli.ts`). Regras `3.1–3.7` com multi-item `items[]`, Matriz × Filial sem bloqueio (`[ACT_ISSUANCE_BRANCH_ESTABLISHMENT_NOTICE]`, Acórdãos TCU 3.056/2008-P, 1.277/2015-P e 652/2022-P), consórcio `share_bps`/`member_cap_*`, lastro OS/medições/NFs, `execution_status` e modo declarativo (`APPROVED_WITH_WARNINGS` + `manual_check_items`).

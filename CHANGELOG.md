@@ -6,6 +6,20 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.5] - 2026-12-26 — Hotfix Pós-Smoke ACT (`ENG-10`, Consórcio `3.4a` & `TABLE_COLUMN_COUNT_MISMATCH`)
+
+### Added
+- **Scanner Pós-Compilação `TABLE_COLUMN_COUNT_MISMATCH` (`src/tools/inspect/table_column_scanner.ts`):** submódulo coeso (mantendo `integrity_scanner.ts <= 500L`) que compara largura lógica (`sum(colSpan) + gridBefore + gridAfter`, lidos opcionalmente de `w:trPr` em `docx_xml_extractor.ts`) contra o cabeçalho de referência (promovendo `R1+` se `R0` for banner 1-célula sem `gridSpan`). Política conservadora anti-falso-positivo: `rowLogical > baselineLogical` -> `CRITICAL` (achatamento `6 -> 11/26`), `rowLogical < baselineLogical && rowPhysical > 1` -> `HIGH` (truncamento `6 -> 4`), silenciando divisórias 1-célula legadas, tabelas válidas de 19 colunas com `gridSpan`/`vMerge`/`gridBefore`/`gridAfter` e linhas puras de comando `{{FOR}}/{{END-FOR}}/{{IF}}/{{END-IF}}` de templates crus. Nova suíte `test/docs/table_column_scanner.test.ts`.
+
+### Changed
+- **Regra `3.4a` de Consórcio em `#17 docgov_audit_contract_lifecycle`:** quando `contract.consortium.is_consortium === true` e `declared_members` estiver vazio/omitido, **não bloqueia**; retorna `APPROVED_WITH_WARNINGS`, emite `[ACT_ISSUANCE_CONSORTIUM_MEMBERS_UNVERIFIED_WARNING]` (`WARNING`) e adiciona `CONSORTIUM_CONSTITUTION_TERM_CHECK` em `manual_check_items`. Quando `declared_members` for não-vazio sem conter o beneficiário, mantém `REJECTED` (`[ACT_ISSUANCE_CONSORTIUM_NON_MEMBER_BLOCK]`). Spec `src/mcp/spec/audit_lifecycle.ts` (`specs/audit_lifecycle.md`) sincronizada; zero alteração em `tools/list` (`17` tools / `audit = 12.673` / `all = 24.612` chars).
+- **Re-sequenciamento `ROADMAP.md`:** `v2.0.5` (Hotfix Pós-Smoke ACT) → `v2.0.6` (Refactor Puro de Higiene Documental) → `v2.0.7` (Fan-Out Paralelo `ingestor_extractor`) → `v2.0.8+` (Ciclo 3 · Pregoeiro/PoC), mantendo `v2.1.0+` intacto.
+
+### Fixed
+- **Vazamento `ENG-10` em `inspect_doc` fora de `cases/`:** adicionados `isInsideDocGovCaseDir` e `isValidInspectExplicitOutputScope` (`cases/<slug>/...` + harnesses `docgov_test_*`, `docgov-real-smoke-*`, `DocGov.EngineTests`, `case_assert`) em `src/utils/paths.ts` e endurecidos `resolveInspectOutputDir` (`src/utils/ephemeral_scope.ts`), `src/tools/inspect.ts`, `src/tools/inspect/non_docx_pipeline.ts` e `src/tools/inspect/text_markdown_pipeline.ts`. Chamar `inspect_doc` sobre `templates/`, `fixtures/`, `work/` ou `tests/` fora de `cases/` sem `outputPath` válido redireciona todos os artefatos (e `assets/` em PDF) para `%TEMP%/docgov_ephemeral_inspect/`, preservando `isValidDocGovCaseScope("templates/modelo.docx")` e Sub-Asserts `28.3`/`33.3`.
+
+---
+
 ## [2.0.4] - 2026-12-26 — Fundação `#17 docgov_audit_contract_lifecycle` (ACT), Recalibração `ADR-E02` & Lote em `fill_docx_template`
 
 ### Added
