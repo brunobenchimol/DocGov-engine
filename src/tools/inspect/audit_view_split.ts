@@ -1,19 +1,24 @@
 // ============================================================================
 // Split Automático de mapa_estrutural_<stem>.md (<= 18 KB) e Cap de Hotspots
-// docgov-engine v2.0 — src/tools/inspect/audit_view_split.ts
+// docgov-engine v2.0.7 — src/tools/inspect/audit_view_split.ts
 // ============================================================================
 
 import { dirname, join } from "node:path";
 import { sanitizeControlChars } from "../../utils/text.ts";
+import {
+  annotateOutlineHeadingsWithMdLines,
+  buildIndexedFullContent,
+  buildPanoramicIndexText,
+  compactHeadPartForBudget,
+  estimateModeABytes,
+  extractBloco2OriginalHeading,
+  type FullContentIndexEntry,
+} from "./audit_view_index.ts";
+
+export { type FullContentIndexEntry };
 
 export const VISUAL_AUDIT_MAX_BYTES = 18 * 1024; // 18432 B
 export const HOTSPOTS_DOSSIER_MAX_BYTES = 18 * 1024; // 18432 B
-
-export interface FullContentIndexEntry {
-  label: string;
-  startLine: number;
-  endLine: number;
-}
 
 export interface AuditViewSplitResult {
   auditMd: string;
@@ -25,64 +30,6 @@ export interface AuditViewSplitResult {
 
 function normalizeLf(raw: string): string {
   return sanitizeControlChars((raw || "").replace(/\r\n?/g, "\n"));
-}
-
-function buildIndexedFullContent(
-  title: string,
-  bodyRaw: string
-): { content: string; sectionIndex: FullContentIndexEntry[] } {
-  const bodyLines = normalizeLf(bodyRaw).trimEnd().split("\n");
-  const rawHeadings: Array<{ label: string; startIdx: number }> = [];
-
-  for (let i = 0; i < bodyLines.length; i++) {
-    const m = bodyLines[i].match(/^(#{2,3})\s+(.+?)\s*$/);
-    if (m) {
-      rawHeadings.push({ label: m[2].replace(/\s+/g, " ").trim(), startIdx: i });
-    }
-  }
-
-  const sectionRanges: Array<{ label: string; bodyStart: number; bodyEnd: number }> = [];
-  if (rawHeadings.length === 0) {
-    sectionRanges.push({
-      label: "Corpo Integral",
-      bodyStart: 0,
-      bodyEnd: Math.max(0, bodyLines.length - 1),
-    });
-  } else {
-    for (let i = 0; i < rawHeadings.length; i++) {
-      const start = rawHeadings[i].startIdx;
-      const end =
-        i + 1 < rawHeadings.length
-          ? Math.max(start, rawHeadings[i + 1].startIdx - 1)
-          : Math.max(start, bodyLines.length - 1);
-      sectionRanges.push({ label: rawHeadings[i].label, bodyStart: start, bodyEnd: end });
-    }
-  }
-
-  // Índice limitado a 60 entradas para manter o topo compacto; passado em 1 única varredura
-  const shownRanges = sectionRanges.slice(0, 60);
-  const omittedCount = sectionRanges.length - shownRanges.length;
-
-  const titleLines = [`# ${title}`, ""];
-  const indexHeaderCount = 1 + shownRanges.length + (omittedCount > 0 ? 1 : 0) + 1;
-  const lineOffset = titleLines.length + indexHeaderCount;
-
-  const sectionIndex: FullContentIndexEntry[] = shownRanges.map((r) => ({
-    label: r.label,
-    startLine: lineOffset + r.bodyStart + 1,
-    endLine: lineOffset + r.bodyEnd + 1,
-  }));
-
-  const indexLines = [
-    "## 📑 Índice de Linhas (Conteúdo Integral)",
-    ...sectionIndex.map((e) => `- **${e.label}:** L${e.startLine}–L${e.endLine}`),
-    ...(omittedCount > 0 ? [`- *(+${omittedCount} subseções adicionais no corpo)*`] : []),
-    "",
-  ];
-
-  const content =
-    [...titleLines, ...indexLines, ...bodyLines].join("\n").trimEnd() + "\n";
-  return { content, sectionIndex };
 }
 
 /**
@@ -105,7 +52,6 @@ export function capMarkdownArtifactToBytes(
     return truncationNote.slice(0, maxBytes);
   }
 
-  // Encontra corte em fronteira limpa <= budget (UTF-8 seguro)
   const lines = normalized.split("\n");
   const kept: string[] = [];
   let used = 0;
@@ -131,8 +77,9 @@ export function capMarkdownArtifactToBytes(
 
 /**
  * Quando `mapa_estrutural_<stem>.md` exceder 18 KB, move o Bloco 2 verbatim para
- * `conteudo_integral_<stem>.md` (com índice de linhas single-pass, offset=0)
- * e retorna a visão compacta <= 18 KB com link/índice para o arquivo integral.
+ * `conteudo_integral_<stem>.md` (passagem única, offset_zero, sem slice(0, 60)),
+ * anota `MD:L<n>` em Bloco 1.1 e particiona os 18 KB entre Bloco 1 (forense + marcos)
+ * e Bloco 2 (índice panorâmico cobrindo 100% de PAG_001..PAG_NNN).
  */
 export function splitAuditViewIfNeeded(params: {
   auditViewPath: string;
@@ -149,7 +96,6 @@ export function splitAuditViewIfNeeded(params: {
   const fullFileName = `conteudo_integral_${params.stem}.md`;
   const fullContentPath = join(dirname(params.auditViewPath), fullFileName);
 
-  // Localiza início do Bloco 2 verbatim; se ausente, move corpo após o primeiro separador `---` ou título
   const bloco2Match = normalized.match(/\n(?:---\n+)?(## Bloco 2:[\s\S]*)$/);
   let headPart: string;
   let bodyPart: string;
@@ -167,45 +113,67 @@ export function splitAuditViewIfNeeded(params: {
     }
   }
 
-  const { content: fullContentMd, sectionIndex } = buildIndexedFullContent(
-    `Conteúdo Integral — ${params.stem}`,
-    bodyPart
+  const {
+    content: fullContentMd,
+    sectionIndex,
+    coordToMdLine,
+    pageToStartLine,
+  } = buildIndexedFullContent(`Conteúdo Integral — ${params.stem}`, bodyPart);
+
+  const annotatedHead = annotateOutlineHeadingsWithMdLines(
+    headPart,
+    coordToMdLine,
+    pageToStartLine
   );
+
   const fullBytes = Buffer.byteLength(fullContentMd, "utf8");
   const fullLines = fullContentMd.trimEnd().split("\n").length;
   const fullKb = (fullBytes / 1024).toFixed(2);
+  const bloco2Heading = extractBloco2OriginalHeading(bodyPart);
 
-  const previewIndex = sectionIndex.slice(0, 20);
-  const moreIdx = sectionIndex.length - previewIndex.length;
+  // Preserva o cabeçalho original do Bloco 2 (Decisão #1) + ponteiro de offload
+  const offloadFrame =
+    `\n\n---\n\n${bloco2Heading}\n\n` +
+    `> 📦 **Offload Integral:** corpo bruto movido para [${fullFileName}](${fullFileName}) (${fullLines} linhas, ${fullKb} KB) para manter \`mapa_estrutural\` <= 18 KB.\n` +
+    `> Use \`read_file\` com \`StartLine\`/\`EndLine\` sobre \`${fullFileName}\` usando o índice panorâmico abaixo.\n\n` +
+    `### Índice Panorâmico (${sectionIndex.length} seção(ões))\n`;
 
-  let offloadBlock = `\n\n---\n\n## Bloco 2: Offload Integral\n\n`;
-  offloadBlock += `> 📦 **Corpo bruto movido para:** [${fullFileName}](${fullFileName}) (${fullLines} linhas, ${fullKb} KB) para manter \`mapa_estrutural\` <= 18 KB.\n`;
-  offloadBlock += `> Use \`read_file\` com \`StartLine\`/\`EndLine\` sobre \`${fullFileName}\` usando o índice abaixo.\n\n`;
-  offloadBlock += `### Índice Rápido de Seções\n`;
-  for (const e of previewIndex) {
-    offloadBlock += `- **${e.label}:** L${e.startLine}–L${e.endLine}\n`;
+  const frameBytes = Buffer.byteLength(offloadFrame, "utf8") + 1; // +1 '\n' final
+  const headBytes = Buffer.byteLength(annotatedHead, "utf8");
+  const modeABytes = estimateModeABytes(sectionIndex);
+  const baseHeadCap = Math.floor(maxBytes * 0.58);
+  const baseIdxCap = Math.max(200, maxBytes - baseHeadCap - frameBytes);
+
+  let headBudget: number;
+  let idxBudget: number;
+  if (headBytes <= baseHeadCap) {
+    headBudget = headBytes;
+    idxBudget = Math.max(120, maxBytes - headBytes - frameBytes);
+  } else if (modeABytes <= baseIdxCap) {
+    idxBudget = modeABytes;
+    headBudget = Math.max(400, maxBytes - modeABytes - frameBytes);
+  } else {
+    headBudget = baseHeadCap;
+    idxBudget = baseIdxCap;
   }
-  if (moreIdx > 0) {
-    offloadBlock += `- *(+${moreIdx} seções adicionais listadas em \`${fullFileName}\`)*\n`;
-  }
 
-  let compactAuditMd = `${headPart}${offloadBlock}`;
+  const finalHead = compactHeadPartForBudget(
+    annotatedHead,
+    headBudget,
+    fullFileName,
+    capMarkdownArtifactToBytes
+  ).trimEnd();
+  const actualHeadBytes = Buffer.byteLength(finalHead, "utf8");
+  const remainingIdxBudget = Math.max(100, maxBytes - actualHeadBytes - frameBytes);
+  const indexText = buildPanoramicIndexText(sectionIndex, remainingIdxBudget);
+
+  let compactAuditMd = `${finalHead}${offloadFrame}${indexText}\n`;
   if (Buffer.byteLength(compactAuditMd, "utf8") > maxBytes) {
-    const reserve = Buffer.byteLength(offloadBlock, "utf8");
-    if (reserve < maxBytes - 200) {
-      const cappedHead = capMarkdownArtifactToBytes(
-        headPart,
-        maxBytes - reserve,
-        `\n\n> *[Bloco 1 compactado; íntegra em [${fullFileName}](${fullFileName}).]*`
-      );
-      compactAuditMd = `${cappedHead}${offloadBlock}`;
-    } else {
-      compactAuditMd = capMarkdownArtifactToBytes(
-        compactAuditMd,
-        maxBytes,
-        `\n\n> *[Resumo truncado em 18 KB; íntegra em [${fullFileName}](${fullFileName}).]*\n`
-      );
-    }
+    compactAuditMd = capMarkdownArtifactToBytes(
+      compactAuditMd,
+      maxBytes,
+      `\n\n> *[Resumo truncado em 18 KB; íntegra em [${fullFileName}](${fullFileName}).]*\n`
+    );
   }
 
   return {
