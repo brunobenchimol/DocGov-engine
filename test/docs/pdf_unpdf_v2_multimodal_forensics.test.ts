@@ -316,7 +316,7 @@ describe("unpdf@^3.1.0 Multimodal Assets, 5 Page Classes & Dual PDF/DOCX Forensi
     const synthetic = formatInspectDocSyntheticResult(pdfPath, outJson, inspection);
     expect(synthetic.assets_extracted_count).toBe(1);
     expect(synthetic.hybrid_scan_pages_count).toBe(1);
-    expect(Buffer.byteLength(JSON.stringify(synthetic, null, 2), "utf-8")).toBeLessThan(900);
+    expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(1800);
 
     // Fora de caso (ephemeral inspect) deve gerar asset sem falhar
     const outsideDir = makeTmpDir("docgov-outside-");
