@@ -30,6 +30,24 @@ export function formatArchiveSavedList(
   return extra > 0 ? `${shown} +${extra}` : shown;
 }
 
+export function renderUnpackedArchivesSection(
+  unpackedArchives: UnpackedArchiveSummary[]
+): string[] {
+  const lines: string[] = [
+    "### 📦 Pacotes Compactados Descompactados Automaticamente",
+    "",
+    "| Pacote Original | Formato | Arquivos Extraídos | Arquivos Ingeridos em `inputs/` |",
+    "| :--- | :---: | :---: | :--- |",
+  ];
+  for (const archive of unpackedArchives) {
+    lines.push(
+      `| **${archive.archiveName}** | \`.${archive.archiveType}\` | ${archive.extractedCount} | ${formatArchiveSavedList(archive.files)} |`
+    );
+  }
+  lines.push("");
+  return lines;
+}
+
 export function buildZoneMatrixSections(entries: MasterIndexEntry[]): {
   compactLines: string[];
   totalZoneHits: number;
@@ -139,4 +157,54 @@ export function enforceMasterIndexByteCap(
     used += lb;
   }
   return `${kept.join("\n").trimEnd()}${footer}`;
+}
+
+export function formatMasterIndexVolumeCell(entry: MasterIndexEntry): string {
+  if (entry.status !== "inspected") return entry.volumeSummary;
+  const extras: string[] = [];
+  if (typeof entry.fullContentLineCount === "number" && entry.fullContentLineCount > 0) {
+    const tokPart =
+      typeof entry.estTokens === "number" && entry.estTokens > 0
+        ? `, ~${entry.estTokens} tok`
+        : "";
+    extras.push(`MD: ${entry.fullContentLineCount}L${tokPart}`);
+  }
+  const base = extras.length > 0 ? `${entry.volumeSummary} (${extras.join("; ")})` : entry.volumeSummary;
+  const badges: string[] = [];
+  if (typeof entry.assetsExtractedCount === "number" && entry.assetsExtractedCount > 0) {
+    badges.push(`${entry.assetsExtractedCount} assets`);
+  }
+  if (entry.ocrApplied || (entry.ocrPages && entry.ocrPages.length > 0)) {
+    const cnt = entry.ocrPages?.length ?? 0;
+    badges.push(cnt > 0 ? `OCR: ${cnt} pág.` : "OCR");
+  }
+  return badges.length > 0 ? `${base} · ${badges.join(" · ")}` : base;
+}
+
+export function buildMasterIndexTotalsRow(entries: MasterIndexEntry[]): string {
+  let totalBytes = 0;
+  let totalPages = 0;
+  let totalMdLines = 0;
+  let totalTokens = 0;
+  let totalAssets = 0;
+  let totalOcrPages = 0;
+
+  for (const e of entries) {
+    if (typeof e.sizeBytes === "number" && Number.isFinite(e.sizeBytes)) totalBytes += e.sizeBytes;
+    if (typeof e.pageCount === "number") totalPages += e.pageCount;
+    if (typeof e.fullContentLineCount === "number") totalMdLines += e.fullContentLineCount;
+    if (typeof e.estTokens === "number") totalTokens += e.estTokens;
+    if (typeof e.assetsExtractedCount === "number") totalAssets += e.assetsExtractedCount;
+    if (e.ocrPages && e.ocrPages.length > 0) totalOcrPages += e.ocrPages.length;
+  }
+
+  const parts: string[] = [];
+  if (totalPages > 0) parts.push(`${totalPages} pág.`);
+  if (totalMdLines > 0) parts.push(`${totalMdLines}L MD`);
+  if (totalTokens > 0) parts.push(`~${totalTokens} tok`);
+  if (totalAssets > 0) parts.push(`${totalAssets} assets`);
+  if (totalOcrPages > 0) parts.push(`${totalOcrPages} OCR pág.`);
+
+  const summary = parts.length > 0 ? parts.join(" · ") : "-";
+  return `| **TOTAL CONSOLIDADO** | ${entries.length} arq. | ${totalBytes} B | ${summary} | - | - | - | - | - |`;
 }

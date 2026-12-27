@@ -3,11 +3,13 @@ import { resolve, relative, extname } from "node:path";
 import JSZip from "jszip";
 import { isPdfBuffer } from "../../utils/pdf.ts";
 import { inspectDocx, compactInspectionResult } from "../inspect.ts";
-import { getFileSizeBytes } from "./bootstrap_metrics.ts";
+import { readTransientInspectMarkdown } from "../inspect/markdown_artifacts.ts";
+import { getFileSizeBytes, resolveDocumentVolumeTelemetry } from "./bootstrap_metrics.ts";
 import type {
   IngestedFileSummary,
   BootstrapCaseResult,
   BootstrapCaseInspectedPdf,
+  BootstrapCaseInspectedText,
 } from "../../types/index.ts";
 
 export interface InspectCaseInputsParams {
@@ -22,6 +24,7 @@ export interface InspectCaseInputsParams {
 export interface InspectCaseInputsOutput {
   inspectedDocx: BootstrapCaseResult["inspectedDocx"];
   inspectedPdf: BootstrapCaseInspectedPdf[];
+  inspectedText: BootstrapCaseInspectedText[];
   failedInspections: Array<{
     fileName: string;
     type: string;
@@ -65,6 +68,7 @@ export async function inspectCaseInputsDirectory(
   );
   const inspectedDocx: BootstrapCaseResult["inspectedDocx"] = [];
   const inspectedPdf: BootstrapCaseInspectedPdf[] = [];
+  const inspectedText: BootstrapCaseInspectedText[] = [];
   const failedInspections: InspectCaseInputsOutput["failedInspections"] = [];
   const otherFiles: InspectCaseInputsOutput["otherFiles"] = [];
 
@@ -81,6 +85,13 @@ export async function inspectCaseInputsDirectory(
         const structurePath = resolve(stateDir, `estrutura_${base}.json`);
         const full = await inspectDocx(docxPath, structurePath, false, { includeRadar });
         const compact = compactInspectionResult(full);
+        const transient = readTransientInspectMarkdown(full);
+        const telemetry = resolveDocumentVolumeTelemetry({
+          transientFullContentMd: transient.fullContentMd,
+          transientAuditMd: transient.auditMd,
+          fullContentPath: full.full_content_path,
+          structuralMapPath: compact.structural_map_path,
+        });
         inspectedDocx.push({
           fileName: normalizedEntryName,
           docxPath,
@@ -94,6 +105,7 @@ export async function inspectCaseInputsDirectory(
           ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
           ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
           ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+          ...telemetry,
         });
 
         const relStructure = relative(resolvedCaseDir, structurePath).replace(
@@ -123,6 +135,13 @@ export async function inspectCaseInputsDirectory(
           const base = normalizedEntryName.replace(/\.pdf$/i, "").normalize("NFC");
           const structurePath = resolve(stateDir, `estrutura_${base}.json`);
           const full = await inspectDocx(pdfPath, structurePath, true, { includeRadar });
+          const transient = readTransientInspectMarkdown(full);
+          const telemetry = resolveDocumentVolumeTelemetry({
+            transientFullContentMd: transient.fullContentMd,
+            transientAuditMd: transient.auditMd,
+            fullContentPath: full.full_content_path,
+            structuralMapPath: full.structural_map_path,
+          });
           const activeZonesCount = Object.values(
             full.impugnation_zones || {}
           ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
@@ -137,6 +156,9 @@ export async function inspectCaseInputsDirectory(
               ? { dossie_hotspots_path: full.dossie_hotspots_path }
               : {}),
             ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+            ...telemetry,
+            ...(full.ocr_applied ? { ocr_applied: true } : {}),
+            ...(full.ocr_pages && full.ocr_pages.length > 0 ? { ocr_pages: full.ocr_pages } : {}),
             ...(full.scanned_pages_detected &&
             full.scanned_pages_detected.length > 0
               ? { scanned_pages_detected: full.scanned_pages_detected }
@@ -200,7 +222,57 @@ export async function inspectCaseInputsDirectory(
         } catch {
           isValidSheet = false;
         }
-      } else {
+      } else if (/\.(md|markdown|txt|text)$/i.test(normalizedEntryName)) {
+      try {
+        const ext = extname(normalizedEntryName);
+        const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
+        const structurePath = resolve(stateDir, `estrutura_${base}.json`);
+        const full = await inspectDocx(entryFullPath, structurePath, false, { includeRadar });
+        const transient = readTransientInspectMarkdown(full);
+        const telemetry = resolveDocumentVolumeTelemetry({
+          transientFullContentMd: transient.fullContentMd,
+          transientAuditMd: transient.auditMd,
+          fullContentPath: full.full_content_path,
+          structuralMapPath: full.structural_map_path,
+        });
+        const activeZonesCount = Object.values(
+          full.impugnation_zones || {}
+        ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
+        const isMd = /\.(md|markdown)$/i.test(normalizedEntryName);
+        inspectedText.push({
+          fileName: normalizedEntryName,
+          filePath: entryFullPath,
+          structurePath,
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
+          format: isMd ? "markdown" : "plain_text",
+          lineCount: full.line_count ?? full.paragraphs.length,
+          outlineHeadingsCount: full.outline_headings?.length ?? 0,
+          activeZonesCount,
+          ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
+          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+          ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+          ...telemetry,
+          ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
+          ...(full.impugnation_zones ? { impugnation_zones: full.impugnation_zones } : {}),
+          ...(full.page_signals ? { page_signals: full.page_signals } : {}),
+        });
+        const relStructure = relative(resolvedCaseDir, structurePath).replace(/\\/g, "/");
+        const match = ingestedFiles.find(
+          (f) => f.saved_as.normalize("NFC") === normalizedEntryName
+        );
+        if (match) {
+          match.structure_json = relStructure;
+          if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
+        }
+      } catch (err: any) {
+        failedInspections.push({
+          fileName: normalizedEntryName,
+          type: extname(normalizedEntryName).toLowerCase().replace(/^\./, "") || "txt",
+          error: err?.message || "Falha na inspeção de texto/markdown",
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
+        });
+      }
+    } else {
         try {
           const buf = readFileSync(sheetPath);
           if (buf.length > 30 && buf[0] === 0x50 && buf[1] === 0x4b) {
@@ -222,6 +294,13 @@ export async function inspectCaseInputsDirectory(
           const structurePath = resolve(stateDir, `estrutura_${base}.json`);
           const full = await inspectDocx(sheetPath, structurePath, false, { includeRadar });
           const compact = compactInspectionResult(full);
+          const transient = readTransientInspectMarkdown(full);
+          const telemetry = resolveDocumentVolumeTelemetry({
+            transientFullContentMd: transient.fullContentMd,
+            transientAuditMd: transient.auditMd,
+            fullContentPath: full.full_content_path,
+            structuralMapPath: compact.structural_map_path,
+          });
           inspectedDocx.push({
             fileName: normalizedEntryName,
             docxPath: sheetPath,
@@ -234,6 +313,7 @@ export async function inspectCaseInputsDirectory(
             ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
             ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
             ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+            ...telemetry,
           });
 
           const relStructure = relative(resolvedCaseDir, structurePath).replace(
@@ -255,7 +335,57 @@ export async function inspectCaseInputsDirectory(
             ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
           });
         }
-      } else {
+      } else if (/\.(md|markdown|txt|text)$/i.test(normalizedEntryName)) {
+      try {
+        const ext = extname(normalizedEntryName);
+        const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
+        const structurePath = resolve(stateDir, `estrutura_${base}.json`);
+        const full = await inspectDocx(entryFullPath, structurePath, false, { includeRadar });
+        const transient = readTransientInspectMarkdown(full);
+        const telemetry = resolveDocumentVolumeTelemetry({
+          transientFullContentMd: transient.fullContentMd,
+          transientAuditMd: transient.auditMd,
+          fullContentPath: full.full_content_path,
+          structuralMapPath: full.structural_map_path,
+        });
+        const activeZonesCount = Object.values(
+          full.impugnation_zones || {}
+        ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
+        const isMd = /\.(md|markdown)$/i.test(normalizedEntryName);
+        inspectedText.push({
+          fileName: normalizedEntryName,
+          filePath: entryFullPath,
+          structurePath,
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
+          format: isMd ? "markdown" : "plain_text",
+          lineCount: full.line_count ?? full.paragraphs.length,
+          outlineHeadingsCount: full.outline_headings?.length ?? 0,
+          activeZonesCount,
+          ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
+          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+          ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+          ...telemetry,
+          ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
+          ...(full.impugnation_zones ? { impugnation_zones: full.impugnation_zones } : {}),
+          ...(full.page_signals ? { page_signals: full.page_signals } : {}),
+        });
+        const relStructure = relative(resolvedCaseDir, structurePath).replace(/\\/g, "/");
+        const match = ingestedFiles.find(
+          (f) => f.saved_as.normalize("NFC") === normalizedEntryName
+        );
+        if (match) {
+          match.structure_json = relStructure;
+          if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
+        }
+      } catch (err: any) {
+        failedInspections.push({
+          fileName: normalizedEntryName,
+          type: extname(normalizedEntryName).toLowerCase().replace(/^\./, "") || "txt",
+          error: err?.message || "Falha na inspeção de texto/markdown",
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
+        });
+      }
+    } else {
         try {
           const stats = statSync(sheetPath);
           otherFiles.push({
@@ -267,6 +397,56 @@ export async function inspectCaseInputsDirectory(
         } catch {
           // Ignora falha de stat
         }
+      }
+    } else if (/\.(md|markdown|txt|text)$/i.test(normalizedEntryName)) {
+      try {
+        const ext = extname(normalizedEntryName);
+        const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
+        const structurePath = resolve(stateDir, `estrutura_${base}.json`);
+        const full = await inspectDocx(entryFullPath, structurePath, false, { includeRadar });
+        const transient = readTransientInspectMarkdown(full);
+        const telemetry = resolveDocumentVolumeTelemetry({
+          transientFullContentMd: transient.fullContentMd,
+          transientAuditMd: transient.auditMd,
+          fullContentPath: full.full_content_path,
+          structuralMapPath: full.structural_map_path,
+        });
+        const activeZonesCount = Object.values(
+          full.impugnation_zones || {}
+        ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
+        const isMd = /\.(md|markdown)$/i.test(normalizedEntryName);
+        inspectedText.push({
+          fileName: normalizedEntryName,
+          filePath: entryFullPath,
+          structurePath,
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
+          format: isMd ? "markdown" : "plain_text",
+          lineCount: full.line_count ?? full.paragraphs.length,
+          outlineHeadingsCount: full.outline_headings?.length ?? 0,
+          activeZonesCount,
+          ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
+          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+          ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+          ...telemetry,
+          ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
+          ...(full.impugnation_zones ? { impugnation_zones: full.impugnation_zones } : {}),
+          ...(full.page_signals ? { page_signals: full.page_signals } : {}),
+        });
+        const relStructure = relative(resolvedCaseDir, structurePath).replace(/\\/g, "/");
+        const match = ingestedFiles.find(
+          (f) => f.saved_as.normalize("NFC") === normalizedEntryName
+        );
+        if (match) {
+          match.structure_json = relStructure;
+          if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
+        }
+      } catch (err: any) {
+        failedInspections.push({
+          fileName: normalizedEntryName,
+          type: extname(normalizedEntryName).toLowerCase().replace(/^\./, "") || "txt",
+          error: err?.message || "Falha na inspeção de texto/markdown",
+          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
+        });
       }
     } else {
       // Outros formatos (textos, imagens, metadados)
@@ -286,5 +466,5 @@ export async function inspectCaseInputsDirectory(
   }
 
 
-  return { inspectedDocx, inspectedPdf, failedInspections, otherFiles };
+  return { inspectedDocx, inspectedPdf, inspectedText, failedInspections, otherFiles };
 }

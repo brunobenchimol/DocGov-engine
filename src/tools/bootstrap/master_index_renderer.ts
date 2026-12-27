@@ -3,10 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { renderForensicInventorySectionMarkdown } from "../../utils/pdf/forensic_cross_audit.ts";
 import { VERSION } from "../../constants/index.ts";
 import {
+  buildMasterIndexTotalsRow,
   buildZoneMatrixSections,
   compactSequentialPageSignals,
   enforceMasterIndexByteCap,
-  formatArchiveSavedList,
+  formatMasterIndexVolumeCell,
+  renderUnpackedArchivesSection,
 } from "./master_index_sections.ts";
 import {
   formatBytesCompact,
@@ -37,6 +39,11 @@ export interface MasterIndexEntry {
   fullContentRelPath?: string;
   stateArtifactSizes?: StateArtifactSizeMap;
   activeZonesCount: number;
+  pageCount?: number;
+  fullContentLineCount?: number;
+  estTokens?: number;
+  ocrApplied?: boolean;
+  ocrPages?: number[];
   scannedPages?: number[];
   hybridScanPages?: number[];
   assetsExtractedCount?: number;
@@ -118,10 +125,12 @@ export function generateCaseMasterIndexWithOffload(
     const fullLink = fmtArtifact(entry.fullContentRelPath, sSizes?.fullContentSizeBytes);
     const sizeCell = formatBytesCompact(entry.sizeBytes);
 
+    const volumeCell = formatMasterIndexVolumeCell(entry);
     lines.push(
-      `| **${entry.fileName}**${scannedBadge} | \`.${entry.type}\` | ${sizeCell} | ${entry.volumeSummary} | ${structCol} | ${auditLink} | ${dossieLink} | ${fullLink} | ${activeZonesCol} |`
+      `| **${entry.fileName}**${scannedBadge} | \`.${entry.type}\` | ${sizeCell} | ${volumeCell} | ${structCol} | ${auditLink} | ${dossieLink} | ${fullLink} | ${activeZonesCol} |`
     );
   }
+  lines.push(buildMasterIndexTotalsRow(sortedEntries));
   lines.push("");
 
   lines.push(
@@ -136,21 +145,7 @@ export function generateCaseMasterIndexWithOffload(
   );
 
   if (unpackedArchives && unpackedArchives.length > 0) {
-    lines.push("### 📦 Pacotes Compactados Descompactados Automaticamente");
-    lines.push("");
-    lines.push(
-      "| Pacote Original | Formato | Arquivos Extraídos | Arquivos Ingeridos em `inputs/` |"
-    );
-    lines.push(
-      "| :--- | :---: | :---: | :--- |"
-    );
-    for (const archive of unpackedArchives) {
-      const savedList = formatArchiveSavedList(archive.files);
-      lines.push(
-        `| **${archive.archiveName}** | \`.${archive.archiveType}\` | ${archive.extractedCount} | ${savedList} |`
-      );
-    }
-    lines.push("");
+    lines.push(...renderUnpackedArchivesSection(unpackedArchives));
   }
 
   // 2. Matriz Cruzada das 14 Zonas de Impugnação (omitida quando includeRadar: false; offload se > 40 hits)
@@ -229,6 +224,8 @@ export function formatBootstrapCaseSyntheticResult(
   const docxLimit = res.ingestedFiles && res.ingestedFiles.length > 2 ? 0 : 1;
   const hasPdfInspected = !!(res.inspectedPdf && res.inspectedPdf.length > 0);
   const pdfLimit = hasIngested ? 0 : 1;
+  const hasTextInspected = !!(res.inspectedText && res.inspectedText.length > 0);
+  const textLimit = hasIngested ? 0 : 1;
   const relMasterIndex = res.indice_mestre_path
     ? relative(res.caseDir, res.indice_mestre_path).replace(/\\/g, "/")
     : undefined;
@@ -240,7 +237,8 @@ export function formatBootstrapCaseSyntheticResult(
     ingestedCount: number,
     includeStructureOnAllIngested: boolean,
     docxSlice: number,
-    pdfSlice: number
+    pdfSlice: number,
+    textSlice: number = textLimit
   ): BootstrapCaseSyntheticResult => ({
     status: "success",
     engine_version: VERSION,
@@ -329,6 +327,18 @@ export function formatBootstrapCaseSyntheticResult(
           })),
         }
       : {}),
+    ...(hasTextInspected && textSlice > 0
+      ? {
+          text_inspected: res.inspectedText!.slice(0, textSlice).map((item) => ({
+            filename: item.fileName,
+            structure_json: relative(res.caseDir, item.structurePath).replace(/\\/g, "/"),
+            ...(item.structural_map_path
+              ? { structural_map_path: relative(res.caseDir, item.structural_map_path).replace(/\\/g, "/") }
+              : {}),
+            line_count: item.lineCount,
+          })),
+        }
+      : {}),
     background_copy: {
       status: res.backgroundCopy.status,
       message:
@@ -352,9 +362,9 @@ export function formatBootstrapCaseSyntheticResult(
   // Lei 2 Bimodal (v2.0.2): aposenta cortes legados 920/990/1015 B.
   // Preserva todos os ingested_files dentro da margem segura POINTER (1.800 B).
   const totalIngested = res.ingestedFiles?.length ?? 0;
-  let result = buildResult(totalIngested, true, docxLimit, pdfLimit);
+  let result = buildResult(totalIngested, true, docxLimit, pdfLimit, textLimit);
   if (Buffer.byteLength(JSON.stringify(result), "utf-8") > DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES) {
-    result = buildResult(totalIngested, false, 0, 0);
+    result = buildResult(totalIngested, false, 0, 0, 0);
   }
 
   return result;
@@ -392,6 +402,9 @@ export async function buildBootstrapCaseHybridEnvelope(
       }
       if (sizeOf() > targetBytes && payload.pdf_inspected) {
         delete payload.pdf_inspected;
+      }
+      if (sizeOf() > targetBytes && payload.text_inspected) {
+        delete payload.text_inspected;
       }
       if (sizeOf() > targetBytes && Array.isArray(payload.ingested_files)) {
         payload.ingested_files = payload.ingested_files.map((item) => {

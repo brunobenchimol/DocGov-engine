@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import type {
@@ -42,6 +42,67 @@ export function formatBytesCompact(sizeBytes?: number): string {
     return "-";
   }
   return `${sizeBytes} B`;
+}
+
+export function countLinesUtf8(text: string): number {
+  if (!text) return 0;
+  const normalized = text.replace(/\r\n?/g, "\n").trimEnd();
+  if (!normalized) return 0;
+  return normalized.split("\n").length;
+}
+
+export function estimateTokensFromBytes(bytes: number): number {
+  if (!Number.isFinite(bytes) || bytes <= 0) return 0;
+  return Math.ceil(bytes / 3.0);
+}
+
+export interface VolumeTelemetry {
+  full_content_line_count?: number;
+  full_content_ref_bytes?: number;
+  est_tokens?: number;
+}
+
+/**
+ * Calcula linhas exatas e est_tokens (bytes / 3.0) do arquivo de referência integral
+ * (`conteudo_integral_*.md` se houve split, senão `mapa_estrutural_*.md`),
+ * priorizando o texto já em memória (zero I/O redundante).
+ */
+export function resolveDocumentVolumeTelemetry(params: {
+  transientFullContentMd?: string;
+  transientAuditMd?: string;
+  fullContentPath?: string;
+  structuralMapPath?: string;
+}): VolumeTelemetry {
+  let refText: string | undefined;
+  if (params.fullContentPath) {
+    if (params.transientFullContentMd !== undefined) {
+      refText = params.transientFullContentMd;
+    } else if (existsSync(params.fullContentPath)) {
+      try {
+        refText = readFileSync(params.fullContentPath, "utf8");
+      } catch {
+        refText = undefined;
+      }
+    }
+  }
+  if (refText === undefined && params.structuralMapPath) {
+    if (params.transientAuditMd !== undefined) {
+      refText = params.transientAuditMd;
+    } else if (existsSync(params.structuralMapPath)) {
+      try {
+        refText = readFileSync(params.structuralMapPath, "utf8");
+      } catch {
+        refText = undefined;
+      }
+    }
+  }
+  if (refText === undefined) return {};
+  const bytes = Buffer.byteLength(refText, "utf8");
+  return {
+    full_content_line_count: countLinesUtf8(refText),
+    full_content_ref_bytes: bytes,
+    est_tokens: estimateTokensFromBytes(bytes),
+  };
 }
 
 export function writeSalvaguardaStatusSnapshot(params: {

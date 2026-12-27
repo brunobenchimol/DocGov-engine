@@ -36,8 +36,8 @@ import {
   generateCaseMasterIndexMarkdown,
   generateCaseMasterIndexWithOffload,
 } from "./bootstrap/master_index_renderer.ts";
+import { buildMasterIndexEntries } from "./bootstrap/master_index_entries.ts";
 import {
-  collectStateArtifactSizes,
   getFileSizeBytes,
 } from "./bootstrap/bootstrap_metrics.ts";
 
@@ -247,15 +247,16 @@ export async function bootstrapCase(
     unpackedArchives,
   });
 
-  const { inspectedDocx, inspectedPdf, failedInspections, otherFiles } =
-    await inspectCaseInputsDirectory({
-      resolvedCaseDir,
-      inputsDir,
-      stateDir,
-      backgroundFiles,
-      ingestedFiles,
-      includeRadar: options.includeRadar,
-    });
+  const inspectedOutput = await inspectCaseInputsDirectory({
+    resolvedCaseDir,
+    inputsDir,
+    stateDir,
+    backgroundFiles,
+    ingestedFiles,
+    includeRadar: options.includeRadar,
+  });
+  const { inspectedDocx, inspectedPdf, inspectedText, failedInspections, otherFiles } =
+    inspectedOutput;
 
   const resolvedBgStatus: BackgroundCopyInfo["status"] =
     backgroundFiles.length === 0
@@ -279,128 +280,11 @@ export async function bootstrapCase(
         : `Salvaguarda de ${backgroundFiles.length} arquivo(s) concluída em state/salvaguarda_status.json.`,
   };
 
-  // 4. Consolidação do Índice Cartográfico Unificado do Caso (state/indice_mestre_caso.md v0.9.0 / v1.1.1)
-  const masterIndexEntries: MasterIndexEntry[] = [];
-
-  for (const docx of inspectedDocx) {
-    const relStructure = relative(resolvedCaseDir, docx.structurePath).replace(
-      /\\/g,
-      "/"
-    );
-    const relAudit = docx.structural_map_path
-      ? relative(resolvedCaseDir, docx.structural_map_path).replace(/\\/g, "/")
-      : undefined;
-    const activeCount = Object.values(
-      docx.compactStructure.impugnation_zones || {}
-    ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
-
-    const isSpreadsheet =
-      docx.fileName.toLowerCase().endsWith(".xlsx") ||
-      docx.fileName.toLowerCase().endsWith(".xls") ||
-      docx.fileName.toLowerCase().endsWith(".csv");
-    const docType = isSpreadsheet
-      ? (docx.fileName.toLowerCase().endsWith(".csv") ? "csv" : "xlsx")
-      : "docx";
-    const volumeSummary = isSpreadsheet
-      ? `${docx.tablesCount} aba(s)/tabela(s), ${docx.paragraphsCount} linha(s) de dados`
-      : `${docx.paragraphsCount} parágrafo(s), ${docx.tablesCount} tabela(s)`;
-
-    const relDossie = docx.dossie_hotspots_path
-      ? relative(resolvedCaseDir, docx.dossie_hotspots_path).replace(/\\/g, "/")
-      : undefined;
-    const relFullContent = docx.full_content_path
-      ? relative(resolvedCaseDir, docx.full_content_path).replace(/\\/g, "/")
-      : undefined;
-    const stateSizes = collectStateArtifactSizes({
-      structurePath: docx.structurePath,
-      structuralMapPath: docx.structural_map_path,
-      dossieHotspotsPath: docx.dossie_hotspots_path,
-      fullContentPath: docx.full_content_path,
-    });
-    masterIndexEntries.push({
-      fileName: docx.fileName,
-      type: docType,
-      status: "inspected",
-      sizeBytes: docx.size_bytes,
-      volumeSummary,
-      structureRelPath: relStructure,
-      structuralMapRelPath: relAudit,
-      dossieRelPath: relDossie,
-      fullContentRelPath: relFullContent,
-      stateArtifactSizes: stateSizes,
-      activeZonesCount: activeCount,
-      forensicMeta: docx.forensic_meta ?? docx.compactStructure.forensic_meta,
-      impugnationZones: docx.compactStructure.impugnation_zones || {},
-      pageSignals: docx.compactStructure.page_signals || [],
-    });
-  }
-
-  for (const pdf of inspectedPdf) {
-    const relStructure = relative(resolvedCaseDir, pdf.structurePath).replace(/\\/g, "/");
-    const relAudit = pdf.structural_map_path
-      ? relative(resolvedCaseDir, pdf.structural_map_path).replace(/\\/g, "/")
-      : undefined;
-    const relDossie = pdf.dossie_hotspots_path
-      ? relative(resolvedCaseDir, pdf.dossie_hotspots_path).replace(/\\/g, "/")
-      : undefined;
-    const relFullContent = pdf.full_content_path
-      ? relative(resolvedCaseDir, pdf.full_content_path).replace(/\\/g, "/")
-      : undefined;
-    const stateSizes = collectStateArtifactSizes({
-      structurePath: pdf.structurePath,
-      structuralMapPath: pdf.structural_map_path,
-      dossieHotspotsPath: pdf.dossie_hotspots_path,
-      fullContentPath: pdf.full_content_path,
-    });
-
-    masterIndexEntries.push({
-      fileName: pdf.fileName,
-      type: "pdf",
-      status: "inspected",
-      sizeBytes: pdf.size_bytes,
-      volumeSummary: `${pdf.pageCount} página(s), ${pdf.lineCount} linha(s)`,
-      structureRelPath: relStructure,
-      structuralMapRelPath: relAudit,
-      dossieRelPath: relDossie,
-      fullContentRelPath: relFullContent,
-      stateArtifactSizes: stateSizes,
-      activeZonesCount: pdf.activeZonesCount,
-      scannedPages: pdf.scanned_pages_detected,
-      hybridScanPages: pdf.hybrid_scan_pages,
-      assetsExtractedCount: pdf.assets_extracted_count,
-      forensicMeta: pdf.forensic_meta,
-      impugnationZones: pdf.impugnation_zones || {},
-      pageSignals: pdf.page_signals || [],
-    });
-  }
-
-  for (const failed of failedInspections) {
-    masterIndexEntries.push({
-      fileName: failed.fileName,
-      type: failed.type,
-      status: "error",
-      sizeBytes: failed.size_bytes,
-      errorMessage: failed.error,
-      volumeSummary: "Falha na extração estrutural",
-      activeZonesCount: 0,
-      impugnationZones: {},
-      pageSignals: [],
-    });
-  }
-
-  for (const other of otherFiles) {
-    const sizeKb = (other.size / 1024).toFixed(1);
-    masterIndexEntries.push({
-      fileName: other.fileName,
-      type: other.extension,
-      status: "attachment",
-      sizeBytes: other.size_bytes ?? other.size,
-      volumeSummary: `${sizeKb} KB (Anexo/Planilha)`,
-      activeZonesCount: 0,
-      impugnationZones: {},
-      pageSignals: [],
-    });
-  }
+  // 4. Consolidação do Índice Cartográfico Unificado do Caso (state/indice_mestre_caso.md)
+  const masterIndexEntries: MasterIndexEntry[] = buildMasterIndexEntries(
+    resolvedCaseDir,
+    inspectedOutput
+  );
 
   let masterIndexPath: string | undefined;
   let masterIndexSizeBytes: number | undefined;
@@ -433,6 +317,7 @@ export async function bootstrapCase(
     backgroundCopy: bgCopyInfo,
     inspectedDocx,
     inspectedPdf,
+    ...(inspectedText.length > 0 ? { inspectedText } : {}),
     ingestedFiles,
     ...(unpackedArchives.length > 0 ? { unpacked_archives: unpackedArchives } : {}),
     ...(failedInspections.length > 0 ? { failed_inspections: failedInspections } : {}),

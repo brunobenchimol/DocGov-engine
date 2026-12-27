@@ -135,6 +135,9 @@ export interface BootstrapCaseInspectedDocx {
   structural_map_path?: string;
   dossie_hotspots_path?: string;
   full_content_path?: string;
+  full_content_line_count?: number;
+  full_content_ref_bytes?: number;
+  est_tokens?: number;
 }
 
 export interface BootstrapCaseInspectedPdf {
@@ -145,6 +148,11 @@ export interface BootstrapCaseInspectedPdf {
   structural_map_path?: string;
   dossie_hotspots_path?: string;
   full_content_path?: string;
+  full_content_line_count?: number;
+  full_content_ref_bytes?: number;
+  est_tokens?: number;
+  ocr_applied?: boolean;
+  ocr_pages?: number[];
   scanned_pages_detected?: number[];
   hybrid_scan_pages?: number[];
   assets_extracted_count?: number;
@@ -157,6 +165,26 @@ export interface BootstrapCaseInspectedPdf {
   activeZonesCount: number;
 }
 
+export interface BootstrapCaseInspectedText {
+  fileName: string;
+  filePath: string;
+  structurePath: string;
+  size_bytes?: number;
+  format: "markdown" | "plain_text";
+  lineCount: number;
+  outlineHeadingsCount: number;
+  activeZonesCount: number;
+  structural_map_path?: string;
+  dossie_hotspots_path?: string;
+  full_content_path?: string;
+  full_content_line_count?: number;
+  full_content_ref_bytes?: number;
+  est_tokens?: number;
+  forensic_meta?: DocumentForensicMeta;
+  impugnation_zones?: DocxInspectionResult["impugnation_zones"];
+  page_signals?: DocxInspectionResult["page_signals"];
+}
+
 export interface BootstrapCaseResult {
   status: "success";
   caseDir: string;
@@ -165,6 +193,7 @@ export interface BootstrapCaseResult {
   backgroundCopy: BackgroundCopyInfo;
   inspectedDocx: BootstrapCaseInspectedDocx[];
   inspectedPdf?: BootstrapCaseInspectedPdf[];
+  inspectedText?: BootstrapCaseInspectedText[];
   ingestedFiles?: IngestedFileSummary[];
   unpacked_archives?: UnpackedArchiveSummary[];
   failed_inspections?: Array<{
@@ -215,6 +244,12 @@ export interface BootstrapCaseSyntheticResult extends McpDeliveryEnvelopeFields 
     structure_json: string;
     structural_map_path?: string;
     page_count: number;
+    line_count: number;
+  }>;
+  text_inspected?: Array<{
+    filename: string;
+    structure_json: string;
+    structural_map_path?: string;
     line_count: number;
   }>;
   background_copy: {
