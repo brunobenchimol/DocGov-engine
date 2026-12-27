@@ -1,15 +1,31 @@
-import { describe, test, expect } from "bun:test";
+import { afterAll, describe, test, expect } from "bun:test";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildInspectHybridEnvelope } from "../../src/tools/inspect.ts";
 import { attachTransientInspectMarkdown } from "../../src/tools/inspect/markdown_artifacts.ts";
 import type { DocxInspectionResult } from "../../src/types/index.ts";
 
 describe("Testes Unitários v2.0.6: Compactação Lei 2 Bimodal em inspect_doc (POINTER <= 1800/2048 B)", () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "docgov_inspect_ceiling_"));
+
+  afterAll(() => {
+    if (existsSync(tempRoot)) rmSync(tempRoot, { recursive: true, force: true });
+  });
+
   test("1. Deve compactar em POINTER <= 1800 B via buildInspectHybridEnvelope e podar docxPath com caminhos longos e template_match", async () => {
-    // Simula caminho longo no Windows típico de ambiente corporativo / Antigravity
-    const longFilePath =
-      "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/inputs/ETP_AGU_14a9_minuta_padrao_contratacao.docx";
-    const longOutputPath =
-      "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/estrutura_ETP_AGU_14a9_minuta_padrao_contratacao.json";
+    // Simula caminho longo típico de caso dentro de diretório temporário portável (Lei 1)
+    const caseBase = join(tempRoot, "cases", "orgao_a_rev2_id0015");
+    const longFilePath = join(
+      caseBase,
+      "inputs",
+      "ETP_AGU_14a9_minuta_padrao_contratacao.docx"
+    );
+    const longOutputPath = join(
+      caseBase,
+      "state",
+      "estrutura_ETP_AGU_14a9_minuta_padrao_contratacao.json"
+    );
 
     const mockInspection: DocxInspectionResult = {
       doc_type: "docx",
@@ -25,16 +41,13 @@ describe("Testes Unitários v2.0.6: Compactação Lei 2 Bimodal em inspect_doc (
         },
       ],
       paragraphs: [{ index: 0, text: "Introdução" }, { index: 1, text: "Objeto" }],
-      structural_map_path:
-        "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/mapa_estrutural_ETP.md",
-      dossie_hotspots_path:
-        "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/dossie_hotspots_ETP.md",
+      structural_map_path: join(caseBase, "state", "mapa_estrutural_ETP.md"),
+      dossie_hotspots_path: join(caseBase, "state", "dossie_hotspots_ETP.md"),
       template_match: {
         status: "EXACT",
         similarity: 1.0,
         template_id: "ETP_AGU_SERVICOS_COMUNS_V14",
-        adapted_manifest_path:
-          "C:/Users/bruno/Meu Drive/Agents/DocGov/cases/seduc_pa_rev2_id0015/state/adapted_slots_manifest.json",
+        adapted_manifest_path: join(caseBase, "state", "adapted_slots_manifest.json"),
         created_at: "2026-01-15T10:00:00.000Z",
         updated_at: "2026-03-20T14:30:00.000Z",
         age_days: 45,

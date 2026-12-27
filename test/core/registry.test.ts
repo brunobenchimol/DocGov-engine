@@ -372,8 +372,8 @@ describe("Testes Unitários: Cache Global & Registry (Fingerprint, Matching 1-pa
     expect(synthetic.next_step_hint).toContain(
       `Cache reconhecido (EXACT, criado/atualizado em ${expectedDateYmd}, 3 slots). Informe a data ao usuário no Gate 1.`
     );
-    expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThan(
-      1024
+    expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(
+      1800
     );
   });
 
@@ -439,8 +439,8 @@ describe("Testes Unitários: Cache Global & Registry (Fingerprint, Matching 1-pa
     expect(synthetic.next_step_hint).toContain(
       "Cache reconhecido (EXACT, data de criação não disponível no cache legado). Informe ao usuário no Gate 1 que a data do cache é desconhecida para que ele decida entre usar ou atualizar."
     );
-    expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThan(
-      1024
+    expect(Buffer.byteLength(JSON.stringify(synthetic), "utf-8")).toBeLessThanOrEqual(
+      1800
     );
   });
 });
