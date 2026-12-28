@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, unlinkSync } from "fs";
 import { tailLines, writeFailLog } from "../../scripts/cli_ux.ts";
 import {
+  evaluateToolsListBudget,
   formatGateOutcome,
   formatReturnTicketMarkdown,
   parseVerifyArgs,
@@ -64,6 +65,7 @@ describe("scripts/release_verify.ts", () => {
     const gates = [
       formatGateOutcome({ gate: "check:lines", ok: true, metric: "292 .ts | FAIL=0 | WARN=0" }),
       formatGateOutcome({ gate: "version+instructions", ok: true, metric: "v1.7.13 | instructions=3316/4096 B" }),
+      formatGateOutcome({ gate: "tools:list", ok: true, metric: "all=24793 [17 tools] | docs=6866 [6 tools] | market=1553 [2] | juris=3704 [2] | audit=12673 [7]" }),
       formatGateOutcome({ gate: "tests", ok: true, metric: "950 pass, 0 fail, 0 skip | 87 files" }),
       formatGateOutcome({ gate: "path-leak", ok: true, metric: "0 leaks" }),
       formatGateOutcome({ gate: "bin-freshness", ok: true, metric: "FRESH (bin/docgov-engine=1.7.13)" }),
@@ -81,8 +83,11 @@ describe("scripts/release_verify.ts", () => {
       agentsLines: 48,
       agentsBytes: 4900,
       instructionsBytes: 3316,
-      mcpToolsCount: 16,
-      toolsListChars: 24457,
+      mcpToolsCount: 17,
+      toolsListChars: 24793,
+      docsToolsCount: 6,
+      docsToolsListChars: 6866,
+      toolsListSummary: "all=24793 [17 tools] | docs=6866 [6 tools] | market=1553 [2] | juris=3704 [2] | audit=12673 [7]",
       checkLinesMetric: "292 .ts | FAIL=0 | WARN=0",
       testsMetric: "950 pass, 0 fail, 0 skip | 87 files",
       smokeMetric: "12/12 PASS",
@@ -92,7 +97,40 @@ describe("scripts/release_verify.ts", () => {
     const fullOutput = gates + "\n" + ticket;
     expect(Buffer.byteLength(fullOutput, "utf-8")).toBeLessThanOrEqual(2048);
     expect(ticket).toContain("## Bilhete de Retorno");
+    expect(ticket).toContain("all=24793 [17 tools] | docs=6866 [6 tools]");
     expect(ticket).toContain("12/12 PASS");
+  });
+
+  test("evaluateToolsListBudget valida baseline real e falha rapido em estouro de all ou dominio (ADR-E02)", () => {
+    const baseline = evaluateToolsListBudget();
+    expect(baseline.ok).toBe(true);
+    expect(baseline.allCount).toBe(17);
+    expect(baseline.docsCount).toBe(6);
+    expect(baseline.domains.market.count).toBe(2);
+    expect(baseline.domains.juris.count).toBe(2);
+    expect(baseline.domains.audit.count).toBe(7);
+    expect(baseline.metric).toContain(`all=${baseline.allChars} [17 tools] | docs=${baseline.docsChars} [6 tools]`);
+    expect(baseline.metric).toContain(`market=${baseline.domains.market.chars} [2]`);
+    expect(baseline.metric).toContain(`juris=${baseline.domains.juris.chars} [2]`);
+    expect(baseline.metric).toContain(`audit=${baseline.domains.audit.chars} [7]`);
+
+    const overAll = evaluateToolsListBudget({
+      allTools: [{ name: "huge", desc: "x".repeat(500) }],
+      allLimit: 100,
+    });
+    expect(overAll.ok).toBe(false);
+    expect(overAll.violations.some((v) => v.startsWith("all=") && v.includes("ADR-E02"))).toBe(true);
+
+    const overDocs = evaluateToolsListBudget({
+      domainTools: {
+        docs: [{ name: "d", desc: "y".repeat(200) }],
+        market: [{ name: "m", desc: "z".repeat(200) }],
+      },
+      domainLimits: { docs: 50, market: 50 },
+    });
+    expect(overDocs.ok).toBe(false);
+    expect(overDocs.violations.some((v) => v.startsWith("docs=") && v.includes("ADR-E02"))).toBe(true);
+    expect(overDocs.violations.some((v) => v.startsWith("market=") && v.includes("ADR-E02"))).toBe(true);
   });
 
   test("Verbose-on-FAIL trunca saida longa as ultimas 40 linhas e gera log temporario", () => {
