@@ -149,6 +149,7 @@ export async function inspectDocx(
     deferMarkdownWrite?: boolean;
     commentsUnmatched?: string[];
     includeRadar?: boolean;
+    isPostCompile?: boolean;
   } = {}
 ): Promise<DocxInspectionResult> {
   const resolvedDocx = resolveExistingPathNfc(resolve(docxPath));
@@ -329,7 +330,7 @@ export async function inspectDocx(
     ...(docxMedia.skipped_decorative_images_count > 0 ? { skipped_decorative_images_count: docxMedia.skipped_decorative_images_count } : {}),
   };
 
-  const postCompileAlerts = scanPostCompileIntegrityAlerts(rawResult);
+  const postCompileAlerts = scanPostCompileIntegrityAlerts(rawResult, { isPostCompile: options.isPostCompile });
   if (postCompileAlerts.length > 0) {
     rawResult.post_compile_alerts = postCompileAlerts;
   }

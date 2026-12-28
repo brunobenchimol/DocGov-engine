@@ -139,6 +139,8 @@ export function detectTableSubtablesAndCheckboxes(tables: TableInfo[]): {
       physicalCellIndex: number;
       coord: string;
       promptCandidate: string;
+      hasOwnPrompt: boolean;
+      hasVMergeContinue: boolean;
       options: Array<{
         label: string;
         coord: string;
@@ -153,8 +155,10 @@ export function detectTableSubtablesAndCheckboxes(tables: TableInfo[]): {
       const row = tbl.rows[rIdx];
       const physicalCells = row.cells.filter((c) => !c.isSpanPlaceholder);
       let rowPromptCandidate = "";
+      const rowHasVMergeContinue = physicalCells.some((c) => c.rowSpan === "continue");
 
       for (const c of physicalCells) {
+        if (c.rowSpan === "continue") continue;
         const t = c.text.trim().replace(/\r?\n/g, " ");
         if (
           t &&
@@ -196,38 +200,59 @@ export function detectTableSubtablesAndCheckboxes(tables: TableInfo[]): {
             coord,
             promptCandidate:
               rowPromptCandidate || `T${tbl.index}.R${row.rowIndex}`,
+            hasOwnPrompt: Boolean(rowPromptCandidate),
+            hasVMergeContinue: rowHasVMergeContinue,
             options: cellOptions,
           });
         }
       }
     }
 
+    const isSimLabel = (label: string) => /^sim$/i.test(label);
+    const isNaoLabel = (label: string) => /^n[ãa]o$/i.test(label);
+    const isSimNaoLabel = (label: string) => isSimLabel(label) || isNaoLabel(label);
+
     let hIdx = 0;
     while (hIdx < hits.length) {
-      const curr = hits[hIdx];
-      const combinedOptions = [...curr.options];
-      let prompt = curr.promptCandidate;
+      let anchor = hits[hIdx];
+      const combinedOptions = [...anchor.options];
+      let prompt = anchor.promptCandidate;
 
       while (hIdx + 1 < hits.length) {
         const next = hits[hIdx + 1];
-        const sameRow = next.rowIndex === curr.rowIndex;
-        const adjRow =
-          next.rowIndex === curr.rowIndex + 1 &&
-          curr.options.length === 1 &&
-          next.options.length === 1 &&
-          /^(?:sim|n[ãa]o)$/i.test(curr.options[0].label) &&
-          /^(?:sim|n[ãa]o)$/i.test(next.options[0].label);
+        const sameRow = next.rowIndex === anchor.rowIndex;
 
-        if (sameRow || adjRow) {
+        const adjOppositePair =
+          next.rowIndex === anchor.rowIndex + 1 &&
+          combinedOptions.length === 1 &&
+          next.options.length === 1 &&
+          next.physicalCellIndex === anchor.physicalCellIndex &&
+          isSimNaoLabel(combinedOptions[0].label) &&
+          isSimNaoLabel(next.options[0].label) &&
+          isSimLabel(combinedOptions[0].label) !== isSimLabel(next.options[0].label) &&
+          (!next.hasOwnPrompt || next.promptCandidate === anchor.promptCandidate) &&
+          (!next.hasVMergeContinue || anchor.hasVMergeContinue || !next.hasOwnPrompt);
+
+        if (sameRow) {
           combinedOptions.push(...next.options);
           if (
             (!prompt || prompt.startsWith(`T${tbl.index}.R`)) &&
-            next.promptCandidate &&
-            !next.promptCandidate.startsWith(`T${tbl.index}.R`)
+            next.hasOwnPrompt
+          ) {
+            prompt = next.promptCandidate;
+          }
+          anchor = next;
+          hIdx++;
+        } else if (adjOppositePair) {
+          combinedOptions.push(...next.options);
+          if (
+            (!prompt || prompt.startsWith(`T${tbl.index}.R`)) &&
+            next.hasOwnPrompt
           ) {
             prompt = next.promptCandidate;
           }
           hIdx++;
+          break; // Par Sim/Não adjacente fechado — evita acumular 3ª opção de outra linha
         } else {
           break;
         }

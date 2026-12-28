@@ -197,7 +197,7 @@ describe("Testes Unitários v1.3.8: Auto-Redirecionamento Geométrico C1->C2 em 
     await createDocxWithCheckboxTable(rawDocx);
 
     const inspection = await inspectDocx(rawDocx);
-    const alerts = scanPostCompileIntegrityAlerts(inspection);
+    const alerts = scanPostCompileIntegrityAlerts(inspection, { isPostCompile: true });
 
     const partialContamination = alerts.find(
       (a) => a.code === "PARTIAL_ITEM_ROW_CONTAMINATION"

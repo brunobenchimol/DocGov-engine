@@ -300,6 +300,7 @@ export async function processDocument(
       const inspResult = await inspectDocx(inspectTarget, inspectionPath, true, {
         commentsUnmatched: commentsResult.unmatched,
         includeRadar: false,
+        isPostCompile: true,
       });
       auditViewPath =
         inspResult.structural_map_path ?? resolve(stateDir, `mapa_estrutural_${stem}.md`);

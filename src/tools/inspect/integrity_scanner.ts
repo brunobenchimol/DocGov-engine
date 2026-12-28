@@ -4,14 +4,25 @@ import type {
 } from "../../types/index.ts";
 import { detectTableSubtablesAndCheckboxes } from "./document_pipelines.ts";
 import { scanTableColumnCountMismatches } from "./table_column_scanner.ts";
+import { scanDonorContaminationAlerts } from "./integrity_donor_rules.ts";
+
+export interface IntegrityScanOptions {
+  /**
+   * Regras heurísticas de doador e checkboxes em branco (HIGH) só executam em
+   * pós-compilação (`fill_docx_template` / testes explícitos), nunca em insumos brutos.
+   */
+  isPostCompile?: boolean;
+}
 
 // ============================================================================
 // Scanner de Integridade Pós-Compilação e Anti-Contaminação (ENG-08, 13, 15)
 // ============================================================================
 
 export function scanPostCompileIntegrityAlerts(
-  inspection: DocxInspectionResult
+  inspection: DocxInspectionResult,
+  options?: IntegrityScanOptions
 ): PostCompileIntegrityAlert[] {
+  const isPostCompile = options?.isPostCompile === true;
   const alerts: PostCompileIntegrityAlert[] = [];
 
   // 1. Detecção de "Item não aplicável" / workarounds de linhas excedentes não removidas (ENG-07 / ENG-08)
@@ -98,7 +109,7 @@ export function scanPostCompileIntegrityAlerts(
           message: `Checkboxes contraditórios marcados simultaneamente (☒ Sim e ☒ Não) para '${group.prompt}' (${simOpt.coord} e ${naoOpt.coord}).`,
           remediation_hint: `Mapeie ambas as coordenadas físicas (${simOpt.coord} e ${naoOpt.coord}) no slots_manifest.json e desmarque a opção incorreta com '☐'.`,
         });
-      } else if (!simOpt.checked && !naoOpt.checked && !hasUncompiledTags) {
+      } else if (isPostCompile && !simOpt.checked && !naoOpt.checked && !hasUncompiledTags) {
         alerts.push({
           code: "CONTRADICTORY_CHECKBOXES",
           severity: "HIGH",
@@ -110,151 +121,9 @@ export function scanPostCompileIntegrityAlerts(
     }
   }
 
-  // 4. Detecção de Contaminação Semântica de Doador de Hardware (ENG-08 com Refinamento de 2 Pontas)
-  const objectSegments: string[] = [];
-  for (let i = 0; i < (inspection.paragraphs || []).length; i++) {
-    const p = inspection.paragraphs[i];
-    if (/objeto|descri[çc][ãa]o\s+da\s+solu[çc][ãa]o|especifica[çc][ãa]o\s+do\s+objeto/i.test(p.text)) {
-      objectSegments.push(p.text);
-      if (i + 1 < inspection.paragraphs.length) {
-        objectSegments.push(inspection.paragraphs[i + 1].text);
-      }
-    }
-  }
-  if ((inspection.tables || []).length > 0) {
-    const t0 = inspection.tables[0];
-    for (const r of t0.rows.slice(0, 12)) {
-      const rowTxt = r.cells
-        .filter((c) => !c.isSpanPlaceholder && c.rowSpan !== "continue")
-        .map((c) => c.text.trim())
-        .join(" ");
-      if (
-        /1\.1\b|objeto|natureza|descri[çc][ãa]o|subscri[çc][ãa]o|licenciamento|software|equipamento|appliance|servidor/i.test(
-          rowTxt
-        )
-      ) {
-        objectSegments.push(rowTxt);
-      }
-    }
-  }
-
-  const objectCorpus =
-    objectSegments.length > 0
-      ? objectSegments.join(" ")
-      : (inspection.paragraphs || [])
-          .slice(0, 10)
-          .map((p) => p.text)
-          .join(" ");
-
-  const hasSoftwareServiceObject =
-    /\b(?:subscri[çc][ãa]o|subscri[çc][õo]es|licen[çc]a|licenciamento|software|saas|paas|red\s*hat|openshift|ansible|rhel|treinamento|capacita[çc][ãa]o|suporte\s+t[ée]cnico|consultoria|ust|uns)\b/i.test(
-      objectCorpus
-    );
-  const hasHardwareInObject =
-    /\b(?:servidor(?:es)?\s+f[ií]sico|appliance(?:s)?|equipamento(?:s)?\s+de\s+inform[áa]tica|switch(?:es)?|storage\s+f[ií]sico|rack|chassi|blade|hci|hiperconverg[êe]n|nutanix|exagrid|fonte\s+redundante|gabinete)\b/i.test(
-      objectCorpus
-    );
-
-  const isPureSoftwareServiceObject =
-    hasSoftwareServiceObject && !hasHardwareInObject;
-
-  const hardwareDonorTermsRegex =
-    /\b(?:RoHS|merc[úu]rio|chumbo|c[áa]dmio|Portaria\s+n[º°]?\s*170|INMETRO|ANATEL|NVMe|DDR4|DDR5|SFP\+|escassez\s+global\s+de\s+chips|Next\s+Business\s+Day|Nvidia\s+RTX)\b/i;
-
-  const isRedHatDoc = /\b(?:Red\s*Hat|OpenShift|RHEL|Ansible)\b/i.test(allDocText);
-  const specificDonorLeakRegex = isRedHatDoc
-    ? /(?:ARP\s*(?:N[º°]?\s*)?90015\/2024|R\$\s*68\.776\.988,00|\bPAN-OS\b|\bCollector\b)/i
-    : /(?:ARP\s*(?:N[º°]?\s*)?90015\/2024|R\$\s*68\.776\.988,00)/i;
-
-  const contaminatedCoords: string[] = [];
-  const matchedTerms = new Set<string>();
-
-  const inspectSegmentForContamination = (coord: string, text: string) => {
-    if (!text) return;
-    if (isPureSoftwareServiceObject) {
-      const mHw = text.match(hardwareDonorTermsRegex);
-      if (mHw) {
-        contaminatedCoords.push(coord);
-        matchedTerms.add(mHw[0]);
-      }
-    }
-    const mLeak = text.match(specificDonorLeakRegex);
-    if (mLeak) {
-      if (!contaminatedCoords.includes(coord)) contaminatedCoords.push(coord);
-      matchedTerms.add(mLeak[0]);
-    }
-  };
-
-  for (const p of inspection.paragraphs || []) {
-    inspectSegmentForContamination(`P${p.index}`, p.text);
-  }
-  for (const tbl of inspection.tables || []) {
-    for (const r of tbl.rows) {
-      for (const c of r.cells.filter((cell) => !cell.isSpanPlaceholder)) {
-        if (c.rowSpan === "continue") continue;
-        inspectSegmentForContamination(
-          `T${tbl.index}.R${r.rowIndex}.C${c.physicalCellIndex ?? c.cellIndex}`,
-          c.text
-        );
-      }
-    }
-  }
-
-  const hasHardwareAffirmation =
-    /possui\s+(?:equipamentos|bens\s+de\s+inform[áa]tica)\s*\(?hardware\)?|aquisi[çc][ãa]o\s+de\s+equipamentos\s*\(?hardware\)?/i.test(
-      allDocText
-    );
-  const hasStrictIntangibleAffirmation =
-    /natureza\s+estritamente\s+intang[ií]vel|exclusivamente\s+de\s+software\s+e\s+servi[çc]os\s+intang[ií]veis/i.test(
-      allDocText
-    );
-
-  if (hasHardwareAffirmation && hasStrictIntangibleAffirmation) {
-    matchedTerms.add("Contradição interna: afirmação de 'hardware/equipamentos' coexistindo com 'natureza estritamente intangível'");
-  }
-
-  if (contaminatedCoords.length > 0 || (hasHardwareAffirmation && hasStrictIntangibleAffirmation)) {
-    alerts.push({
-      code: "HARDWARE_DONOR_CONTAMINATION",
-      severity: "CRITICAL",
-      coords: contaminatedCoords.slice(0, 10),
-      message: `Detectado vazamento de vocabulário de minuta doadora de Hardware/Ata externa em contratação de Software/Serviços (${Array.from(matchedTerms).slice(0, 6).join(", ")}) nas coordenadas: ${contaminatedCoords.slice(0, 6).join(", ") || "corpo do documento"}.`,
-      remediation_hint: `Mapeie todas as células/parágrafos residuais listados acima no slots_manifest.json e substitua o texto herdado do modelo doador pelo conteúdo aderente ao objeto da contratação.`,
-    });
-  }
-
-  // 5. Detecção de Contaminação Parcial em Linhas de Itens (ENG-13: PARTIAL_ITEM_ROW_CONTAMINATION)
-  const itemRowContaminatedCoords: string[] = [];
-  const itemRowMatchedTerms = new Set<string>();
-  const hardwareUnitRegex = /\b(?:servidor(?:es)?|GB|TB|Rack|chassi|blade|gabinete)\b/i;
-  const softwareItemRegex = /\b(?:UNS|UST|Subscri[çc][ãa]o|Licen[çc]a|Software|RHEL|OpenShift|Ansible)\b/i;
-
-  for (const tbl of inspection.tables || []) {
-    for (const r of tbl.rows) {
-      const physicalCells = r.cells.filter((c) => !c.isSpanPlaceholder && c.rowSpan !== "continue");
-      if (physicalCells.length < 3) continue;
-      if (!physicalCells.some((c) => softwareItemRegex.test(c.text))) continue;
-
-      for (const c of physicalCells) {
-        if (c.text.trim().length <= 25 && hardwareUnitRegex.test(c.text)) {
-          const m = c.text.match(hardwareUnitRegex);
-          if (m) {
-            itemRowContaminatedCoords.push(`T${tbl.index}.R${r.rowIndex}.C${c.physicalCellIndex ?? c.cellIndex}`);
-            itemRowMatchedTerms.add(m[0]);
-          }
-        }
-      }
-    }
-  }
-
-  if (itemRowContaminatedCoords.length > 0) {
-    alerts.push({
-      code: "PARTIAL_ITEM_ROW_CONTAMINATION",
-      severity: "HIGH",
-      coords: itemRowContaminatedCoords.slice(0, 10),
-      message: `Detectada contaminação parcial em linha de item: células de unidade/métrica contêm resíduo de hardware (${Array.from(itemRowMatchedTerms).join(", ")}) em item de software/serviço nas coordenadas: ${itemRowContaminatedCoords.slice(0, 6).join(", ")}.`,
-      remediation_hint: `Substitua a unidade de hardware do doador pela métrica de software contratada (ex.: UNS, UST, Subscrição, Mês) no slots_manifest.json.`,
-    });
+  // 4 & 5. Contaminação de doador de hardware (exclusivamente em pós-compilação)
+  if (isPostCompile) {
+    alerts.push(...scanDonorContaminationAlerts(inspection, allDocText));
   }
 
   // 6. Detecção de Linhas de Total Geral Zeradas ou Indefinidas (ENG-13: UNCALCULATED_TOTAL_ROW)

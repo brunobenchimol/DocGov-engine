@@ -425,7 +425,7 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     writeFileSync(nfdDocxPath, await zip1.generateAsync({ type: "nodebuffer" }));
 
     // ENG-09: Chamando inspectDocx passando o caminho em NFC mesmo quando o arquivo foi gravado com string NFD
-    const res1 = await inspectDocx(nfcLookupPath);
+    const res1 = await inspectDocx(nfcLookupPath, undefined, false, { isPostCompile: true });
 
     // ENG-07b: Subtabela de itens R1..R4 detectada + Checkboxes detectados
     expect(res1.detected_subtables).toBeDefined();
@@ -488,7 +488,7 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     );
     writeFileSync(mixedDocxPath, await zip2.generateAsync({ type: "nodebuffer" }));
 
-    const res2 = await inspectDocx(mixedDocxPath);
+    const res2 = await inspectDocx(mixedDocxPath, undefined, false, { isPostCompile: true });
     const hwAlerts2 = (res2.post_compile_alerts || []).filter(
       (a) => a.code === "HARDWARE_DONOR_CONTAMINATION"
     );

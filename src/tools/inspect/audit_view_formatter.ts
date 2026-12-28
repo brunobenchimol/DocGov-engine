@@ -127,9 +127,7 @@ export function generateLinearAuditViewMarkdown(
 
   lines.push(...formatCompactForensicMetaMarkdown(inspection.forensic_meta));
 
-  const postCompileAlerts =
-    inspection.post_compile_alerts ??
-    scanPostCompileIntegrityAlerts(inspection);
+  const postCompileAlerts = inspection.post_compile_alerts ?? [];
 
   if (postCompileAlerts.length > 0) {
     lines.push(
