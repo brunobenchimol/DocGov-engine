@@ -1,6 +1,6 @@
 // ============================================================================
 // Hierarquia Estrutural Agnóstica em 3 Camadas & Filtro Léxico Purificado
-// docgov-engine v2.0.7 — src/core/cartography_headings.ts
+// docgov-engine v2.0.8 — src/core/cartography_headings.ts
 // ============================================================================
 
 import type {
@@ -11,6 +11,22 @@ import type {
   PdfStructTreeHeading,
 } from "../types/index.ts";
 import { type IndexedLineEntry, normalizeText } from "./cartography_rules.ts";
+import {
+  BODY_VERB_OR_CLAUSE_RE,
+  NUMERIC_UNIT_BLOCK_RE,
+  buildAnnexListCoordsToExclude,
+  cleanLine,
+  countWords,
+  evaluateUniversalPdfHeadingHygiene,
+  firstAlphaIsLower,
+  isAllCapsText,
+  isMacroStructuralHeadingTitle,
+  looksLikeBodySentence,
+  normalizeHeaderKey,
+  tryRecombineSplitHeadingNumber,
+} from "./cartography_heading_filters.ts";
+
+export { evaluateUniversalPdfHeadingHygiene, isMacroStructuralHeadingTitle };
 
 const PRIORITY: Record<OutlineHeadingSource, number> = {
   outline: 4,
@@ -21,120 +37,11 @@ const PRIORITY: Record<OutlineHeadingSource, number> = {
   lexical: 1,
 };
 
-// Preposições, artigos e conjunções que denunciam linha quebrada no meio da frase
-const DANGLING_TRAILING_STOPWORD_RE =
-  /\b(?:de|da|do|dos|das|a|o|os|as|à|em|no|na|nos|nas|para|com|por|que|e|ou|se|ao|aos|pelo|pela|entre|sobre|sob)$/i;
-
-// Verbos e locuções típicas de corpo de cláusula (nunca título em mixed case)
-const BODY_VERB_OR_CLAUSE_RE =
-  /\b(?:devera|deverao|podera|poderao|sera|serao|serao observadas|exige-se|fica\s+vedad|a\s+contratada|o\s+contratante|o\s+licitante|no\s+prazo\s+de|nos\s+termos\s+d|a\s+contar\s+d|em\s+caso\s+de|mediante\s+apresentacao|tem\s+por\s+objeto|a\s+plataforma\s+deve|o\s+atraso\s+superior|o\s+presente\s+contrato|fazem\s+parte\s+integrante|a\s+devolucao\s+da|o\s+prazo\s+de\s+vigencia|este\s+contrato|as\s+partes)\b/i;
-
-const NUMERIC_UNIT_BLOCK_RE =
-  /^\d{1,2}\s+(?:DIAS|MESES|HORAS|ANOS|REAIS|UNIDADES)\b/;
-
-const FORMULA_OR_EQUATION_RE =
-  /[=<>].*[+\-*/x×]|^[A-Z]\s*=\s*\(/;
-
-const DEEP_NUMBERING_RE = /^(\d{1,2}(?:\.\d{1,2}){2,})\.?\s+/;
-
-const MACRO_PREFIX_NORM_RE =
-  /^(?:EDITAL|CLAUSULA|CAPITULO|SECAO|ANEXO|ADENDO|APENDICE|TERMO DE REFERENCIA|ESTUDO TECNICO PRELIMINAR|MINUTA|ATA DE REGISTRO|PLANILHA)\b/;
-
-const MACRO_COMMA_LOWER_PROSE_RE =
-  /^(?:EDITAL|CL[ÁA]USULA|CAP[IÍ]TULO|SE[ÇC][ÃA]O|ANEXO|ADENDO|AP[EÊ]NDICE|TERMO DE REFER[EÊ]NCIA|ESTUDO T[EÉ]CNICO PRELIMINAR|MINUTA(?:\s+D[EO]\s+CONTRATO)?|ATA DE REGISTRO|PLANILHA)\s*,\s+[a-zà-öø-ÿ]/;
-
 const STRONG_STRUCTURAL_PREFIX_RE =
   /^(?:EDITAL|PREAMBULO|CLAUSULA|SECAO|CAPITULO|TITULO|ANEXO|APENDICE|ADENDO|TERMO DE REFERENCIA|ESTUDO TECNICO PRELIMINAR|PROJETO BASICO|PLANILHA|MINUTA DE CONTRATO|MINUTA DO CONTRATO|ATA DE REGISTRO|TERMO ADITIVO|ADITIVO|PARECER|NOTA TECNICA|DESPACHO|RELATORIO|DISPOSICOES GERAIS|DISPOSICOES FINAIS)\b/;
 
 const SECONDARY_STRUCTURAL_PREFIX_RE =
   /^(?:ESPECIFICACOES TECNICAS|ESPECIFICACAO TECNICA|HABILITACAO|DA HABILITACAO|QUALIFICACAO|DA QUALIFICACAO|OBJETO|DO OBJETO|OBRIGACOES|DAS OBRIGACOES|SANCOES|DAS SANCOES|VIGENCIA|PAGAMENTO|FISCALIZACAO|JUSTIFICATIVA)\b/;
-
-const cleanLine = (raw: string): string => (raw || "").replace(/\s+/g, " ").trim();
-const isAllCapsText = (text: string): boolean => /[A-ZÀ-ÖØ-Þ]/.test(text) && text === text.toUpperCase();
-const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
-const isLowercaseListPrefix = (text: string): boolean => /^(?:[a-z]|[ivxlcdm]+)\s*[\.\-\)]\s+/.test(text);
-
-function firstAlphaIsLower(text: string): boolean {
-  const m = text.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/);
-  return Boolean(m && m[0] === m[0].toLowerCase() && m[0] !== m[0].toUpperCase());
-}
-
-function isMacroCommaContinuation(trimmed: string): boolean {
-  const m = trimmed.match(
-    /^(?:edital|cl[áa]usula|cap[ií]tulo|se[çc][ãa]o|anexo|adendo|ap[eê]ndice|termo de refer[eê]ncia|estudo t[eé]cnico preliminar|minuta(?:\s+d[eo]\s+contrato)?|ata de registro|planilha)\s*,\s+(\S)/i
-  );
-  if (m && /^[a-zà-öø-ÿ]/.test(m[1])) return true;
-  return MACRO_COMMA_LOWER_PROSE_RE.test(trimmed);
-}
-
-export function isMacroStructuralHeadingTitle(raw: string): boolean {
-  const trimmed = cleanLine(raw);
-  if (!trimmed || firstAlphaIsLower(trimmed) || isMacroCommaContinuation(trimmed)) return false;
-  return MACRO_PREFIX_NORM_RE.test(normalizeText(trimmed));
-}
-
-function looksLikeBodySentence(trimmed: string, nextLineOnSamePage?: string): boolean {
-  if (BODY_VERB_OR_CLAUSE_RE.test(normalizeText(trimmed))) return true;
-  if (DANGLING_TRAILING_STOPWORD_RE.test(trimmed)) return true;
-  if (nextLineOnSamePage) {
-    const nextTrim = cleanLine(nextLineOnSamePage);
-    if (nextTrim && /^[a-zà-öø-ÿ]/.test(nextTrim)) return true;
-  }
-  return false;
-}
-
-function normalizeHeaderKey(text: string): string {
-  return normalizeText(cleanLine(text)).replace(/\b\d+\b/g, "#").replace(/\s+/g, " ").trim();
-}
-
-/**
- * Higiene universal aplicada sobre TODAS as camadas de PDF
- * (`outline`, `struct_tree`, `typography` e `lexical`).
- * Retorna `{ ok, isDeepAllCaps }` para rebaixar profundidade >= 3 ALL CAPS à prioridade secundária.
- */
-export function evaluateUniversalPdfHeadingHygiene(
-  rawText: string
-): { ok: boolean; isDeepAllCaps: boolean } {
-  const trimmed = cleanLine(rawText);
-  if (!trimmed || trimmed.length < 3 || trimmed.length > 140) return { ok: false, isDeepAllCaps: false };
-  if (trimmed.includes(" | ")) return { ok: false, isDeepAllCaps: false };
-  if (/^[a-zà-öø-ÿ]/.test(trimmed)) return { ok: false, isDeepAllCaps: false };
-  if (isLowercaseListPrefix(trimmed)) return { ok: false, isDeepAllCaps: false };
-  if (/[,;]$/.test(trimmed)) return { ok: false, isDeepAllCaps: false };
-  if (FORMULA_OR_EQUATION_RE.test(trimmed)) return { ok: false, isDeepAllCaps: false };
-  if (isMacroCommaContinuation(trimmed)) return { ok: false, isDeepAllCaps: false };
-
-  const isAllCaps = isAllCapsText(trimmed);
-  const norm = normalizeText(trimmed);
-
-  // Profundidade >= 3 (ex.: 11.1.1., 11.4.22, 20.21.4.3.8)
-  if (DEEP_NUMBERING_RE.test(trimmed)) {
-    if (isAllCaps && trimmed.length <= 80 && !/[.:]$/.test(trimmed) && !BODY_VERB_OR_CLAUSE_RE.test(norm)) {
-      return { ok: true, isDeepAllCaps: true };
-    }
-    return { ok: false, isDeepAllCaps: false };
-  }
-
-  // Exceção macro-estrutural (não continuação de frase)
-  const isMacro = isMacroStructuralHeadingTitle(trimmed);
-  if (isMacro) {
-    if (countWords(trimmed) <= 12 && !BODY_VERB_OR_CLAUSE_RE.test(norm)) {
-      if (!/[.:]$/.test(trimmed) || isAllCaps || /^CL[ÁA]USULA\s+\d+[ªºa°]?\.?$/i.test(trimmed)) {
-        return { ok: true, isDeepAllCaps: false };
-      }
-    }
-    return { ok: false, isDeepAllCaps: false };
-  }
-
-  // Frases de corpo corrido em mixed case (mesmo em outline / struct_tree / typography)
-  if (!isAllCaps) {
-    if (/[.:]$/.test(trimmed)) return { ok: false, isDeepAllCaps: false };
-    if (countWords(trimmed) > 12) return { ok: false, isDeepAllCaps: false };
-    if (BODY_VERB_OR_CLAUSE_RE.test(norm)) return { ok: false, isDeepAllCaps: false };
-  }
-
-  return { ok: true, isDeepAllCaps: false };
-}
 
 /**
  * Avalia se uma linha de texto cru é candidata na Camada 3 (Fallback Léxico),
@@ -312,6 +219,7 @@ export function detectOutlineHeadingsLayered(
   const { entries, pdfOutline, structTreeHeadings, lineTypographyMeta, bodyFontSize, pageCount } = input;
 
   const runningHeaders = buildRunningHeaderBlacklist(entries, pageCount);
+  const excludedAnnexCoords = buildAnnexListCoordsToExclude(entries);
   const entriesByPage = new Map<number, IndexedLineEntry[]>();
   for (const e of entries) {
     if (e.page !== undefined) {
@@ -337,6 +245,7 @@ export function detectOutlineHeadingsLayered(
       const hygiene = evaluateUniversalPdfHeadingHygiene(title);
       if (!hygiene.ok) continue;
       const matched = findMatchingEntryOnPage(entriesByPage, bm.targetPageNumber, title);
+      if (matched && excludedAnnexCoords.has(matched.coord)) continue;
       const coord = matched ? matched.coord : `[PAG_${String(bm.targetPageNumber).padStart(3, "0")} | L0000]`;
       candidates.push({
         coord,
@@ -359,7 +268,7 @@ export function detectOutlineHeadingsLayered(
       const hygiene = evaluateUniversalPdfHeadingHygiene(title);
       if (!hygiene.ok) continue;
       const matched = findMatchingEntryOnPage(entriesByPage, sh.page, title);
-      if (!matched) continue;
+      if (!matched || excludedAnnexCoords.has(matched.coord)) continue;
       candidates.push({
         coord: matched.coord,
         title,
@@ -379,6 +288,7 @@ export function detectOutlineHeadingsLayered(
     const entry = entries[i];
     if (entry.isTableRow) continue;
     if (entry.isListItem && !entry.isExplicitHeading) continue;
+    if (excludedAnnexCoords.has(entry.coord)) continue;
     const trimmed = cleanLine(entry.text);
     if (!trimmed) continue;
 
@@ -403,6 +313,26 @@ export function detectOutlineHeadingsLayered(
     }
 
     if (runningHeaders.has(normalizeHeaderKey(trimmed))) continue;
+
+    const recombined = tryRecombineSplitHeadingNumber(entries[i - 1], entry, excludedAnnexCoords);
+    if (recombined) {
+      const typoMetaCurr = entry.line !== undefined ? lineTypographyMeta?.[entry.line] : undefined;
+      const recombSource: OutlineHeadingSource =
+        typoMetaCurr && bodyFontSize && typoMetaCurr.fontSize >= bodyFontSize * 1.15
+          ? "typography"
+          : "lexical";
+      candidates.push({
+        coord: recombined.coord,
+        title: recombined.combined,
+        ...(recombined.page !== undefined ? { page: recombined.page } : {}),
+        ...(recombined.line !== undefined ? { line: recombined.line } : {}),
+        source: recombSource,
+        orderIdx: i - 1,
+        normTitle: normalizeText(recombined.combined),
+        priority: PRIORITY[recombSource],
+      });
+      continue;
+    }
 
     const typoMeta = entry.line !== undefined ? lineTypographyMeta?.[entry.line] : undefined;
     const typoRes = isTypographyHeadingCandidate(trimmed, typoMeta, bodyFontSize, nextLineSamePage);

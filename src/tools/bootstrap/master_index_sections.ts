@@ -98,7 +98,8 @@ export function buildZoneMatrixSections(entries: MasterIndexEntry[]): {
       const hits = d.impugnationZones[zoneId];
       fullLines.push(`- **${d.fileName}** (${hits.length} ocorrência(s)):`);
       for (const hit of hits) {
-        const sec = hit.section ? ` [${hit.section}]` : "";
+        const cleanSec = (hit.section || "").trim();
+        const sec = cleanSec && cleanSec !== "INICIO_DOCUMENTO" ? ` [${cleanSec}]` : "";
         fullLines.push(`  - \`${hit.coord}\` [${hit.keyword}]${sec}: "${hit.snippet}"`);
       }
     }

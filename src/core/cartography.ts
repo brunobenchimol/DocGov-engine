@@ -174,7 +174,7 @@ export function detectImpugnationZones(
     headingByCoord.set(h.coord, h.title);
   }
 
-  let currentSection = "INICIO_DOCUMENTO";
+  let currentSection = "";
 
   // Rastreia ocorrências por zona em diferentes regiões/seções para Z12_MAPA_CRUZADO_MULTIPECA
   const zoneRegions = new Map<
@@ -190,8 +190,9 @@ export function detectImpugnationZones(
   >();
 
   entries.forEach((entry, idx) => {
-    if (headingByCoord.has(entry.coord)) {
-      currentSection = headingByCoord.get(entry.coord)!;
+    const matchedHeading = headingByCoord.get(entry.coord);
+    if (matchedHeading && matchedHeading.trim().length >= 3) {
+      currentSection = matchedHeading.trim();
     }
 
     const norm = normalizeText(entry.text);
@@ -238,20 +239,26 @@ export function detectImpugnationZones(
     const distant = occs.find(
       (o) =>
         o.coord !== first.coord &&
-        (o.section !== first.section ||
+        ((Boolean(o.section) && Boolean(first.section) && o.section !== first.section) ||
           (o.page !== undefined && first.page !== undefined && o.page !== first.page) ||
           Math.abs(o.lineIdx - first.lineIdx) >= 3)
     );
 
     if (distant) {
+      const firstLabel = first.section ? ` (${first.section})` : "";
+      const distantLabel = distant.section ? ` (${distant.section})` : "";
       const crossSnippet = formatSnippet90(
-        `${zDef.shortTheme} em ${first.coord} (${first.section}) e ${distant.coord} (${distant.section})`
+        `${zDef.shortTheme} em ${first.coord}${firstLabel} e ${distant.coord}${distantLabel}`
       );
+      const crossSection =
+        first.section && distant.section
+          ? `${first.section} -> ${distant.section}`
+          : first.section || distant.section || "";
       zones.Z12_MAPA_CRUZADO_MULTIPECA.push({
         coord: `${first.coord} <-> ${distant.coord}`,
         keyword: zDef.shortTheme,
         snippet: crossSnippet,
-        section: `${first.section} -> ${distant.section}`,
+        section: crossSection,
       });
     }
   }
