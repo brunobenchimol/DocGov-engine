@@ -1,4 +1,4 @@
-# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.7)
+# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.8)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -48,7 +48,7 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows (4 Servidores Lógicos MCP — `v2.0.7`)
+#### Windows (4 Servidores Lógicos MCP — `v2.0.8`)
 ```json
 {
   "mcpServers": {
@@ -60,7 +60,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.7`)
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.8`)
 ```json
 {
   "mcpServers": {
@@ -72,7 +72,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-> **Topologia & Upgrade `v1.7.18 -> v2.0.7`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.7` (Onda 1, `ADR-E17`), o motor introduz cartografia agnóstica em 3 camadas aditivas (`outline` / `struct_tree` / `typography` / `word/styles.xml` PT-BR `Ttulo1` / `lexical` purificado), `mapa_estrutural_<stem>.md <= 18.432 B` 100% panorâmico com coordenadas exatas `MD:L<n>` (`offset_zero`), saneamento de `§3.2` por densidade forte, telemetria física de volume + `TOTAL CONSOLIDADO` em `indice_mestre_caso.md <= 16.384 B`, ingestão nativa de `.md`/`.txt` em `bootstrap_case` e `smoke:real` multi-órgão (`17/17 PASS`). Orçamento `tools/list` inalterado (`0 chars` de delta): `docs = 6.866 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 24.793 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
+> **Topologia & Upgrade `v1.7.18 -> v2.0.8`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.8` (Onda 1.5 — Saneamento Determinístico dos Bugs A–F), o motor corrige papel timbrado full-page (XObject + RGBA core `15%–85%` com `darkPixelRatio <= 0.003`), OCR page-scoped (`ObjStm` guard + `TJ` coeso + guard anti-pulverização), filtros estruturais `dot-leader`/listas de anexos/número quebrado e zero rótulo fantasma, orçamento balanceado `>= 85%` em `dossie_hotspots_*.md <= 18.432 B`, tabelas aninhadas + mídia `word/media/*` em DOCX (zero dep. externa) e `isPostCompile` em `integrity_scanner`. Orçamento `tools/list` inalterado (`0 chars` de delta): `docs = 6.866 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 24.793 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
 
 | Servidor MCP | Flag | Tools | Background Sync STJ |
 | :--- | :--- | :---: | :---: |
@@ -209,7 +209,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.7`):** Inclusão mandatória do campo `"engine_version": "2.0.7"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.8`):** Inclusão mandatória do campo `"engine_version": "2.0.8"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**

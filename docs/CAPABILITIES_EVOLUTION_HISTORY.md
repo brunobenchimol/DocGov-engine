@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.7`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.8`)
 
 ---
 
@@ -10,7 +10,13 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.7`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.8`)
+
+### Patch `v2.0.8` — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F)
+- **PDF/OCR (`background_filter.ts`, `page_inspector.ts`, `image_extractor.ts`, `ocr.ts`, `pdf.ts`):** filtro físico de papel timbrado full-page (XObjects em todas as págs. + assinatura RGBA em amostra `BORN_DIGITAL` + miolo `15%–85%` com `darkPixelRatio <= 0.003`) aplicado **antes** de `scanned/hybrid`, PNG e OCR. `ocr.ts` isola streams estritamente por página (fallback só para PDF 1 pág. sem `/ObjStm`), reusa `extractLinesFromContentStream` (`TJ` coeso), aplica `evaluateOcrTextSanity` e reconstrói `allLines` em ordem de páginas.
+- **Cartografia & Hotspots (`cartography_heading_filters.ts`, `cartography_headings.ts`, `cartography.ts`, `cartography_hotspots_budget.ts`, `cartography_markdown.ts`, `master_index_sections.ts`):** rejeita sumário *dot-leader* (incl. pontos espaçados), exclui listas contíguas `>= 3` `ANEXO ...`, recombina `^\d{1,2}\.$` + ALL CAPS (`:` opcional) e omite rótulo fantasma (`section: ""`). `dossie_hotspots_*.md` remove duplicação `1.1`/`1.2` e reserva `>= 85%` de `18.432 B` às 14 Zonas (cota mínima + round-robin) e janelas `±12L`.
+- **DOCX & Integridade (`docx_xml_extractor.ts`, `dom_and_tags.ts`, `audit_view_formatter.ts`, `docx_media_extractor.ts`, `file_ingestion_worker.ts`, `subtable_checkbox_detector.ts`, `integrity_donor_rules.ts`, `integrity_scanner.ts`):** preserva `nestedTables` hierárquicas, extrai `word/media/*` filtrada (zero dep., ponteiros em `mapa_estrutural`, `assets` somados no `indice_mestre_caso.md`), remove 2 blocos mortos do worker (`470L -> ~370L`), corrige `vMerge`/par oposto `Sim`/`Não` e restringe regras de doador/checkbox em branco a `isPostCompile: true` sem strings de casos legados.
+- **Testes & `tools/list`:** 4 novas suítes `regression_v208_*.test.ts`, **`0 chars` de delta em `tools/list` (`docs = 6.866`, `all = 24.793`)**.
 
 ### Patch `v2.0.7` — Onda 1: Cartografia Agnóstica (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L`), Telemetria `§1` & `.md`/`.txt` no `bootstrap_case`
 - **3 Camadas Aditivas (`pdf_outline.ts`, `docx_styles_parser.ts`, `cartography_headings.ts`):** PDF mantém `inspectPages` (`ADR-E10`) intocado e adiciona `extractOutline` (1 chamada fora do loop), `fontSize` dominante, `commonObjs.bold` oportunista pós-`inspectPages` e `getStructTree()` fail-soft só quando `outline < 3`. DOCX resolve `word/styles.xml` (`w:name`, `w:basedOn`, `w:outlineLvl`, corrigindo `Ttulo1` PT-BR, protegendo `<w:numPr>` e marcando tabelas `isTableRow: true`). MD/TXT restringe headings explícitos a `#..######`. Fallback léxico avalia caixa original pré-`normalizeText()`, aceita capítulos ALL CAPS sem ponto (`7 JULGAMENTO`, `10 HABILITAÇÃO`) e bloqueia alíneas, datas, prosa quebrada, running headers e linhas `" | "`.

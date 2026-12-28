@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.7)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.8)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -20,10 +20,11 @@
 | **Patch `v2.0.4`** | `v2.0.4` | **Fundação `#17 docgov_audit_contract_lifecycle` (`act_issuance`, `Assert 38`, zero `.docx` hardcoded), Recalibração `ADR-E02` (`docs: 8k`, `market: 4k`, `juris: 4,5k`, `audit: 16,5k`, `all <= 30k`), `specs/audit_lifecycle.md` & Teste de Lote em `fill_docx_template`** | `[CONCLUÍDO]` |
 | **Patch `v2.0.5`** | `v2.0.5` | **Hotfix Pós-Smoke ACT (`ENG-10` em `inspect_doc` fora de `cases/`, Regra `3.4a` Consórcio Warning & Scanner `TABLE_COLUMN_COUNT_MISMATCH`)** — zero nova tool MCP (`0` bytes em `tools/list`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.6`** | `v2.0.6` | **Refactor Puro de Higiene Documental** — corte limpo para `mapa_estrutural_*.md` (sem Bloco 1.3), Radar `Z1..Z14` exclusivo em `dossie_hotspots_*.md` (incl. `.docx`), unificação `structural_map_path`/`dossie_hotspots_path`, `includeRadar`/`--no-radar` (`autoInspect: false` para radar) e fix determinístico `tcdf_wave3` | `[CONCLUÍDO]` |
-| **Patch `v2.0.7`** | `v2.0.7` | **Onda 1 — Cartografia Agnóstica de Precisão (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L` `offset_zero`), Densidade Forte `§3.2`, Telemetria de Volume em `§1`, Ingestão `.md`/`.txt` no `bootstrap_case` & `smoke:real` Multi-Órgão (`17/17`)** — `0 chars` de delta em `tools/list` (`24.793`) | `[STAGING / AGUARDANDO BLACK-BOX]` |
-| **Patch `v2.0.8`** | `v2.0.8` | **Onda 2 — Fan-Out Paralelo do `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
-| **Patch `v2.0.9`** | `v2.0.9` | **Onda 3 — Consolidação & Hardening Pós-Fan-Out** | `[PLANEJADO]` |
-| **Série `v2.0.10+`** | `v2.0.10+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
+| **Patch `v2.0.7`** | `v2.0.7` | **Onda 1 — Cartografia Agnóstica de Precisão (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L` `offset_zero`), Densidade Forte `§3.2`, Telemetria de Volume em `§1`, Ingestão `.md`/`.txt` no `bootstrap_case` & `smoke:real` Multi-Órgão (`17/17`)** — `0 chars` de delta em `tools/list` (`24.793`) | `[CONCLUÍDO]` |
+| **Patch `v2.0.8`** | `v2.0.8` | **Onda 1.5 — Saneamento Determinístico do Motor (Bugs A–F):** filtro físico de papel timbrado RGBA/XObject, OCR page-scoped (`ObjStm` guard + `TJ` coeso + sanity guard), higiene estrutural `outline_headings` & zero rótulo fantasma, orçamento balanceado `18 KB` em `dossie_hotspots`, tabelas aninhadas + mídia `word/media/*` em DOCX & `isPostCompile` em `integrity_scanner` (`0 chars` de delta em `tools/list`: `24.793`) | `[STAGING / AGUARDANDO BLACK-BOX]` |
+| **Patch `v2.0.9`** | `v2.0.9` | **Onda 2 — Fan-Out Paralelo do `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
+| **Patch `v2.0.10`** | `v2.0.10` | **Onda 3 — Auditores, Playbooks & Hardening Pós-Fan-Out** | `[PLANEJADO]` |
+| **Série `v2.0.11+`** | `v2.0.11+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
 | **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
 | **Patch `v2.1.1`** | `v2.1.1` | **Ponte Open-Data Econômico (`Assert 42`, `fetch_official_economic_indices` — `BACEN`/`IBGE`)** | `[PLANEJADO]` |
 | **Série `v2.2.x`** | `v2.2.x` | **Open Data (`fetch_supplier_integrity`, `fetch_cnpj_profile`) & Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m) — `Asserts 43–45`** | `[PLANEJADO]` |
@@ -72,16 +73,25 @@
 - [x] **2.0.6. Controle `includeRadar` (`--no-radar`) & Quiet `autoInspect`:** Flag opcional `includeRadar?: boolean` em `inspect_doc` e `bootstrap_case` (default `true`; mantém `impugnation_zones` no JSON bruto para `--diff`); `fill_docx_template` (`autoInspect: true`) passa `includeRadar: false` internamente.
 - [x] **2.0.6. Fixes Cirúrgicos & `tcdf_wave3`:** Drenagem determinística em `src/tools/juris/search_juris.ts` (sem alterar `tcdf_wave3.test.ts:369`), `bracket_coord` em MD/TXT (`text_markdown_pipeline.ts`), preservação de `dossie_hotspots_path`/`full_content_path` em `compactInspectionResult`, preenchimento de `structural_map_path` em `formatBootstrapCaseSyntheticResult` e aposentadoria do trimmer legado `< 900 B` em `document_pipelines.ts`.
 
-### PATCH `v2.0.7` — Fan-Out Paralelo do `ingestor_extractor` `[PLANEJADO]`
-- [ ] **2.0.7:** Fan-Out paralelo do `ingestor_extractor` para extração/ingestão de documentos em lote sobre o domínio `docs`.
+### PATCH `v2.0.7` — Onda 1: Cartografia Agnóstica (`ADR-E17`), Índice Panorâmico `18 KB`, Telemetria `§1` & `.md`/`.txt` `[CONCLUÍDO]`
+- [x] **2.0.7:** 3 camadas aditivas de headings, índice panorâmico `18.432 B` (`MD:L`), saneamento `§3.2`, telemetria de volume em `§1`, ingestão `.md`/`.txt` no `bootstrap_case` e `smoke:real` multi-órgão (`17/17`).
 
-### SÉRIE `v2.0.8+` — Realocação do Antigo Ciclo 3 (Pregoeiro & PoC) `[PLANEJADO]`
-- [ ] **2.0.8 (`Assert 39` — Pregoeiro em `audit`):**
+### PATCH `v2.0.8` — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F) `[STAGING / AGUARDANDO BLACK-BOX]`
+- [x] **2.0.8 (Bugs A–F):** filtro físico de papel timbrado RGBA/XObject (`background_filter.ts`), OCR page-scoped + `/ObjStm` guard + `TJ` coeso + guard anti-pulverização (`ocr.ts`), filtros estruturais `dot-leader`/listas de anexos/número quebrado (`cartography_heading_filters.ts`) + fim de rótulo fantasma em `matriz_zonas_caso.md`, orçamento balanceado round-robin `>= 85%` em `dossie_hotspots_*.md` (`cartography_hotspots_budget.ts`), tabelas aninhadas + extração filtrada `word/media/*` (`docx_media_extractor.ts`) + limpeza dos 2 blocos mortos do `file_ingestion_worker.ts`, fix `vMerge` em `subtable_checkbox_detector.ts` e gate `isPostCompile` em `integrity_donor_rules.ts`. `0 chars` de delta em `tools/list` (`docs = 6.866`, `all = 24.793`).
+
+### PATCH `v2.0.9` — Onda 2: Fan-Out Paralelo do `ingestor_extractor` `[PLANEJADO]`
+- [ ] **2.0.9:** Fan-Out paralelo do `ingestor_extractor` para extração/ingestão de documentos em lote sobre o domínio `docs`.
+
+### PATCH `v2.0.10` — Onda 3: Auditores, Playbooks & Hardening Pós-Fan-Out `[PLANEJADO]`
+- [ ] **2.0.10:** Consolidação de auditores, playbooks e hardening pós-fan-out.
+
+### SÉRIE `v2.0.11+` — Realocação do Antigo Ciclo 3 (Pregoeiro & PoC) `[PLANEJADO]`
+- [ ] **2.0.11 (`Assert 39` — Pregoeiro em `audit`):**
   - **Impedimentos Objetivos (Art. 14 Lei 14.133/2021 & Art. 38 Lei 13.303/2016):** Sanção vigente no CNPJ ou sócio majoritário, autoria de projeto (básico/executivo/TR) e vínculo funcional impeditivo.
   - **Travas Aritméticas ME/EPP (Art. 4º, §§ 1º–2º Lei 14.133/2021 & LC 123/2006):** Bloqueio quando valor estimado do lote ou soma de contratos declarados no ano-calendário exceder `R$ 4.800.000,00`.
   - **Consistência do Balanço Patrimonial (Art. 69 Lei 14.133/2021):** Equação fundamental em centavos inteiros (`number` + `Math.round`: `Ativo == Passivo + Patrimônio Líquido`) e autenticação documental (`ECD` ou Junta Comercial sem falso positivo tributário).
   - **Subcontratação Ilícita (Art. 122) & `audit_coverage` em `state/`:** Bloqueio sobre parcela principal habilitatória, impedimento do subcontratado (Art. 122, § 3º) e relatório em disco preservando MCP `POINTER <= 1800/2048 B`.
-- [ ] **2.0.9 (`Assert 40` — `PoC` Dual-Mode em `audit`):** Visão do Órgão e Inteligência Competitiva/Defesa no edital; seleção exclusiva do 1º colocado provisório na fase externa com `Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`; travas TCU `[POC_ALL_BIDDERS_BURDEN_BLOCK]` e `[POC_SUBJECTIVE_CRITERIA_BLOCK]`.
+- [ ] **2.0.12 (`Assert 40` — `PoC` Dual-Mode em `audit`):** Visão do Órgão e Inteligência Competitiva/Defesa no edital; seleção exclusiva do 1º colocado provisório na fase externa com `Roteiro_e_Laudo_Pericial_PoC.docx/.pdf`; travas TCU `[POC_ALL_BIDDERS_BURDEN_BLOCK]` e `[POC_SUBJECTIVE_CRITERIA_BLOCK]`.
 
 ### SÉRIE `v2.1.x` — Ciclo de Vida Contratual Consolidado (Pós-Contratação Pura) & Ponte Open-Data Econômico `[PLANEJADO]`
 - [ ] **2.1.0 (`Assert 41` — Ciclo de Vida Contratual Consolidado em `src/contract_lifecycle/`):** Expansão estritamente **pós-contratação** (sem migração): além de `act_issuance`, absorve `closure_trd` (Encerramento/TRD) e `mutability_readjustment` (Repactuação DEMO em centavos inteiros Art. 135, Fato do Príncipe Tributário Objetivo `ISS`/`PIS`/`COFINS`/`CPRB` Art. 134, Revisão/Reequilíbrio Híbrido e Reajuste interregno 12 meses).

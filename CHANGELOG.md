@@ -6,6 +6,25 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.8] - 2026-12-28 — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F)
+
+### Fixed
+- **Bug A — Filtro Físico de Papel Timbrado Full-Page (`src/utils/pdf/background_filter.ts`, `page_inspector.ts`, `image_extractor.ts`, `src/utils/pdf.ts`):** conta XObjects `key` em todas as páginas (incl. `BORN_DIGITAL`) via `page.getOperatorList()`, compara assinatura `(width, height, sha256)` contra amostra de 2–3 páginas `BORN_DIGITAL`, inspeciona fisicamente o miolo `15%–85%` em RGBA nativo da `unpdf` (`nearWhiteOrTransparentRatio >= 0.985 && darkPixelRatio <= 0.003 && luminanceStdDev <= 25`) e reclassifica páginas **antes** de `scanned_pages_detected`, `hybrid_scan_pages`, geração de PNG em `assets/` e disparo de `executeHeadlessOcr`.
+- **Bug B — Isolamento Estrito de Página + `TJ` Coeso + Guard Anti-Pulverização (`src/core/ocr.ts`, `src/utils/pdf/stream_fallback.ts`, `src/utils/pdf.ts`):** vincula streams estritamente aos IDs `/Contents`/`/Form` da página alvo (sem varrer `decodedStreams` ou XML/XMP global); fallback de streams locais restrito a PDF sintético de página única sem `/ObjStm` (`totalPages <= 1 && !hasObjStm`); reutiliza `extractLinesFromContentStream` para concatenar arrays `TJ`; adiciona `evaluateOcrTextSanity` anti-pulverização; reconstrói `allLines` em ordem monotônica de páginas após mesclagem OCR.
+- **Bug C — Higiene Estrutural de Headings & Fim do Rótulo Fantasma (`src/core/cartography_heading_filters.ts`, `cartography_headings.ts`, `cartography.ts`, `master_index_sections.ts`):** extrai módulo de filtros (aliviando `cartography_headings.ts`), rejeita sumários *dot-leader* (incl. pontos espaçados), exclui listas contíguas `>= 3` `ANEXO ...` na mesma página, recombina `^\d{1,2}\.$` + ALL CAPS com `:` final opcional e substitui `"INICIO_DOCUMENTO"` por `""` omitindo `[RÓTULO]` fantasma em `matriz_zonas_caso.md` e guardando `Z12`.
+- **Bug D — Orçamento Balanceado em `dossie_hotspots_*.md` (`src/core/cartography_hotspots_budget.ts`, `cartography_markdown.ts`, `docx_radar_artifact.ts`, `non_docx_pipeline.ts`, `text_markdown_pipeline.ts`):** remove a duplicação integral dos Blocos `1.1`/`1.2` (ponteiro compacto de 1 linha para `mapa_estrutural_<stem>.md`) e reserva `>= 85%` dos `18.432 B` às 14 Zonas (cota mínima de 1 hit por zona ativa + round-robin) e ao Bloco 2 (`±12L` com priorização de cobertura de zonas).
+- **Bug E — Tabelas Aninhadas, Mídia `word/media/*` em DOCX & Limpeza de `file_ingestion_worker.ts`:** preserva `nestedTables?: TableInfo[]` em `TableCellInfo` (sem achatar `tables[]` raiz) com renderização hierárquica `[T{i}.R{r}.C{c} > NestedTbl#{n}.R{nr}.C{nc}]`, guard em `extractCellText`, novo `src/tools/inspect/docx_media_extractor.ts` (zero dep. externa, ignora header/footer/`<w:background>`/ícones `< 120px` ou `< 20.000px²` ou `< 2.048 B`, deduplica SHA-256, lista ponteiros compactos no `mapa_estrutural_<stem>.md`, propaga `assets_extracted_count` em `bootstrap_case` e `indice_mestre_caso.md`) e remove os 2 blocos mortos `.md/.txt` de `file_ingestion_worker.ts`.
+- **Bug F — Checkbox `vMerge` & Fronteira `isPostCompile` (`src/tools/inspect/subtable_checkbox_detector.ts`, `integrity_donor_rules.ts`, `integrity_scanner.ts`, `inspect.ts`, `fill_template.ts`, `audit_view_formatter.ts`):** corrige `adjRow` para exigir mesma coluna física, par oposto `Sim`/`Não` e fronteira de `vMerge`/prompt próprio; extrai `integrity_donor_rules.ts` sem strings hardcoded de casos legados; restringe regras de doador e checkboxes em branco (`HIGH`) a `isPostCompile: true` (`fill_docx_template`), mantendo `audit_view_formatter.ts` sem reexecutar alertas de doador em insumos brutos.
+
+### Added
+- **4 Novas Suítes de Regressão Sintética (`test/docs/regression_v208_*.test.ts`):** cobrem Bugs A–F (papel timbrado/RGBA/`darkPixelRatio`/OCR page-scoped/`/ObjStm`, dot-leader/anexos/número quebrado/rótulo fantasma, PDF 95 págs. `<= 18.432 B` balanceado, tabelas aninhadas/mídia DOCX/`vMerge`/`isPostCompile=false`).
+
+### Changed
+- **`tools/list` Inalterado:** **`0 chars` de delta** (`docs = 6.866`, `all = 24.793`).
+- **`ROADMAP.md`:** `v2.0.7` marcado `[CONCLUÍDO]` e shift `+1` aplicado (`v2.0.8` Saneamento A–F, `v2.0.9` Onda 2 Fan-Out, `v2.0.10` Onda 3 Auditores/Playbooks, `v2.0.11+` Ciclo 3, `v2.1.0` Lifecycle).
+
+---
+
 ## [2.0.7] - 2026-12-27 — Onda 1: Cartografia Agnóstica (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L`), Telemetria `§1` & `.md`/`.txt` no `bootstrap_case`
 
 ### Added
