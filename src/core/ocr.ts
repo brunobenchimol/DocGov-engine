@@ -1,8 +1,11 @@
 import { inflateSync, unzipSync } from "node:zlib";
 import { sanitizeControlChars } from "../utils/text.ts";
+import { extractLinesFromContentStream } from "../utils/pdf/stream_fallback.ts";
 
 const NON_TEXT_STREAM_DICT_RE =
   /\/Subtype\s*\/Image\b|\/(?:DCTDecode|JPXDecode|JBIG2Decode|CCITTFaxDecode)\b|\/FontFile\d*\b/i;
+
+const OBJ_STM_RE = /\/Type\s*\/ObjStm\b/i;
 
 function isLikelyTextStream(content: string): boolean {
   if (!content) return false;
@@ -11,7 +14,11 @@ function isLikelyTextStream(content: string): boolean {
   for (let i = 0; i < sample.length; i++) {
     const code = sample.charCodeAt(i);
     if (
-      (code <= 0x08 || code === 0x0b || code === 0x0c || (code >= 0x0e && code <= 0x1f) || code === 0x7f)
+      code <= 0x08 ||
+      code === 0x0b ||
+      code === 0x0c ||
+      (code >= 0x0e && code <= 0x1f) ||
+      code === 0x7f
     ) {
       ctrlCount++;
     }
@@ -19,13 +26,249 @@ function isLikelyTextStream(content: string): boolean {
   return ctrlCount / sample.length < 0.05;
 }
 
-// ============================================================================
-// Pipeline OCR Headless para PDFs Escaneados — Marco 5.3
-// ============================================================================
+interface ParsedPdfObject {
+  id: number;
+  body: string;
+  dict: string;
+  decodedStream: string | null;
+  isNonTextStream: boolean;
+}
+
+function decodeStreamBody(dict: string, rawBody: string): string {
+  if (/\/FlateDecode\b/.test(dict)) {
+    const streamBuf = Buffer.from(rawBody, "latin1");
+    try {
+      return unzipSync(streamBuf).toString("latin1");
+    } catch {
+      try {
+        return inflateSync(streamBuf).toString("latin1");
+      } catch {
+        return "";
+      }
+    }
+  }
+  return rawBody;
+}
+
+function parsePdfObjects(rawLatin1: string): Map<number, ParsedPdfObject> {
+  const objects = new Map<number, ParsedPdfObject>();
+  const objRe = /(?:^|[\r\n])(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj\b/g;
+  let m: RegExpExecArray | null;
+
+  while ((m = objRe.exec(rawLatin1)) !== null) {
+    const id = parseInt(m[1], 10);
+    const body = m[2] || "";
+    const streamMatch = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/.exec(body);
+    let dict = "";
+    let decodedStream: string | null = null;
+    let isNonTextStream = false;
+
+    if (streamMatch) {
+      dict = streamMatch[1] || "";
+      const rawStream = streamMatch[2] || "";
+      if (NON_TEXT_STREAM_DICT_RE.test(dict)) {
+        isNonTextStream = true;
+      } else {
+        const decoded = decodeStreamBody(dict, rawStream);
+        if (decoded && isLikelyTextStream(decoded)) {
+          decodedStream = decoded;
+        }
+      }
+    } else {
+      const dictMatch = /<<([\s\S]*?)>>/.exec(body);
+      dict = dictMatch ? dictMatch[1] : "";
+    }
+
+    objects.set(id, { id, body, dict, decodedStream, isNonTextStream });
+  }
+
+  return objects;
+}
+
+function extractRefIds(fragment: string): number[] {
+  const ids: number[] = [];
+  const re = /(\d+)\s+\d+\s+R\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(fragment)) !== null) {
+    ids.push(parseInt(m[1], 10));
+  }
+  return ids;
+}
+
+function collectFormXObjectStreamIds(
+  resDictOrBody: string,
+  objects: Map<number, ParsedPdfObject>,
+  targetSet: Set<number>,
+  visited: Set<number>
+): void {
+  const xObjDirect = /\/XObject\s*<<([\s\S]*?)>>/.exec(resDictOrBody);
+  const xObjRef = /\/XObject\s+(\d+)\s+\d+\s+R\b/.exec(resDictOrBody);
+  const xObjText = xObjDirect
+    ? xObjDirect[1]
+    : xObjRef
+      ? objects.get(parseInt(xObjRef[1], 10))?.dict || ""
+      : "";
+  if (!xObjText) return;
+
+  for (const xId of extractRefIds(xObjText)) {
+    if (visited.has(xId)) continue;
+    visited.add(xId);
+    const obj = objects.get(xId);
+    if (!obj || obj.isNonTextStream) continue;
+    if (/\/Subtype\s*\/Form\b/i.test(obj.dict)) {
+      targetSet.add(xId);
+      collectFormXObjectStreamIds(obj.dict, objects, targetSet, visited);
+    }
+  }
+}
+
+function buildPageStreamOwnershipMap(
+  objects: Map<number, ParsedPdfObject>,
+  rawLatin1: string
+): { pageToStreamIds: Map<number, Set<number>>; totalPages: number } {
+  const pageToStreamIds = new Map<number, Set<number>>();
+  let rootPagesId: number | null = null;
+
+  for (const obj of objects.values()) {
+    if (/\/Type\s*\/Catalog\b/.test(obj.dict)) {
+      const m = /\/Pages\s+(\d+)\s+\d+\s+R\b/.exec(obj.dict);
+      if (m) {
+        rootPagesId = parseInt(m[1], 10);
+        break;
+      }
+    }
+  }
+  if (rootPagesId === null) {
+    for (const obj of objects.values()) {
+      if (/\/Type\s*\/Pages\b/.test(obj.dict) && !/\/Parent\b/.test(obj.dict)) {
+        rootPagesId = obj.id;
+        break;
+      }
+    }
+  }
+
+  let totalPages = 0;
+  if (rootPagesId !== null) {
+    const visitedNodes = new Set<number>();
+    let pageCounter = 0;
+
+    const walkPages = (nodeId: number) => {
+      if (visitedNodes.has(nodeId)) return;
+      visitedNodes.add(nodeId);
+      const node = objects.get(nodeId);
+      if (!node) return;
+
+      const kidsMatch = /\/Kids\s*\[([\s\S]*?)\]/.exec(node.dict);
+      if (kidsMatch) {
+        for (const kidId of extractRefIds(kidsMatch[1])) {
+          walkPages(kidId);
+        }
+        return;
+      }
+
+      if (/\/Type\s*\/Page\b/.test(node.dict)) {
+        pageCounter++;
+        const owned = new Set<number>();
+        const contentsArr = /\/Contents\s*\[([\s\S]*?)\]/.exec(node.dict);
+        const contentsSingle = /\/Contents\s+(\d+)\s+\d+\s+R\b/.exec(node.dict);
+        if (contentsArr) {
+          for (const cid of extractRefIds(contentsArr[1])) owned.add(cid);
+        } else if (contentsSingle) {
+          owned.add(parseInt(contentsSingle[1], 10));
+        }
+
+        const resRef = /\/Resources\s+(\d+)\s+\d+\s+R\b/.exec(node.dict);
+        const resSource = resRef
+          ? objects.get(parseInt(resRef[1], 10))?.dict || ""
+          : node.dict;
+        collectFormXObjectStreamIds(resSource, objects, owned, new Set());
+        pageToStreamIds.set(pageCounter, owned);
+      }
+    };
+
+    walkPages(rootPagesId);
+    totalPages = pageCounter;
+  }
+
+  if (totalPages === 0) {
+    const countMatch = /\/Count\s+(\d+)\b/.exec(rawLatin1);
+    if (countMatch) {
+      totalPages = parseInt(countMatch[1], 10);
+    } else {
+      const pageTypeMatches = rawLatin1.match(/\/Type\s*\/Page\b(?!s)/g);
+      totalPages = pageTypeMatches ? pageTypeMatches.length : 1;
+    }
+  }
+
+  return { pageToStreamIds, totalPages };
+}
 
 /**
- * Extrai texto embutido ou camadas de OCR ocultas de streams PDF.
- * Funciona 100% standalone e offline dentro do binário Bun (sem dependências de SO).
+ * Guard determinístico anti-pulverização: descarta OCR corrompido com alta
+ * fração de fragmentos curtos (< 5 chars) ou ruído estrutural não-verbal.
+ */
+export function evaluateOcrTextSanity(lines: string[]): {
+  ok: boolean;
+  reason?: string;
+} {
+  const alphaLines = lines.filter((l) => /[A-Za-zÀ-ÿ0-9]/.test(l));
+  if (alphaLines.length === 0) return { ok: false, reason: "empty" };
+  if (alphaLines.length < 6) return { ok: true };
+
+  let shortCount = 0;
+  let totalLen = 0;
+  let garbledCount = 0;
+  const validCharRe = /[A-Za-zÀ-ÿ0-9\s.,;:/\-()R$%ºª°"'–—]/g;
+
+  for (const line of alphaLines) {
+    const t = line.trim();
+    totalLen += t.length;
+    if (t.length < 5) shortCount++;
+    const matched = t.match(validCharRe);
+    const validCount = matched ? matched.length : 0;
+    if (t.length > 0 && (t.length - validCount) / t.length > 0.45) {
+      garbledCount++;
+    }
+  }
+
+  const shortRatio = shortCount / alphaLines.length;
+  const avgLen = totalLen / alphaLines.length;
+  const garbledRatio = garbledCount / alphaLines.length;
+
+  if (shortRatio >= 0.45 || avgLen < 6) {
+    return {
+      ok: false,
+      reason: `pulverized_fragments(shortRatio=${shortRatio.toFixed(2)},avgLen=${avgLen.toFixed(1)})`,
+    };
+  }
+  if (garbledRatio >= 0.4) {
+    return { ok: false, reason: `high_noise(garbledRatio=${garbledRatio.toFixed(2)})` };
+  }
+  return { ok: true };
+}
+
+function pushUniqueSequential(target: string[], raw: string): void {
+  const clean = sanitizeControlChars(raw).replace(/\s+/g, " ").trim();
+  if (!clean) return;
+  if (target.length > 0 && target[target.length - 1] === clean) return;
+  target.push(clean);
+}
+
+function extractExplicitPageMarkers(source: string, pageNum: number, target: string[]): void {
+  const re = new RegExp(
+    `(?:OCR_PAGE_${pageNum}|OCR_PAGINA_${pageNum}|PAGE_${pageNum}_OCR):?\\s*([^\\r\\n/<>]+)`,
+    "gi"
+  );
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    pushUniqueSequential(target, m[1]);
+  }
+}
+
+/**
+ * Extrai texto embutido ou camadas de OCR ocultas de streams PDF com
+ * isolamento estrito por página, decodificação TJ coesa e guard anti-pulverização.
+ * Funciona 100% standalone e offline dentro do binário Bun.
  */
 export async function executeHeadlessOcr(
   pdfBuffer: Buffer,
@@ -37,102 +280,49 @@ export async function executeHeadlessOcr(
   }
 
   const rawLatin1 = pdfBuffer.toString("latin1");
+  const hasObjStm = OBJ_STM_RE.test(rawLatin1);
+  const objects = parsePdfObjects(rawLatin1);
+  const { pageToStreamIds, totalPages } = buildPageStreamOwnershipMap(objects, rawLatin1);
 
-  // 1. Procura por streams de texto ou OCR embutido nos objetos do PDF
-  const streamRegex = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  let match: RegExpExecArray | null;
-  const decodedStreams: string[] = [];
+  const allowSinglePageFallback =
+    pageToStreamIds.size === 0 && totalPages <= 1 && !hasObjStm;
 
-  while ((match = streamRegex.exec(rawLatin1)) !== null) {
-    const dict = match[1] || "";
-    const rawBody = match[2] || "";
-    if (NON_TEXT_STREAM_DICT_RE.test(dict)) {
-      continue;
-    }
-    let decoded = rawBody;
-
-    if (/\/FlateDecode\b/.test(dict)) {
-      const streamBuf = Buffer.from(rawBody, "latin1");
-      try {
-        decoded = unzipSync(streamBuf).toString("latin1");
-      } catch {
-        try {
-          decoded = inflateSync(streamBuf).toString("latin1");
-        } catch {
-          decoded = "";
-        }
-      }
-    }
-
-    if (decoded && decoded.length > 0 && isLikelyTextStream(decoded)) {
-      decodedStreams.push(decoded);
-    }
-  }
-
-  // 2. Procura marcas de texto OCR, comentários ou metadados de texto para as páginas escaneadas
   for (const pageNum of scannedPages) {
     const pageLines: string[] = [];
+    const ownedIds = pageToStreamIds.get(pageNum);
 
-    // Estratégia A: Procura padrões de texto OCR embutido nos streams descomprimidos
-    for (const stream of decodedStreams) {
-      // Procura marcações explícitas de OCR ou texto embutido em camadas gráficas
-      const ocrMatches = stream.match(/\((?:\\.|[^\\()])*\)\s*(?:Tj|')|\[(?:\\.|[^\[\]])*\]\s*TJ/g);
-      if (ocrMatches && ocrMatches.length > 0) {
-        for (const token of ocrMatches) {
-          const innerMatches = token.match(/\((?:\\.|[^\\()])*\)/g) || [];
-          for (const m of innerMatches) {
-            const decodedLiteral = m
-              .slice(1, -1)
-              .replace(/\\([0-7]{1,3}|.)/g, (_, esc: string) =>
-                /^[0-7]{1,3}$/.test(esc) ? String.fromCharCode(parseInt(esc, 8)) : esc
-              );
-            const clean = sanitizeControlChars(decodedLiteral).trim();
-            if (clean.length > 2 && !pageLines.includes(clean)) {
-              pageLines.push(clean);
-            }
-          }
+    if (ownedIds && ownedIds.size > 0) {
+      // Isolamento estrito: lê SOMENTE streams pertencentes à página solicitada
+      for (const sid of ownedIds) {
+        const obj = objects.get(sid);
+        if (!obj || obj.isNonTextStream || !obj.decodedStream) continue;
+        for (const line of extractLinesFromContentStream(obj.decodedStream)) {
+          pushUniqueSequential(pageLines, line);
         }
+        extractExplicitPageMarkers(obj.decodedStream, pageNum, pageLines);
       }
-
-      // Procura texto em metadados XML/XMP ou texto em formato chave/valor
-      const xmlMatches = stream.match(/<(?:dc:description|pdf:Keywords|xmp:Description)>([\s\S]*?)<\//gi);
-      if (xmlMatches) {
-        for (const xm of xmlMatches) {
-          const val = sanitizeControlChars(xm.replace(/<[^>]+>/g, "")).trim();
-          if (val && !pageLines.includes(val)) {
-            pageLines.push(val);
-          }
+    } else if (allowSinglePageFallback) {
+      // Fallback exclusivo para PDF sintético de página única sem /ObjStm
+      const streamRegex = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g;
+      let match: RegExpExecArray | null;
+      while ((match = streamRegex.exec(rawLatin1)) !== null) {
+        const dict = match[1] || "";
+        if (NON_TEXT_STREAM_DICT_RE.test(dict)) continue;
+        const decoded = decodeStreamBody(dict, match[2] || "");
+        if (!decoded || !isLikelyTextStream(decoded)) continue;
+        for (const line of extractLinesFromContentStream(decoded)) {
+          pushUniqueSequential(pageLines, line);
         }
-      }
-
-      // Procura padrão de OCR sintético nos metadados do documento: "OCR_PAGE_<num>: <texto>"
-      const ocrPageRegex = new RegExp(`(?:OCR_PAGE_${pageNum}|OCR_PAGINA_${pageNum}|PAGE_${pageNum}_OCR):?\\s*(.+)`, "gi");
-      let pageMatch: RegExpExecArray | null;
-      while ((pageMatch = ocrPageRegex.exec(stream)) !== null) {
-        const textFound = sanitizeControlChars(pageMatch[1]).trim();
-        if (textFound && !pageLines.includes(textFound)) {
-          pageLines.push(textFound);
-        }
+        extractExplicitPageMarkers(decoded, pageNum, pageLines);
       }
     }
 
-    // Estratégia B: Se nenhuma camada OCR pré-existente foi encontrada nos streams,
-    // analisa o corpo bruto do PDF buscando metadados de imagem escaneada
+    // Estratégia B: comentários/marcadores explícitos específicos desta página
     if (pageLines.length === 0) {
-      const pageOcrRegex = new RegExp(
-        `(?:OCR_PAGE_${pageNum}|OCR_PAGINA_${pageNum}|PAGE_${pageNum}_OCR):?\\s*([^\\r\\n/<>]+)`,
-        "gi"
-      );
-      let m: RegExpExecArray | null;
-      while ((m = pageOcrRegex.exec(rawLatin1)) !== null) {
-        const found = sanitizeControlChars(m[1]).trim();
-        if (found && !pageLines.includes(found)) {
-          pageLines.push(found);
-        }
-      }
+      extractExplicitPageMarkers(rawLatin1, pageNum, pageLines);
     }
 
-    if (pageLines.length > 0) {
+    if (pageLines.length > 0 && evaluateOcrTextSanity(pageLines).ok) {
       results.set(pageNum, pageLines);
     }
   }

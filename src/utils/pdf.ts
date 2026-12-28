@@ -251,43 +251,50 @@ export async function extractPdfPages(
 
     for (const [pageNum, ocrLines] of ocrMap.entries()) {
       if (ocrLines && ocrLines.length > 0) {
-        ocrPagesApplied.push(pageNum);
         const targetPage = pages.find((p) => p.pageNumber === pageNum);
-        if (targetPage) {
-          const existingChars = targetPage.lines.reduce(
-            (acc, l) => acc + l.text.length,
-            0
-          );
-          if (existingChars < 25) {
-            for (const oldLine of targetPage.lines) {
-              const idx = allLines.indexOf(oldLine);
-              if (idx !== -1) allLines.splice(idx, 1);
-            }
-            targetPage.lines = [];
+        if (!targetPage) continue;
+        const addedItems: PdfLineItem[] = [];
+        for (const rawLine of ocrLines) {
+          for (const subLine of rawLine.split(/\r?\n/)) {
+            const text = sanitizeControlChars(subLine).replace(/\s+/g, " ").trim();
+            if (!text) continue;
+            addedItems.push({
+              page: pageNum,
+              line: 0,
+              coord: "",
+              bracket_coord: "",
+              text,
+            });
           }
-          for (const rawLine of ocrLines) {
-            for (const subLine of rawLine.split(/\r?\n/)) {
-              const text = sanitizeControlChars(subLine).replace(/\s+/g, " ").trim();
-              if (!text) continue;
-              globalLineCounter++;
-              const coord = formatPdfCoord(pageNum, globalLineCounter);
-              const bracket_coord = `[${coord}]`;
-              const lineItem: PdfLineItem = {
-                page: pageNum,
-                line: globalLineCounter,
-                coord,
-                bracket_coord,
-                text,
-              };
-              targetPage.lines.push(lineItem);
-              allLines.push(lineItem);
-            }
-          }
+        }
+        if (addedItems.length === 0) continue;
+        ocrPagesApplied.push(pageNum);
+        const existingChars = targetPage.lines.reduce(
+          (acc, l) => acc + l.text.length,
+          0
+        );
+        if (existingChars < 25) {
+          targetPage.lines = addedItems;
+        } else {
+          targetPage.lines.push(...addedItems);
         }
       }
     }
+
     if (ocrPagesApplied.length > 0) {
       ocrApplied = true;
+      // Reconstrói allLines preservando estritamente a ordem das páginas e coordenadas Lxxxx
+      allLines.length = 0;
+      globalLineCounter = 0;
+      for (const pInfo of pages) {
+        for (const item of pInfo.lines) {
+          globalLineCounter++;
+          item.line = globalLineCounter;
+          item.coord = formatPdfCoord(pInfo.pageNumber, globalLineCounter);
+          item.bracket_coord = `[${item.coord}]`;
+          allLines.push(item);
+        }
+      }
     }
   }
 

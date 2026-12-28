@@ -57,7 +57,7 @@ function decodePdfLiteralString(raw: string): string {
   return sanitizeControlChars(out);
 }
 
-function extractLinesFromContentStream(streamContent: string): string[] {
+export function extractLinesFromContentStream(streamContent: string): string[] {
   const lines: string[] = [];
   let currentLine = "";
 
