@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { extractPdfPages } from "../../src/utils/pdf.ts";
+import { createSyntheticPdfBuffer } from "../../src/utils/pdf/stream_fallback.ts";
 import { isHollowBorderBackgroundRgba } from "../../src/utils/pdf/background_filter.ts";
 import { evaluateOcrTextSanity, executeHeadlessOcr } from "../../src/core/ocr.ts";
 
@@ -310,5 +311,28 @@ endobj
     expect(extraction.scanned_pages_detected).toContain(1);
     expect(extraction.hybrid_scan_pages).toContain(1);
     expect(extraction.extracted_images?.length).toBe(1);
+  });
+
+  it("B3. Assert 19.1: PDF 4 págs. plain-text com /Resources << /Font << ... >> >> (Pág. 2 vazia + Pág. 3 com 19 chars)", async () => {
+    const buf = createSyntheticPdfBuffer([
+      ["Clausula Primeira do Edital do ORGAO_CONTRATANTE com texto nativo completo e valido."],
+      [],
+      ["Scan Pg.3 - Rubrica"],
+      ["Clausula Final de encerramento formal do documento do ORGAO_CONTRATANTE."],
+    ]);
+
+    const extraction = await extractPdfPages(buf);
+    expect(extraction.scanned_pages_detected).toContain(2);
+    expect(extraction.scanned_pages_detected).toContain(3);
+    expect(extraction.ocr_applied).toBe(true);
+    expect(extraction.ocr_pages).toContain(3);
+
+    const p2 = extraction.pages.find((p) => p.pageNumber === 2);
+    const p3 = extraction.pages.find((p) => p.pageNumber === 3);
+    expect(p2?.lines.length ?? 0).toBe(0);
+    expect(p2?.lines.map((l) => l.text).join(" ") ?? "").not.toContain("Clausula Primeira");
+    expect(p2?.lines.map((l) => l.text).join(" ") ?? "").not.toContain("Clausula Final");
+    expect(p3?.lines.map((l) => l.text).join(" ") ?? "").toContain("Scan Pg.3 - Rubrica");
+    expect(extraction.ocr_pages).not.toContain(2);
   });
 });

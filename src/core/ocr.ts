@@ -50,6 +50,61 @@ function decodeStreamBody(dict: string, rawBody: string): string {
   return rawBody;
 }
 
+/**
+ * Extrai o dicionário PDF de nível superior `<< ... >>` respeitando
+ * aninhamento (ex.: `/Resources << /Font << /F1 3 0 R >> >>`) e strings `(...)`.
+ */
+function extractTopLevelPdfDict(
+  source: string,
+  fromIndex: number = 0
+): { dict: string; endIndex: number } | null {
+  const start = source.indexOf("<<", fromIndex);
+  if (start === -1) return null;
+
+  let depth = 0;
+  let i = start;
+  let inLiteral = false;
+  let escaped = false;
+
+  while (i < source.length) {
+    const ch = source[i];
+    if (inLiteral) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === ")") {
+        inLiteral = false;
+      }
+      i++;
+      continue;
+    }
+
+    if (ch === "(") {
+      inLiteral = true;
+      i++;
+      continue;
+    }
+
+    if (ch === "<" && source[i + 1] === "<") {
+      depth++;
+      i += 2;
+      continue;
+    }
+    if (ch === ">" && source[i + 1] === ">") {
+      depth--;
+      if (depth === 0) {
+        return { dict: source.slice(start + 2, i), endIndex: i + 2 };
+      }
+      i += 2;
+      continue;
+    }
+    i++;
+  }
+
+  return null;
+}
+
 function parsePdfObjects(rawLatin1: string): Map<number, ParsedPdfObject> {
   const objects = new Map<number, ParsedPdfObject>();
   const objRe = /(?:^|[\r\n])(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj\b/g;
@@ -58,25 +113,25 @@ function parsePdfObjects(rawLatin1: string): Map<number, ParsedPdfObject> {
   while ((m = objRe.exec(rawLatin1)) !== null) {
     const id = parseInt(m[1], 10);
     const body = m[2] || "";
-    const streamMatch = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/.exec(body);
-    let dict = "";
+    const parsedDict = extractTopLevelPdfDict(body);
+    const dict = parsedDict ? parsedDict.dict : "";
     let decodedStream: string | null = null;
     let isNonTextStream = false;
 
-    if (streamMatch) {
-      dict = streamMatch[1] || "";
-      const rawStream = streamMatch[2] || "";
-      if (NON_TEXT_STREAM_DICT_RE.test(dict)) {
-        isNonTextStream = true;
-      } else {
-        const decoded = decodeStreamBody(dict, rawStream);
-        if (decoded && isLikelyTextStream(decoded)) {
-          decodedStream = decoded;
+    if (parsedDict) {
+      const afterDict = body.slice(parsedDict.endIndex);
+      const streamMatch = /^\s*stream\r?\n([\s\S]*?)(?:\r?\n)?endstream\b/.exec(afterDict);
+      if (streamMatch) {
+        const rawStream = streamMatch[1] || "";
+        if (NON_TEXT_STREAM_DICT_RE.test(dict)) {
+          isNonTextStream = true;
+        } else {
+          const decoded = decodeStreamBody(dict, rawStream);
+          if (decoded && isLikelyTextStream(decoded)) {
+            decodedStream = decoded;
+          }
         }
       }
-    } else {
-      const dictMatch = /<<([\s\S]*?)>>/.exec(body);
-      dict = dictMatch ? dictMatch[1] : "";
     }
 
     objects.set(id, { id, body, dict, decodedStream, isNonTextStream });
@@ -101,13 +156,18 @@ function collectFormXObjectStreamIds(
   targetSet: Set<number>,
   visited: Set<number>
 ): void {
-  const xObjDirect = /\/XObject\s*<<([\s\S]*?)>>/.exec(resDictOrBody);
-  const xObjRef = /\/XObject\s+(\d+)\s+\d+\s+R\b/.exec(resDictOrBody);
-  const xObjText = xObjDirect
-    ? xObjDirect[1]
-    : xObjRef
-      ? objects.get(parseInt(xObjRef[1], 10))?.dict || ""
-      : "";
+  const xObjKey = /\/XObject\b/.exec(resDictOrBody);
+  let xObjText = "";
+  if (xObjKey) {
+    const afterKey = resDictOrBody.slice(xObjKey.index + xObjKey[0].length);
+    const directDict = /^\s*<</.test(afterKey) ? extractTopLevelPdfDict(afterKey) : null;
+    const xObjRef = /^\s*(\d+)\s+\d+\s+R\b/.exec(afterKey);
+    if (directDict) {
+      xObjText = directDict.dict;
+    } else if (xObjRef) {
+      xObjText = objects.get(parseInt(xObjRef[1], 10))?.dict || "";
+    }
+  }
   if (!xObjText) return;
 
   for (const xId of extractRefIds(xObjText)) {
