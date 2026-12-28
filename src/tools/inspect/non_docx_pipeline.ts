@@ -309,14 +309,22 @@ export async function inspectPdfDocument(
 
     if (options.includeRadar !== false) {
       dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
+      const budgetBlock = budgetAudit.has_budget_table
+        ? "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit)
+        : "";
+      const budgetBytes = budgetBlock ? Buffer.byteLength(budgetBlock, "utf8") : 0;
       let dossieMd = generateHotspotsDossierMarkdown(
         basename(resolvedDocx),
         extraction,
         cartography,
-        extractedImagesManifest
+        extractedImagesManifest,
+        {
+          maxBytes: Math.max(4096, HOTSPOTS_DOSSIER_MAX_BYTES - budgetBytes - 16),
+          structuralMapRef: `mapa_estrutural_${baseStem}.md`,
+        }
       );
-      if (budgetAudit.has_budget_table) {
-        dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit);
+      if (budgetBlock) {
+        dossieMd += budgetBlock;
       }
       dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
       writeOrDeferMarkdownArtifact(dossieHotspotsPath, dossieMd, options.deferMarkdownWrite);

@@ -165,7 +165,12 @@ export async function inspectTextOrMarkdownDocument(
       generateHotspotsDossierMarkdown(
         basename(resolvedDocx),
         fakeExtraction,
-        cartography
+        cartography,
+        undefined,
+        {
+          maxBytes: HOTSPOTS_DOSSIER_MAX_BYTES,
+          structuralMapRef: `mapa_estrutural_${baseStem}.md`,
+        }
       ),
       HOTSPOTS_DOSSIER_MAX_BYTES
     );

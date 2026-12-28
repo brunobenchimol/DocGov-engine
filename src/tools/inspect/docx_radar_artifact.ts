@@ -75,13 +75,19 @@ export function emitDocxHotspotsDossier(params: {
   deferMarkdownWrite?: boolean;
 }): string {
   const extraction = buildDocxSyntheticExtraction(params.paragraphs, params.tables);
+  const budgetBlock = params.budgetAudit?.has_budget_table
+    ? "\n\n" + formatBudgetAuditMarkdownBlock(params.budgetAudit)
+    : "";
+  const budgetBytes = budgetBlock ? Buffer.byteLength(budgetBlock, "utf8") : 0;
   let dossieMd = generateHotspotsDossierMarkdown(
     params.docName,
     extraction,
-    params.cartography
+    params.cartography,
+    undefined,
+    { maxBytes: Math.max(4096, HOTSPOTS_DOSSIER_MAX_BYTES - budgetBytes - 16) }
   );
-  if (params.budgetAudit?.has_budget_table) {
-    dossieMd += "\n\n" + formatBudgetAuditMarkdownBlock(params.budgetAudit);
+  if (budgetBlock) {
+    dossieMd += budgetBlock;
   }
   dossieMd = capMarkdownArtifactToBytes(dossieMd, HOTSPOTS_DOSSIER_MAX_BYTES);
   writeOrDeferMarkdownArtifact(
