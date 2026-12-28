@@ -1,10 +1,14 @@
 import { inspectPages, type PageInspection } from "unpdf";
 import type { PdfPageClass, PdfPageInspectionDetail } from "../../types/index.ts";
+import { detectRepeatedAndHollowBackgrounds } from "./background_filter.ts";
 
 export interface PageInspectionOutput {
   details: PdfPageInspectionDetail[];
   scanned_pages_detected: number[];
   hybrid_scan_pages: number[];
+  excluded_image_keys: Set<string>;
+  excluded_image_signatures: Set<string>;
+  skipped_background_images_count: number;
 }
 
 export function classifyPdfPage(params: {
@@ -85,8 +89,7 @@ export async function inspectPdfPagesDetailed(params: {
     /\/Subtype\s*\/Image\b|\/Im\d+\s+Do\b|OCR_PAGE_\d+|PAGE_\d+_OCR/i.test(rawLatin1);
 
   const details: PdfPageInspectionDetail[] = [];
-  const scanned_pages_detected: number[] = [];
-  const hybrid_scan_pages: number[] = [];
+  const lowVisibleLegacyFlags: boolean[] = [];
 
   for (let i = 0; i < rawPages.length; i++) {
     const pageNumber = i + 1;
@@ -127,6 +130,7 @@ export async function inspectPdfPagesDetailed(params: {
       pageClass = "FULL_PAGE_SCAN";
     }
 
+    lowVisibleLegacyFlags.push(lowVisibleTextLegacyTrap);
     details.push({
       page: pageNumber,
       page_class: pageClass,
@@ -135,12 +139,36 @@ export async function inspectPdfPagesDetailed(params: {
       image_count: imageCount,
       image_coverage: Number(imageCoverage.toFixed(4)),
     });
+  }
 
-    if (pageClass === "FULL_PAGE_SCAN" || lowVisibleTextLegacyTrap) {
-      scanned_pages_detected.push(pageNumber);
-    } else if (pageClass === "HYBRID_HEADER_SCAN_TRAP") {
-      scanned_pages_detected.push(pageNumber);
-      hybrid_scan_pages.push(pageNumber);
+  // Filtro físico de papel timbrado / molduras ocas ANTES de popular scanned/hybrid, PNG e OCR
+  const bgFilter = await detectRepeatedAndHollowBackgrounds({ pdfProxy, details });
+
+  const scanned_pages_detected: number[] = [];
+  const hybrid_scan_pages: number[] = [];
+
+  for (let i = 0; i < details.length; i++) {
+    const d = details[i];
+    const disc = bgFilter.discardedPerPage.get(d.page);
+    if (disc && disc.count > 0) {
+      const effectiveCount = Math.max(0, d.image_count - disc.count);
+      const effectiveCoverage =
+        effectiveCount === 0 ? 0 : Math.max(0, d.image_coverage - disc.coverage);
+      d.image_count = effectiveCount;
+      d.image_coverage = Number(effectiveCoverage.toFixed(4));
+      d.page_class = classifyPdfPage({
+        visibleChars: d.visible_chars,
+        invisibleTextLength: d.invisible_text_length,
+        imageCount: effectiveCount,
+        imageCoverage: effectiveCoverage,
+      });
+    }
+
+    if (d.page_class === "FULL_PAGE_SCAN" || lowVisibleLegacyFlags[i]) {
+      scanned_pages_detected.push(d.page);
+    } else if (d.page_class === "HYBRID_HEADER_SCAN_TRAP") {
+      scanned_pages_detected.push(d.page);
+      hybrid_scan_pages.push(d.page);
     }
   }
 
@@ -148,5 +176,8 @@ export async function inspectPdfPagesDetailed(params: {
     details,
     scanned_pages_detected,
     hybrid_scan_pages,
+    excluded_image_keys: bgFilter.excludedKeys,
+    excluded_image_signatures: bgFilter.excludedSignatures,
+    skipped_background_images_count: bgFilter.skippedBackgroundCount,
   };
 }

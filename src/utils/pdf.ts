@@ -150,6 +150,9 @@ export async function extractPdfPages(
   let skippedDecorativeImagesCount: number | undefined;
   let forensicMeta: DocumentForensicMeta | undefined;
 
+  let excludedImageKeys: Set<string> | undefined;
+  let excludedImageSignatures: Set<string> | undefined;
+
   try {
     if (!options?.skipPageInspection) {
       const inspection = await inspectPdfPagesDetailed({
@@ -161,6 +164,9 @@ export async function extractPdfPages(
       pageInspectionSummary = inspection.details;
       scanned_pages_detected = inspection.scanned_pages_detected;
       hybrid_scan_pages = inspection.hybrid_scan_pages;
+      excludedImageKeys = inspection.excluded_image_keys;
+      excludedImageSignatures = inspection.excluded_image_signatures;
+      skippedDecorativeImagesCount = inspection.skipped_background_images_count || undefined;
 
       // Lookup oportunista em commonObjs (já populado por inspectPages, custo zero de getOperatorList)
       if (pdfProxy && pagesMeta.length === pageRefs.length) {
@@ -175,9 +181,12 @@ export async function extractPdfPages(
         pdfProxy,
         pageDetails: pageInspectionSummary,
         maxImages: options?.maxImages ?? MAX_EXTRACTED_IMAGES_PER_DOC,
+        excludedKeys: excludedImageKeys,
+        excludedSignatures: excludedImageSignatures,
       });
       extractedImages = imgOut.extracted_images;
-      skippedDecorativeImagesCount = imgOut.skipped_decorative_images_count;
+      skippedDecorativeImagesCount =
+        (skippedDecorativeImagesCount ?? 0) + imgOut.skipped_decorative_images_count;
     }
 
     if (!options?.skipForensicMeta) {

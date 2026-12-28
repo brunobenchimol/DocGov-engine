@@ -45,8 +45,16 @@ export async function extractRelevantPdfImages(params: {
   pdfProxy: any | null;
   pageDetails: PdfPageInspectionDetail[];
   maxImages?: number;
+  excludedKeys?: Set<string>;
+  excludedSignatures?: Set<string>;
 }): Promise<ImageExtractionOutput> {
-  const { pdfProxy, pageDetails, maxImages = MAX_EXTRACTED_IMAGES_PER_DOC } = params;
+  const {
+    pdfProxy,
+    pageDetails,
+    maxImages = MAX_EXTRACTED_IMAGES_PER_DOC,
+    excludedKeys,
+    excludedSignatures,
+  } = params;
   if (!pdfProxy || pageDetails.length === 0) {
     return { extracted_images: [], skipped_decorative_images_count: 0 };
   }
@@ -63,22 +71,51 @@ export async function extractRelevantPdfImages(params: {
   const distinctPagesBySha256 = new Map<string, Set<number>>();
 
   for (const detail of eligiblePages) {
-    let rawImages: Array<{ data: Uint8Array; width: number; height: number }> = [];
+    let rgbaImages: Array<{ data: Uint8Array; width: number; height: number; key: string | null }> = [];
     try {
-      rawImages = await extractImages(pdfProxy, detail.page, { format: "png" });
+      rgbaImages = await extractImages(pdfProxy, detail.page, { format: "rgba" });
     } catch {
       continue;
     }
 
-    for (const img of rawImages) {
+    const keepIndices: number[] = [];
+    for (let idx = 0; idx < rgbaImages.length; idx++) {
+      const img = rgbaImages[idx];
       if (!img?.data || img.data.length === 0) continue;
+      if (img.key && excludedKeys?.has(img.key)) {
+        skippedDecorative++;
+        continue;
+      }
       const w = Number(img.width) || 0;
       const h = Number(img.height) || 0;
-
       if (w < 220 || h < 150 || w * h < 45000) {
         skippedDecorative++;
         continue;
       }
+      if (excludedSignatures && excludedSignatures.size > 0) {
+        const rgbaSha = createHash("sha256").update(img.data).digest("hex");
+        if (excludedSignatures.has(`${w}x${h}:${rgbaSha}`)) {
+          skippedDecorative++;
+          continue;
+        }
+      }
+      keepIndices.push(idx);
+    }
+
+    if (keepIndices.length === 0) continue;
+
+    let pngImages: Array<{ data: Uint8Array; width: number; height: number }> = [];
+    try {
+      pngImages = await extractImages(pdfProxy, detail.page, { format: "png" });
+    } catch {
+      continue;
+    }
+
+    for (const idx of keepIndices) {
+      const img = pngImages[idx];
+      if (!img?.data || img.data.length === 0) continue;
+      const w = Number(img.width) || 0;
+      const h = Number(img.height) || 0;
 
       const buf = Buffer.from(img.data);
       const sha256 = createHash("sha256").update(buf).digest("hex");
