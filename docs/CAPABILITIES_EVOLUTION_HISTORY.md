@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.8`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.9`)
 
 ---
 
@@ -10,7 +10,12 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.8`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.9`)
+
+### Patch `v2.0.9` — Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`)
+- **Fila de Prioridade Multimodal (`src/utils/pdf/image_extractor.ts`, `docs/adr/ADR-E10-pdf-five-classes-unpdf-v3.md`):** coleta candidatos de todas as páginas elegíveis, aplica dedup cross-page (`pagesCount >= 3` em `skipped_decorative_images_count`), ordena de forma estável em Tier 1 (`FULL_PAGE_SCAN` / `HYBRID_HEADER_SCAN_TRAP`) > Tier 2 (`EMBEDDED_VISUAL_ASSET`) por página crescente, corta em `MAX_EXTRACTED_IMAGES_PER_DOC = 20` e reordena o manifesto final em ordem crescente de página antes de atribuir `asset_index`.
+- **Gate Nativo `tools:list` (`scripts/release_verify.ts`):** `evaluateToolsListBudget()` valida fail-fast os 4 domínios (`docs`, `market`, `juris`, `audit`) + `all` contra os tetos do `ADR-E02` em `release:verify` e `release:verify:fast`, imprimindo contagens exatas no gate e no Bilhete de Retorno (`<= 2.048 B`).
+- **Self-Discovery & Testes:** `src/mcp/spec/header.ts` passa a interpolar `v${VERSION}`; novas coberturas em `test/docs/regression_v209_image_priority.test.ts` e `test/core/release_verify.test.ts`; **`0 chars` de delta em `tools/list` (`all = 24.793`, `docs = 6.866`)**.
 
 ### Patch `v2.0.8` — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F)
 - **PDF/OCR (`background_filter.ts`, `page_inspector.ts`, `image_extractor.ts`, `ocr.ts`, `pdf.ts`):** filtro físico de papel timbrado full-page (XObjects em todas as págs. + assinatura RGBA em amostra `BORN_DIGITAL` + miolo `15%–85%` com `darkPixelRatio <= 0.003`) aplicado **antes** de `scanned/hybrid`, PNG e OCR. `ocr.ts` isola streams estritamente por página (fallback só para PDF 1 pág. sem `/ObjStm`), reusa `extractLinesFromContentStream` (`TJ` coeso), aplica `evaluateOcrTextSanity` e reconstrói `allLines` em ordem de páginas.

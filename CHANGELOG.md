@@ -6,6 +6,22 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.9] - 2026-12-28 — Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`)
+
+### Fixed
+- **Fila de Prioridade Determinística antes do Teto `MAX_EXTRACTED_IMAGES_PER_DOC = 20` (`src/utils/pdf/image_extractor.ts`):** coleta candidatos de todas as páginas elegíveis, aplica dedup cross-page (`pagesCount >= 3`, contabilizando em `skipped_decorative_images_count`), ordena de forma estável em **Tier 1** (`FULL_PAGE_SCAN` e `HYBRID_HEADER_SCAN_TRAP`) antes de **Tier 2** (`EMBEDDED_VISUAL_ASSET`) com desempate por página crescente (preservando ordem intra-página), corta em `maxImages` (`20`) e reordena o manifesto final em ordem crescente de página antes de atribuir `asset_index` `1..k`. Elimina descarte silencioso de páginas escaneadas posteriores quando gráficos embutidos iniciais consomem o limite.
+
+### Added
+- **Regressão Sintética Multimodal (`test/docs/regression_v209_image_priority.test.ts`):** valida PDF com `22` `EMBEDDED_VISUAL_ASSET` nas páginas iniciais + `1` `HYBRID_HEADER_SCAN_TRAP` na Pág. `23` (`extracted_images_manifest.length === 20`, páginas `[1..19, 23]`) e descarte prévio de imagem repetida em `>= 3` páginas preservando `skipped_decorative_images_count`.
+- **Gate Nativo `tools:list` (`ADR-E02`) em `scripts/release_verify.ts`:** nova função `evaluateToolsListBudget()` importando canonicamente `getMcpToolsDefinition`, `DOCS_TOOL_DEFINITIONS` e os 4 domínios (`docs`, `market`, `juris`, `audit`) + `all`, validando fail-fast contra `MCP_DOMAIN_TOOLS_LIST_MAX_CHARS` e `MCP_ALL_TOOLS_LIST_MAX_CHARS` em `release:verify` e `release:verify:fast`, com impressão literal no gate e no Bilhete de Retorno (`<= 2.048 B`).
+- **Higiene `ADR-E10` & Spec Self-Discovery:** `docs/adr/ADR-E10-pdf-five-classes-unpdf-v3.md` atualizado com a regra de prioridade Tier 1 > Tier 2; `src/mcp/spec/header.ts:23` passa a interpolar `v${VERSION}`.
+
+### Changed
+- **`tools/list` Inalterado:** **`0 chars` de delta** (`all = 24.793 [17 tools] | docs = 6.866 [6 tools] | market = 1.553 [2] | juris = 3.704 [2] | audit = 12.673 [7]`).
+- **`ROADMAP.md`:** `v2.0.7`, `v2.0.8` e `v2.0.9` consolidados como `[CONCLUÍDO]` (preservando `v2.0.10` Onda 3 e `v2.0.11+` Ciclo 3).
+
+---
+
 ## [2.0.8] - 2026-12-28 — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F)
 
 ### Fixed

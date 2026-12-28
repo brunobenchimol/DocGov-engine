@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.8)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.9)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -21,8 +21,8 @@
 | **Patch `v2.0.5`** | `v2.0.5` | **Hotfix Pós-Smoke ACT (`ENG-10` em `inspect_doc` fora de `cases/`, Regra `3.4a` Consórcio Warning & Scanner `TABLE_COLUMN_COUNT_MISMATCH`)** — zero nova tool MCP (`0` bytes em `tools/list`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.6`** | `v2.0.6` | **Refactor Puro de Higiene Documental** — corte limpo para `mapa_estrutural_*.md` (sem Bloco 1.3), Radar `Z1..Z14` exclusivo em `dossie_hotspots_*.md` (incl. `.docx`), unificação `structural_map_path`/`dossie_hotspots_path`, `includeRadar`/`--no-radar` (`autoInspect: false` para radar) e fix determinístico `tcdf_wave3` | `[CONCLUÍDO]` |
 | **Patch `v2.0.7`** | `v2.0.7` | **Onda 1 — Cartografia Agnóstica de Precisão (`ADR-E17`), Índice Panorâmico `18 KB` (`MD:L` `offset_zero`), Densidade Forte `§3.2`, Telemetria de Volume em `§1`, Ingestão `.md`/`.txt` no `bootstrap_case` & `smoke:real` Multi-Órgão (`17/17`)** — `0 chars` de delta em `tools/list` (`24.793`) | `[CONCLUÍDO]` |
-| **Patch `v2.0.8`** | `v2.0.8` | **Onda 1.5 — Saneamento Determinístico do Motor (Bugs A–F):** filtro físico de papel timbrado RGBA/XObject, OCR page-scoped (`ObjStm` guard + `TJ` coeso + sanity guard), higiene estrutural `outline_headings` & zero rótulo fantasma, orçamento balanceado `18 KB` em `dossie_hotspots`, tabelas aninhadas + mídia `word/media/*` em DOCX & `isPostCompile` em `integrity_scanner` (`0 chars` de delta em `tools/list`: `24.793`) | `[STAGING / AGUARDANDO BLACK-BOX]` |
-| **Patch `v2.0.9`** | `v2.0.9` | **Onda 2 — Fan-Out Paralelo do `ingestor_extractor`** — pipeline dedicado de extração/ingestão paralela sobre o domínio `docs` | `[PLANEJADO]` |
+| **Patch `v2.0.8`** | `v2.0.8` | **Onda 1.5 — Saneamento Determinístico do Motor (Bugs A–F):** filtro físico de papel timbrado RGBA/XObject, OCR page-scoped (`ObjStm` guard + `TJ` coeso + sanity guard), higiene estrutural `outline_headings` & zero rótulo fantasma, orçamento balanceado `18 KB` em `dossie_hotspots`, tabelas aninhadas + mídia `word/media/*` em DOCX & `isPostCompile` em `integrity_scanner` (`0 chars` de delta em `tools/list`: `24.793`) | `[CONCLUÍDO]` |
+| **Patch `v2.0.9`** | `v2.0.9` | **Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`)** — Tier 1 (`FULL_PAGE_SCAN` / `HYBRID_HEADER_SCAN_TRAP`) > Tier 2 (`EMBEDDED_VISUAL_ASSET`) antes do teto `20`, checagem nativa dos 4 domínios + `all` em `release:verify(:fast)` e `0 chars` de delta em `tools/list` (`24.793`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.10`** | `v2.0.10` | **Onda 3 — Auditores, Playbooks & Hardening Pós-Fan-Out** | `[PLANEJADO]` |
 | **Série `v2.0.11+`** | `v2.0.11+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
 | **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
@@ -76,11 +76,11 @@
 ### PATCH `v2.0.7` — Onda 1: Cartografia Agnóstica (`ADR-E17`), Índice Panorâmico `18 KB`, Telemetria `§1` & `.md`/`.txt` `[CONCLUÍDO]`
 - [x] **2.0.7:** 3 camadas aditivas de headings, índice panorâmico `18.432 B` (`MD:L`), saneamento `§3.2`, telemetria de volume em `§1`, ingestão `.md`/`.txt` no `bootstrap_case` e `smoke:real` multi-órgão (`17/17`).
 
-### PATCH `v2.0.8` — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F) `[STAGING / AGUARDANDO BLACK-BOX]`
+### PATCH `v2.0.8` — Onda 1.5: Saneamento Determinístico do Motor (Bugs A–F) `[CONCLUÍDO]`
 - [x] **2.0.8 (Bugs A–F):** filtro físico de papel timbrado RGBA/XObject (`background_filter.ts`), OCR page-scoped + `/ObjStm` guard + `TJ` coeso + guard anti-pulverização (`ocr.ts`), filtros estruturais `dot-leader`/listas de anexos/número quebrado (`cartography_heading_filters.ts`) + fim de rótulo fantasma em `matriz_zonas_caso.md`, orçamento balanceado round-robin `>= 85%` em `dossie_hotspots_*.md` (`cartography_hotspots_budget.ts`), tabelas aninhadas + extração filtrada `word/media/*` (`docx_media_extractor.ts`) + limpeza dos 2 blocos mortos do `file_ingestion_worker.ts`, fix `vMerge` em `subtable_checkbox_detector.ts` e gate `isPostCompile` em `integrity_donor_rules.ts`. `0 chars` de delta em `tools/list` (`docs = 6.866`, `all = 24.793`).
 
-### PATCH `v2.0.9` — Onda 2: Fan-Out Paralelo do `ingestor_extractor` `[PLANEJADO]`
-- [ ] **2.0.9:** Fan-Out paralelo do `ingestor_extractor` para extração/ingestão de documentos em lote sobre o domínio `docs`.
+### PATCH `v2.0.9` — Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`) `[CONCLUÍDO]`
+- [x] **2.0.9:** fila determinística Tier 1 (`FULL_PAGE_SCAN` / `HYBRID_HEADER_SCAN_TRAP`) > Tier 2 (`EMBEDDED_VISUAL_ASSET`) após dedup cross-page e antes do corte `MAX_EXTRACTED_IMAGES_PER_DOC = 20` (`image_extractor.ts` + `regression_v209_image_priority.test.ts`), gate nativo fail-fast `tools:list (ADR-E02)` cobrindo os 4 domínios + `all` em `scripts/release_verify.ts` (`release:verify` e `release:verify:fast`), atualização do `ADR-E10` e interpolação `v${VERSION}` em `src/mcp/spec/header.ts`. `0 chars` de delta em `tools/list` (`all = 24.793`, `docs = 6.866`).
 
 ### PATCH `v2.0.10` — Onda 3: Auditores, Playbooks & Hardening Pós-Fan-Out `[PLANEJADO]`
 - [ ] **2.0.10:** Consolidação de auditores, playbooks e hardening pós-fan-out.
