@@ -41,6 +41,16 @@ interface CandidateAsset {
   png_data: Buffer;
 }
 
+function getImageClassPriority(pageClass: PdfPageClass): number {
+  if (
+    pageClass === "FULL_PAGE_SCAN" ||
+    pageClass === "HYBRID_HEADER_SCAN_TRAP"
+  ) {
+    return 0; // Tier 1: prioridade máxima
+  }
+  return 1; // Tier 2: EMBEDDED_VISUAL_ASSET
+}
+
 export async function extractRelevantPdfImages(params: {
   pdfProxy: any | null;
   pageDetails: PdfPageInspectionDetail[];
@@ -137,20 +147,35 @@ export async function extractRelevantPdfImages(params: {
     }
   }
 
-  const extracted_images: ExtractedPdfImageAsset[] = [];
-  const perPageCounter = new Map<number, number>();
-
+  const nonRepeatedCandidates: CandidateAsset[] = [];
   for (const cand of candidates) {
     const pagesCount = distinctPagesBySha256.get(cand.sha256)?.size ?? 0;
     if (pagesCount >= 3) {
       skippedDecorative++;
       continue;
     }
+    nonRepeatedCandidates.push(cand);
+  }
 
-    if (extracted_images.length >= maxImages) {
-      break;
-    }
+  // Fila de prioridade determinística antes do corte em maxImages:
+  // Tier 1: FULL_PAGE_SCAN / HYBRID_HEADER_SCAN_TRAP (page ASC)
+  // Tier 2: EMBEDDED_VISUAL_ASSET (page ASC)
+  const prioritized = nonRepeatedCandidates.sort((a, b) => {
+    const tierDiff =
+      getImageClassPriority(a.page_class) - getImageClassPriority(b.page_class);
+    if (tierDiff !== 0) return tierDiff;
+    return a.page - b.page;
+  });
 
+  // Mantém o manifesto final ordenado por página (sort estável preserva ordem intra-página)
+  const selected = prioritized
+    .slice(0, maxImages)
+    .sort((a, b) => a.page - b.page);
+
+  const extracted_images: ExtractedPdfImageAsset[] = [];
+  const perPageCounter = new Map<number, number>();
+
+  for (const cand of selected) {
     const nextIdx = (perPageCounter.get(cand.page) || 0) + 1;
     perPageCounter.set(cand.page, nextIdx);
 
