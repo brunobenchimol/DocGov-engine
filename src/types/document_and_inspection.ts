@@ -40,6 +40,7 @@ export interface TableCellInfo {
   colSpan?: number;
   rowSpan?: string;
   isSpanPlaceholder?: boolean;
+  nestedTables?: TableInfo[];
 }
 
 export interface TableRowInfo {

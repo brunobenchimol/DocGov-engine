@@ -172,6 +172,21 @@ export function generateLinearAuditViewMarkdown(
 
   lines.push(...renderStructuralCartographyBlock(cartography));
 
+  if (
+    inspection.extracted_images_manifest &&
+    inspection.extracted_images_manifest.length > 0
+  ) {
+    lines.push("### Mídia Embarcada Extraída (`word/media/*`)");
+    for (const asset of inspection.extracted_images_manifest.slice(0, 20)) {
+      const pRef = asset.saved_path ? ` \`${asset.saved_path}\`` : "";
+      lines.push(`- **[${asset.asset_id}]** ${asset.width}x${asset.height}${pRef}`);
+    }
+    if (typeof inspection.skipped_decorative_images_count === "number" && inspection.skipped_decorative_images_count > 0) {
+      lines.push(`- *(Ícones/fundos decorativos filtrados: ${inspection.skipped_decorative_images_count})*`);
+    }
+    lines.push("");
+  }
+
   if (inspection.template_match) {
     const tm = inspection.template_match;
     lines.push("### Diagnóstico de Cache de Template (template_match)");
@@ -297,9 +312,47 @@ export function generateLinearAuditViewMarkdown(
         `### Tabela [T${tbl.index}] (${tbl.rows.length} linhas x ${maxCols} colunas)`
       );
 
+      const renderNestedTables = (
+        parentCoord: string,
+        nestedTables: NonNullable<typeof tbl.rows[number]["cells"][number]["nestedTables"]>,
+        depth: number
+      ) => {
+        const indent = "  ".repeat(depth);
+        for (const nt of nestedTables) {
+          lines.push(
+            `${indent}- [${parentCoord} > NestedTbl#${nt.index}] (${nt.rows.length} linhas)`
+          );
+          for (const nr of nt.rows) {
+            const nPhys = nr.cells.filter((nc) => !nc.isSpanPlaceholder);
+            const nHasContent = nPhys.some(
+              (nc) => nc.text.trim() !== "" || (nc.nestedTables?.length ?? 0) > 0
+            );
+            if (!nHasContent) continue;
+            const nParts = nPhys.map((nc) => {
+              const ncIdx = nc.physicalCellIndex ?? nc.cellIndex;
+              const txt = nc.text.trim().replace(/\r?\n/g, " ") || "[vazio]";
+              return `[${parentCoord} > NestedTbl#${nt.index}.R${nr.rowIndex}.C${ncIdx}] ${txt}`;
+            });
+            lines.push(`${indent}  - ${nParts.join(" | ")}`);
+            for (const nc of nPhys) {
+              if (nc.nestedTables && nc.nestedTables.length > 0) {
+                const ncIdx = nc.physicalCellIndex ?? nc.cellIndex;
+                renderNestedTables(
+                  `${parentCoord} > NestedTbl#${nt.index}.R${nr.rowIndex}.C${ncIdx}`,
+                  nc.nestedTables,
+                  depth + 2
+                );
+              }
+            }
+          }
+        }
+      };
+
       for (const r of tbl.rows) {
         const physicalCells = r.cells.filter((c) => !c.isSpanPlaceholder);
-        const nonEmptyCells = physicalCells.filter((c) => c.text.trim() !== "");
+        const nonEmptyCells = physicalCells.filter(
+          (c) => c.text.trim() !== "" || (c.nestedTables?.length ?? 0) > 0
+        );
         if (nonEmptyCells.length === 0) continue;
 
         if (physicalCells.length === 2) {
@@ -328,6 +381,13 @@ export function generateLinearAuditViewMarkdown(
             return `[T${tbl.index}.R${r.rowIndex}.C${cIdx}] ${txt}${spanStr}${vmStr}`;
           });
           lines.push(`- [T${tbl.index}.R${r.rowIndex}] ${rowParts.join(" | ")}`);
+        }
+
+        for (const c of physicalCells) {
+          if (c.nestedTables && c.nestedTables.length > 0) {
+            const cIdx = c.physicalCellIndex ?? c.cellIndex;
+            renderNestedTables(`T${tbl.index}.R${r.rowIndex}.C${cIdx}`, c.nestedTables, 1);
+          }
         }
       }
       lines.push("");

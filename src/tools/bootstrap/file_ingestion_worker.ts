@@ -105,6 +105,7 @@ export async function inspectCaseInputsDirectory(
           ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
           ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
           ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
+          ...(full.extracted_images_manifest?.length ? { assets_extracted_count: full.extracted_images_manifest.length } : {}),
           ...telemetry,
         });
 
@@ -222,57 +223,7 @@ export async function inspectCaseInputsDirectory(
         } catch {
           isValidSheet = false;
         }
-      } else if (/\.(md|markdown|txt|text)$/i.test(normalizedEntryName)) {
-      try {
-        const ext = extname(normalizedEntryName);
-        const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
-        const structurePath = resolve(stateDir, `estrutura_${base}.json`);
-        const full = await inspectDocx(entryFullPath, structurePath, false, { includeRadar });
-        const transient = readTransientInspectMarkdown(full);
-        const telemetry = resolveDocumentVolumeTelemetry({
-          transientFullContentMd: transient.fullContentMd,
-          transientAuditMd: transient.auditMd,
-          fullContentPath: full.full_content_path,
-          structuralMapPath: full.structural_map_path,
-        });
-        const activeZonesCount = Object.values(
-          full.impugnation_zones || {}
-        ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
-        const isMd = /\.(md|markdown)$/i.test(normalizedEntryName);
-        inspectedText.push({
-          fileName: normalizedEntryName,
-          filePath: entryFullPath,
-          structurePath,
-          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
-          format: isMd ? "markdown" : "plain_text",
-          lineCount: full.line_count ?? full.paragraphs.length,
-          outlineHeadingsCount: full.outline_headings?.length ?? 0,
-          activeZonesCount,
-          ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
-          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
-          ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
-          ...telemetry,
-          ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
-          ...(full.impugnation_zones ? { impugnation_zones: full.impugnation_zones } : {}),
-          ...(full.page_signals ? { page_signals: full.page_signals } : {}),
-        });
-        const relStructure = relative(resolvedCaseDir, structurePath).replace(/\\/g, "/");
-        const match = ingestedFiles.find(
-          (f) => f.saved_as.normalize("NFC") === normalizedEntryName
-        );
-        if (match) {
-          match.structure_json = relStructure;
-          if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
-        }
-      } catch (err: any) {
-        failedInspections.push({
-          fileName: normalizedEntryName,
-          type: extname(normalizedEntryName).toLowerCase().replace(/^\./, "") || "txt",
-          error: err?.message || "Falha na inspeção de texto/markdown",
-          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
-        });
-      }
-    } else {
+      } else {
         try {
           const buf = readFileSync(sheetPath);
           if (buf.length > 30 && buf[0] === 0x50 && buf[1] === 0x4b) {
@@ -335,57 +286,7 @@ export async function inspectCaseInputsDirectory(
             ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
           });
         }
-      } else if (/\.(md|markdown|txt|text)$/i.test(normalizedEntryName)) {
-      try {
-        const ext = extname(normalizedEntryName);
-        const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
-        const structurePath = resolve(stateDir, `estrutura_${base}.json`);
-        const full = await inspectDocx(entryFullPath, structurePath, false, { includeRadar });
-        const transient = readTransientInspectMarkdown(full);
-        const telemetry = resolveDocumentVolumeTelemetry({
-          transientFullContentMd: transient.fullContentMd,
-          transientAuditMd: transient.auditMd,
-          fullContentPath: full.full_content_path,
-          structuralMapPath: full.structural_map_path,
-        });
-        const activeZonesCount = Object.values(
-          full.impugnation_zones || {}
-        ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
-        const isMd = /\.(md|markdown)$/i.test(normalizedEntryName);
-        inspectedText.push({
-          fileName: normalizedEntryName,
-          filePath: entryFullPath,
-          structurePath,
-          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
-          format: isMd ? "markdown" : "plain_text",
-          lineCount: full.line_count ?? full.paragraphs.length,
-          outlineHeadingsCount: full.outline_headings?.length ?? 0,
-          activeZonesCount,
-          ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
-          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
-          ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
-          ...telemetry,
-          ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
-          ...(full.impugnation_zones ? { impugnation_zones: full.impugnation_zones } : {}),
-          ...(full.page_signals ? { page_signals: full.page_signals } : {}),
-        });
-        const relStructure = relative(resolvedCaseDir, structurePath).replace(/\\/g, "/");
-        const match = ingestedFiles.find(
-          (f) => f.saved_as.normalize("NFC") === normalizedEntryName
-        );
-        if (match) {
-          match.structure_json = relStructure;
-          if (entrySizeBytes !== undefined) match.size_bytes = entrySizeBytes;
-        }
-      } catch (err: any) {
-        failedInspections.push({
-          fileName: normalizedEntryName,
-          type: extname(normalizedEntryName).toLowerCase().replace(/^\./, "") || "txt",
-          error: err?.message || "Falha na inspeção de texto/markdown",
-          ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
-        });
-      }
-    } else {
+      } else {
         try {
           const stats = statSync(sheetPath);
           otherFiles.push({

@@ -154,6 +154,7 @@ export function extractParagraphNumbering(
 export function extractCellText(tc: Element): string {
   const paragraphs = getDirectChildElements(tc, "w:p");
   if (paragraphs.length === 0) {
+    if (getDirectChildElements(tc, "w:tbl").length > 0) return "";
     return extractParagraphText(tc);
   }
   return paragraphs.map((p) => extractParagraphText(p)).join("\n");

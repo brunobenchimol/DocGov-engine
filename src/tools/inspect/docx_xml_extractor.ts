@@ -144,8 +144,7 @@ export async function extractDocxXmlParts(
     };
   });
 
-  const bodyTables = getDirectChildElements(body, "w:tbl");
-  const rawTables: TableInfo[] = bodyTables.map((tbl, index) => {
+  const parseXmlTable = (tbl: Element, index: number): TableInfo => {
     const trList = getDirectChildElements(tbl, "w:tr");
     const activeVMerges = new Map<number, string>();
 
@@ -182,6 +181,12 @@ export async function extractDocxXmlParts(
           activeVMerges.delete(currentVirtualCol);
         }
 
+        const childTbls = getDirectChildElements(tc, "w:tbl");
+        const nestedTables =
+          childTbls.length > 0
+            ? childTbls.map((nt, ni) => parseXmlTable(nt, ni))
+            : undefined;
+
         cells.push({
           cellIndex: currentVirtualCol,
           physicalCellIndex: physicalIdx,
@@ -189,6 +194,7 @@ export async function extractDocxXmlParts(
           text,
           ...(span > 1 ? { colSpan: span } : {}),
           ...(vMerge ? { rowSpan: vMerge } : {}),
+          ...(nestedTables ? { nestedTables } : {}),
         });
 
         for (let s = 1; s < span; s++) {
@@ -216,7 +222,10 @@ export async function extractDocxXmlParts(
       index,
       rows,
     };
-  });
+  };
+
+  const bodyTables = getDirectChildElements(body, "w:tbl");
+  const rawTables: TableInfo[] = bodyTables.map((tbl, index) => parseXmlTable(tbl, index));
 
   const tables: TableInfo[] = [];
   for (let t = 0; t < rawTables.length; t++) {

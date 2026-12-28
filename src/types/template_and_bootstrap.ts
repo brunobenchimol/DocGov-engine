@@ -137,6 +137,7 @@ export interface BootstrapCaseInspectedDocx {
   full_content_path?: string;
   full_content_line_count?: number;
   full_content_ref_bytes?: number;
+  assets_extracted_count?: number;
   est_tokens?: number;
 }
 

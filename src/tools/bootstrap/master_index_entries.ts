@@ -49,6 +49,7 @@ export function buildMasterIndexEntries(
       }),
       activeZonesCount: activeCount,
       fullContentLineCount: docx.full_content_line_count,
+      assetsExtractedCount: docx.assets_extracted_count,
       estTokens: docx.est_tokens,
       forensicMeta: docx.forensic_meta ?? docx.compactStructure.forensic_meta,
       impugnationZones: docx.compactStructure.impugnation_zones || {},

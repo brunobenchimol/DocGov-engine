@@ -79,6 +79,7 @@ import {
   inspectTextOrMarkdownDocument,
 } from "./inspect/non_docx_pipeline.ts";
 import { extractDocxXmlParts } from "./inspect/docx_xml_extractor.ts";
+import { extractAndMaterializeDocxMedia } from "./inspect/docx_media_extractor.ts";
 import {
   attachTransientInspectMarkdown,
   writeOrDeferMarkdownArtifact,
@@ -298,6 +299,7 @@ export async function inspectDocx(
   }
 
   const docxForensicMeta = await extractDocxForensicMetaFromZip(zip);
+  const docxMedia = await extractAndMaterializeDocxMedia({ zip, outDir, baseStem, inScope, skipOutputWrite: options.skipOutputWrite });
 
   const detectedTabular = detectTableSubtablesAndCheckboxes(tables);
 
@@ -323,6 +325,8 @@ export async function inspectDocx(
       ? { comments_unmatched: options.commentsUnmatched }
       : {}),
     ...(budgetAudit.has_budget_table ? { budget_audit: budgetAudit } : {}),
+    ...(docxMedia.extracted_images_manifest.length > 0 ? { extracted_images_manifest: docxMedia.extracted_images_manifest } : {}),
+    ...(docxMedia.skipped_decorative_images_count > 0 ? { skipped_decorative_images_count: docxMedia.skipped_decorative_images_count } : {}),
   };
 
   const postCompileAlerts = scanPostCompileIntegrityAlerts(rawResult);

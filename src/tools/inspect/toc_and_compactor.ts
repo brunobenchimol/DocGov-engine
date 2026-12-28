@@ -232,7 +232,7 @@ export function compactInspectionResult(
       rows: t.rows
         .map((r) => ({
           rowIndex: r.rowIndex,
-          cells: r.cells.filter((c) => c.text.trim() !== ""),
+          cells: r.cells.filter((c) => c.text.trim() !== "" || (c.nestedTables?.length ?? 0) > 0),
         }))
         .filter((r) => r.cells.length > 0),
     })),
