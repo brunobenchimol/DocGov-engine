@@ -45,15 +45,13 @@ export async function extractRelevantPdfImages(params: {
   pdfProxy: any | null;
   pageDetails: PdfPageInspectionDetail[];
   maxImages?: number;
-  excludedKeys?: Set<string>;
-  excludedSignatures?: Set<string>;
+  excludedSha256s?: Set<string>;
 }): Promise<ImageExtractionOutput> {
   const {
     pdfProxy,
     pageDetails,
     maxImages = MAX_EXTRACTED_IMAGES_PER_DOC,
-    excludedKeys,
-    excludedSignatures,
+    excludedSha256s,
   } = params;
   if (!pdfProxy || pageDetails.length === 0) {
     return { extracted_images: [], skipped_decorative_images_count: 0 };
@@ -78,23 +76,23 @@ export async function extractRelevantPdfImages(params: {
       continue;
     }
 
+    const canApplyBgShaFilter =
+      detail.page_class !== "EMBEDDED_VISUAL_ASSET" &&
+      Boolean(excludedSha256s && excludedSha256s.size > 0);
+
     const keepIndices: number[] = [];
     for (let idx = 0; idx < rgbaImages.length; idx++) {
       const img = rgbaImages[idx];
       if (!img?.data || img.data.length === 0) continue;
-      if (img.key && excludedKeys?.has(img.key)) {
-        skippedDecorative++;
-        continue;
-      }
       const w = Number(img.width) || 0;
       const h = Number(img.height) || 0;
       if (w < 220 || h < 150 || w * h < 45000) {
         skippedDecorative++;
         continue;
       }
-      if (excludedSignatures && excludedSignatures.size > 0) {
+      if (canApplyBgShaFilter) {
         const rgbaSha = createHash("sha256").update(img.data).digest("hex");
-        if (excludedSignatures.has(`${w}x${h}:${rgbaSha}`)) {
+        if (excludedSha256s!.has(rgbaSha)) {
           skippedDecorative++;
           continue;
         }

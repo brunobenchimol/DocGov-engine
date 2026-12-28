@@ -174,4 +174,141 @@ endobj
     const res = await executeHeadlessOcr(Buffer.from(objStmPdf, "latin1"), [3]);
     expect(res.has(3)).toBe(false);
   });
+
+  it("A3. Gráficos embutidos (coverage ~0.60) com linhas finas coloridas RGB(120,170,220) e mesma dimensão W×H são preservados", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const w = 260;
+    const h = 200;
+
+    const makeThinLineChartRgb = (yLine: number, r: number, g: number, b: number) => {
+      const buf = new Uint8Array(w * h * 3);
+      buf.fill(255);
+      // Linha fina horizontal de 2 px no miolo sobre fundo branco puro
+      for (let x = 20; x < w - 20; x++) {
+        for (let dy = 0; dy < 2; dy++) {
+          const idx = ((yLine + dy) * w + x) * 3;
+          buf[idx] = r;
+          buf[idx + 1] = g;
+          buf[idx + 2] = b;
+        }
+      }
+      return buf;
+    };
+
+    // Verifica também diretamente a sensibilidade cromática de isHollowBorderBackgroundRgba
+    const rgbaThin = new Uint8Array(w * h * 4);
+    rgbaThin.fill(255);
+    for (let x = 40; x < w - 40; x++) {
+      for (let dy = 0; dy < 2; dy++) {
+        const idx = ((100 + dy) * w + x) * 4;
+        rgbaThin[idx] = 120;
+        rgbaThin[idx + 1] = 170;
+        rgbaThin[idx + 2] = 220;
+        rgbaThin[idx + 3] = 255;
+      }
+    }
+    expect(isHollowBorderBackgroundRgba(rgbaThin, w, h)).toBe(false);
+
+    const chart1Ref = doc.context.register(
+      doc.context.flateStream(makeThinLineChartRgb(90, 120, 170, 220), {
+        Type: "XObject",
+        Subtype: "Image",
+        Width: w,
+        Height: h,
+        ColorSpace: "DeviceRGB",
+        BitsPerComponent: 8,
+      })
+    );
+    const chart2Ref = doc.context.register(
+      doc.context.flateStream(makeThinLineChartRgb(120, 160, 160, 160), {
+        Type: "XObject",
+        Subtype: "Image",
+        Width: w,
+        Height: h,
+        ColorSpace: "DeviceRGB",
+        BitsPerComponent: 8,
+      })
+    );
+
+    const refs = [chart1Ref, chart2Ref];
+    for (let i = 0; i < refs.length; i++) {
+      const page = doc.addPage([595, 842]);
+      const res = page.node.Resources();
+      res?.set(doc.context.obj("XObject") as any, doc.context.obj({ ChartImg: refs[i] }));
+      // Texto curto + gráfico cobrindo ~60% (500 x 600 / 501000 ≈ 0.60)
+      page.drawText(`Figura ${i + 1} - Serie temporal ARIMA para o ORGAO_CONTRATANTE.`, {
+        x: 40,
+        y: 800,
+        size: 11,
+        font,
+        color: rgb(0, 0, 0),
+      });
+      page.node.set(
+        doc.context.obj("Contents") as any,
+        doc.context.register(
+          doc.context.flateStream(
+            `q 500 0 0 600 45 120 cm /ChartImg Do Q\nBT /F1 11 Tf 40 800 Td (Figura ${i + 1} - Serie temporal ARIMA para o ORGAO_CONTRATANTE.) Tj ET`
+          )
+        )
+      );
+    }
+
+    const extraction = await extractPdfPages(Buffer.from(await doc.save()));
+    expect(extraction.extracted_images?.length).toBe(2);
+  });
+
+  it("A4. Print de ofício de fundo claro (coverage >= 0.80) com linhas finas de tinta no miolo segue escaneado e extraído", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const w = 240;
+    const h = 320;
+    const printRgb = new Uint8Array(w * h * 3);
+    printRgb.fill(250); // fundo claro
+    // Simula poucas linhas finas de texto escuro/cinza (2 px altura) no miolo central
+    for (const yLine of [110, 140, 170]) {
+      for (let x = 50; x < 190; x++) {
+        for (let dy = 0; dy < 2; dy++) {
+          const idx = ((yLine + dy) * w + x) * 3;
+          printRgb[idx] = 60;
+          printRgb[idx + 1] = 60;
+          printRgb[idx + 2] = 60;
+        }
+      }
+    }
+    const imgRef = doc.context.register(
+      doc.context.flateStream(printRgb, {
+        Type: "XObject",
+        Subtype: "Image",
+        Width: w,
+        Height: h,
+        ColorSpace: "DeviceRGB",
+        BitsPerComponent: 8,
+      })
+    );
+
+    const page = doc.addPage([595, 842]);
+    page.node.Resources()?.set(doc.context.obj("XObject") as any, doc.context.obj({ PrintImg: imgRef }));
+    page.drawText("Cabecalho nativo do ORGAO_CONTRATANTE.", {
+      x: 40,
+      y: 810,
+      size: 10,
+      font,
+      color: rgb(0, 0, 0),
+    });
+    // Cobertura ~85% (>= 0.75)
+    page.node.set(
+      doc.context.obj("Contents") as any,
+      doc.context.register(
+        doc.context.flateStream(
+          `q 550 0 0 770 22 25 cm /PrintImg Do Q\nBT /F1 10 Tf 40 810 Td (Cabecalho nativo do ORGAO_CONTRATANTE.) Tj ET`
+        )
+      )
+    );
+
+    const extraction = await extractPdfPages(Buffer.from(await doc.save()));
+    expect(extraction.scanned_pages_detected).toContain(1);
+    expect(extraction.hybrid_scan_pages).toContain(1);
+    expect(extraction.extracted_images?.length).toBe(1);
+  });
 });

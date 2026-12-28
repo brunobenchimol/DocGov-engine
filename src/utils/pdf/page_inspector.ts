@@ -6,8 +6,7 @@ export interface PageInspectionOutput {
   details: PdfPageInspectionDetail[];
   scanned_pages_detected: number[];
   hybrid_scan_pages: number[];
-  excluded_image_keys: Set<string>;
-  excluded_image_signatures: Set<string>;
+  excluded_image_sha256s: Set<string>;
   skipped_background_images_count: number;
 }
 
@@ -176,8 +175,7 @@ export async function inspectPdfPagesDetailed(params: {
     details,
     scanned_pages_detected,
     hybrid_scan_pages,
-    excluded_image_keys: bgFilter.excludedKeys,
-    excluded_image_signatures: bgFilter.excludedSignatures,
+    excluded_image_sha256s: bgFilter.excludedSha256s,
     skipped_background_images_count: bgFilter.skippedBackgroundCount,
   };
 }
