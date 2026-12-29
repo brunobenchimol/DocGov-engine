@@ -247,7 +247,7 @@ describe("Integração MCP & CLI — Ferramentas Gen5 (Marco 8)", () => {
       expect(auditSynthetic.decision).toBe("REJECTED");
 
       const diskReport = JSON.parse(
-        readFileSync(join(longTestDir, "relatorio_fiscalizacao_contratual.json"), "utf-8")
+        readFileSync(join(longTestDir, "laudo_execucao_contratual.json"), "utf-8")
       );
       expect(
         diskReport.blocking_tags.length + (diskReport.warning_tags?.length ?? 0)

@@ -129,11 +129,11 @@ export async function governArpExecution(
       : {}),
   };
 
-  const dossierJsonPath = join(outDir, "dossie_governanca_arp.json");
+  const dossierJsonPath = join(outDir, "laudo_governanca_arp.json");
   writeFileSafeSync(dossierJsonPath, JSON.stringify(dossier, null, 2));
 
   const visaoMd = generateArpVisionMarkdown(dossier);
-  const visaoMdPath = join(outDir, "visao_governanca_arp.md");
+  const visaoMdPath = join(outDir, "laudo_governanca_arp.md");
 
   // Compilação opcional DOCX/PDF
   let compiledDocxPath: string | undefined;

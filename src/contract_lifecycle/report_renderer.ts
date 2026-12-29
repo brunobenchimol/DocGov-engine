@@ -105,8 +105,8 @@ export async function persistAndBuildLifecycleEnvelope(
   const outDir = resolveOutputDirectory(options);
   const rawStem = ev.act_id ?? (options.sourceFilePath ? basename(options.sourceFilePath) : "audit");
   const stem = sanitizeArtifactStem(rawStem);
-  const mdPath = join(outDir, `contract_lifecycle_${stem}.md`);
-  const jsonPath = join(outDir, `contract_lifecycle_${stem}.json`);
+  const mdPath = join(outDir, `laudo_ciclo_vida_${stem}.md`);
+  const jsonPath = join(outDir, `laudo_ciclo_vida_${stem}.json`);
 
   const markdown = renderActIssuanceMarkdown(ev);
   const jsonContent = JSON.stringify(ev, null, 2) + "\n";

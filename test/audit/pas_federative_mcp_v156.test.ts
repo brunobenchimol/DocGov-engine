@@ -79,7 +79,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     expect(parsed.blocking_tags).toContain("[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]");
 
     const reportJson = JSON.parse(
-      readFileSync(join(outDir, "relatorio_fiscalizacao_contratual.json"), "utf-8")
+      readFileSync(join(outDir, "laudo_execucao_contratual.json"), "utf-8")
     );
     expect(reportJson.pas_sanctions_analysis.competent_audit_court).toBe("TCM-PA");
     expect(reportJson.pas_sanctions_analysis.processes[0].competent_audit_court).toBe("TCM-PA");
@@ -89,7 +89,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     ]);
     expect(reportJson.pas_sanctions_analysis.processes[0].dosimetry_calibration.outlier_detected).toBe(true);
 
-    const dossierMd = readFileSync(join(outDir, "dossie_fiscalizacao_contratual.md"), "utf-8");
+    const dossierMd = readFileSync(join(outDir, "laudo_execucao_contratual.md"), "utf-8");
     expect(dossierMd).toContain("TCM-PA");
 
     const notifDocx = join(outDir, "Notificacao_Previa_Descumprimento_e_PAS.docx");
@@ -178,7 +178,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     for (const tag of expectedBlockingTags) expect(parsed.blocking_tags).toContain(tag);
     for (const tag of expectedWarningTags) expect(parsed.warning_tags).toContain(tag);
 
-    const reportJson = JSON.parse(readFileSync(join(outDir, "relatorio_fiscalizacao_contratual.json"), "utf-8"));
+    const reportJson = JSON.parse(readFileSync(join(outDir, "laudo_execucao_contratual.json"), "utf-8"));
     expect(reportJson.blocking_tags.length + (reportJson.warning_tags?.length ?? 0)).toBeGreaterThanOrEqual(12);
     for (const tag of expectedBlockingTags) expect(reportJson.blocking_tags).toContain(tag);
     for (const tag of expectedWarningTags) expect(reportJson.warning_tags).toContain(tag);
@@ -224,7 +224,7 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     expect(Buffer.byteLength(mcpRes.content[0].text, "utf-8")).toBeLessThanOrEqual(8192);
     expect(JSON.parse(mcpRes.content[0].text).delivery_mode).toBe("INLINE");
 
-    const reportJson = JSON.parse(readFileSync(join(outDir, "relatorio_fiscalizacao_contratual.json"), "utf-8"));
+    const reportJson = JSON.parse(readFileSync(join(outDir, "laudo_execucao_contratual.json"), "utf-8"));
     expect(reportJson.blocking_tags).toContain("[PAS_DISPROPORTIONATE_SANCTION_OUTLIER_BLOCK]");
     expect(reportJson.warning_tags).toContain("[PAS_ARBITRARY_UNANCHORED_DOSIMETRY_ALERT]");
     const proc0 = reportJson.pas_sanctions_analysis.processes[0];

@@ -70,7 +70,7 @@ async function buildCompactSyntheticResult(
     ...(output.artifacts.pdf_path ? { pdf_path: basename(output.artifacts.pdf_path) } : {}),
     next_step_hint:
       output.blocking_tags.length > 0
-        ? `Auditoria DEMO REJECTED (${output.blocking_tags.length} tag(s)). Veja demo_regime_audit.json.`
+        ? `Auditoria DEMO REJECTED (${output.blocking_tags.length} tag(s)). Veja laudo_demo.json.`
         : "Planilha DEMO e governança contratual aprovadas.",
   };
 
@@ -157,8 +157,8 @@ export async function auditDemoRegime(
   const decision: DemoRegimeAuditOutput["decision"] =
     blocking_tags.length > 0 ? "REJECTED" : "APPROVED";
 
-  const jsonPath = join(outDir, "demo_regime_audit.json");
-  const mdPath = join(outDir, "demo_regime_audit.md");
+  const jsonPath = join(outDir, "laudo_demo.json");
+  const mdPath = join(outDir, "laudo_demo.md");
 
   const output: DemoRegimeAuditOutput = {
     engine_version: VERSION,

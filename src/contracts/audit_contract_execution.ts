@@ -311,11 +311,11 @@ export async function auditContractExecution(
     report.compiled_artifacts = compiledArtifacts;
   }
 
-  const reportJsonPath = join(outDir, "relatorio_fiscalizacao_contratual.json");
+  const reportJsonPath = join(outDir, "laudo_execucao_contratual.json");
   writeFileSafeSync(reportJsonPath, JSON.stringify(report, null, 2));
 
   const dossierMd = generateDossierMarkdown(report);
-  const dossierMdPath = join(outDir, "dossie_fiscalizacao_contratual.md");
+  const dossierMdPath = join(outDir, "laudo_execucao_contratual.md");
 
   const synthetic = await buildCompactSyntheticResult(
     report,

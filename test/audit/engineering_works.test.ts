@@ -291,8 +291,8 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
     }
 
     // 2. Verificar 100% das 15 tags no JSON e MD em disco
-    const jsonDiskPath = join(ws, "engineering_works_audit.json");
-    const mdDiskPath = join(ws, "engineering_works_audit.md");
+    const jsonDiskPath = join(ws, "laudo_obras.json");
+    const mdDiskPath = join(ws, "laudo_obras.md");
     const docxDiskPath = join(ws, "laudo_pericial_obras_engenharia.docx");
     const pdfDiskPath = join(ws, "laudo_pericial_obras_engenharia.pdf");
 
@@ -358,7 +358,7 @@ describe("Geração 6.5 Eixo 2 (v1.6.6) — Obras e Serviços de Engenharia (doc
         /^\[\+\d+_TAGS_NO_DOSSIE\]$/.test(t)
       )
     ).toBe(true);
-    expect(existsSync(join(cliWs, "engineering_works_audit.json"))).toBe(true);
+    expect(existsSync(join(cliWs, "laudo_obras.json"))).toBe(true);
     expect(existsSync(join(cliWs, "laudo_pericial_obras_engenharia.docx"))).toBe(true);
     expect(existsSync(join(cliWs, "laudo_pericial_obras_engenharia.pdf"))).toBe(true);
   }, 25000);

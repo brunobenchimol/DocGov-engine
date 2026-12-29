@@ -87,7 +87,7 @@ async function buildCompactSyntheticResult(
     ...(output.artifacts.pdf_path ? { pdf_path: basename(output.artifacts.pdf_path) } : {}),
     next_step_hint:
       output.blocking_tags.length > 0
-        ? `Auditoria Obras REJECTED (${output.blocking_tags.length} tag(s)). Veja engineering_works_audit.json.`
+        ? `Auditoria Obras REJECTED (${output.blocking_tags.length} tag(s)). Veja laudo_obras.json.`
         : "Orçamento de Engenharia, BDI e Cronograma aprovados.",
   };
 
@@ -237,8 +237,8 @@ export async function auditEngineeringWorks(
   const decision: EngineeringWorksAuditOutput["decision"] =
     blocking_tags.length > 0 ? "REJECTED" : "APPROVED";
 
-  const jsonPath = join(outDir, "engineering_works_audit.json");
-  const mdPath = join(outDir, "engineering_works_audit.md");
+  const jsonPath = join(outDir, "laudo_obras.json");
+  const mdPath = join(outDir, "laudo_obras.md");
 
   const output: EngineeringWorksAuditOutput = {
     engine_version: VERSION,

@@ -189,7 +189,7 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     expect(parsedMcp.decision).toBe("APPROVED");
     expect(parsedMcp.blocking_tags).toEqual([]);
 
-    const diskAudit = JSON.parse(readFileSync(join(ws, "demo_regime_audit.json"), "utf-8"));
+    const diskAudit = JSON.parse(readFileSync(join(ws, "laudo_demo.json"), "utf-8"));
     expect(diskAudit.calculated_totals_cents.linked_account_monthly_provision_cents).toBe(0);
     expect(diskAudit.status).toBe("success");
     expect(diskAudit.decision).toBe("APPROVED");
@@ -299,8 +299,8 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     }
 
     // 2. Verificar integridade integral em disco (100% das 16 tags sem truncamento)
-    const jsonDiskPath = join(ws, "demo_regime_audit.json");
-    const mdDiskPath = join(ws, "demo_regime_audit.md");
+    const jsonDiskPath = join(ws, "laudo_demo.json");
+    const mdDiskPath = join(ws, "laudo_demo.md");
     const docxDiskPath = join(ws, "laudo_pericial_planilha_demo.docx");
     const pdfDiskPath = join(ws, "laudo_pericial_planilha_demo.pdf");
 
@@ -362,7 +362,7 @@ describe("Geração 6.5 (v1.6.5) — Regime DEMO (docgov_audit_demo_regime & aud
     expect(cliJson.read_file_required).toBe(true);
     expect(cliJson.status).toBe("success");
     expect(cliJson.decision).toBe("REJECTED");
-    expect(existsSync(join(cliWs, "demo_regime_audit.json"))).toBe(true);
+    expect(existsSync(join(cliWs, "laudo_demo.json"))).toBe(true);
     expect(existsSync(join(cliWs, "laudo_pericial_planilha_demo.docx"))).toBe(true);
     expect(existsSync(join(cliWs, "laudo_pericial_planilha_demo.pdf"))).toBe(true);
   }, 25000);

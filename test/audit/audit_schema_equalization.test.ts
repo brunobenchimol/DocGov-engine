@@ -113,7 +113,7 @@ describe("Sub-Onda C1-A — Full Equalization Gen5/Gen6, Zero Aliases & --worksp
       workspace_dir: directDir,
     });
     expect(res.isError).toBeFalsy();
-    expect(existsSync(join(directDir, "relatorio_fiscalizacao_contratual.json"))).toBe(true);
+    expect(existsSync(join(directDir, "laudo_execucao_contratual.json"))).toBe(true);
     expect(existsSync(join(directDir, "state"))).toBe(false);
   });
 

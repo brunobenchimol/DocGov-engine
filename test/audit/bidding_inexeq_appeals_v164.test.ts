@@ -212,7 +212,7 @@ describe("Marco 9 (Gen6 v1.6.4) — Jogo de Planilha & Fase Recursal Completa Ar
     }
 
     const diskDossier = JSON.parse(
-      readFileSync(join(outDir, "dossie_julgamento_proposta_tic.json"), "utf-8")
+      readFileSync(join(outDir, "laudo_julgamento_tic.json"), "utf-8")
     );
     expect(diskDossier.blocking_tags).toHaveLength(14);
     expect(existsSync(join(outDir, "Peca_Razoes_ou_Contrarrazoes_Recurso_Administrativo.docx"))).toBe(true);

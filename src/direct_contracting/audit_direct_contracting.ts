@@ -41,7 +41,6 @@ async function buildCompactSyntheticResult(
   dossier: DirectContractingAuditDossier,
   jsonPath: string,
   mdPath: string,
-  mdAliasPath: string,
   mdContent: string,
   deferWrite: boolean
 ): Promise<DirectContractingSyntheticResult> {
@@ -76,7 +75,6 @@ async function buildCompactSyntheticResult(
     markdownContent: mdContent,
     writeMode: "write_behind",
     deferWrite,
-    companionWrites: [{ filePath: mdAliasPath, content: mdContent }],
     compactForPointer: (synthetic, targetBytes) => {
       const minSizeOf = () => Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
       if (minSizeOf() > targetBytes) {
@@ -245,19 +243,15 @@ export async function auditDirectContracting(
   const jsonContent = JSON.stringify(dossier, null, 2);
   const mdContent = buildDossierMarkdown(dossier);
 
-  const jsonPrimary = join(outDir, "dossie_contratacao_direta.json");
-  const jsonAlias = join(outDir, "relatorio_contratacao_direta.json");
-  const mdPrimary = join(outDir, "visao_contratacao_direta.md");
-  const mdAlias = join(outDir, "dossie_contratacao_direta.md");
+  const jsonPrimary = join(outDir, "laudo_contratacao_direta.json");
+  const mdPrimary = join(outDir, "laudo_contratacao_direta.md");
 
   writeFileSafeSync(jsonPrimary, jsonContent);
-  writeFileSafeSync(jsonAlias, jsonContent);
 
   const synthetic = await buildCompactSyntheticResult(
     dossier,
     jsonPrimary,
     mdPrimary,
-    mdAlias,
     mdContent,
     Boolean(options.deferMarkdownWrite)
   );

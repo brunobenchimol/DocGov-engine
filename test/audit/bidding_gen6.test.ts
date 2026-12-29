@@ -91,10 +91,12 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
     expect(synthetic.delivery_mode).toBe("INLINE");
     expect(synthetic.read_file_required).toBe(false);
     expect(synthetic.inline_markdown).toBeTruthy();
-    expect(existsSync(join(outDir, "dossie_julgamento_proposta_tic.json"))).toBe(true);
-    expect(existsSync(join(outDir, "relatorio_julgamento_tic.json"))).toBe(true);
-    expect(existsSync(join(outDir, "visao_julgamento_proposta_tic.md"))).toBe(true);
-    expect(existsSync(join(outDir, "dossie_julgamento_tic.md"))).toBe(true);
+    expect(existsSync(join(outDir, "laudo_julgamento_tic.json"))).toBe(true);
+    expect(existsSync(join(outDir, "laudo_julgamento_tic.md"))).toBe(true);
+    expect(existsSync(join(outDir, "dossie_julgamento_proposta_tic.json"))).toBe(false);
+    expect(existsSync(join(outDir, "relatorio_julgamento_tic.json"))).toBe(false);
+    expect(existsSync(join(outDir, "visao_julgamento_proposta_tic.md"))).toBe(false);
+    expect(existsSync(join(outDir, "dossie_julgamento_tic.md"))).toBe(false);
   });
 
   it("deve detectar DEMO Trap, Súmula 269 (UST=Hora), HST sem teto e Súmula 262 via flags flat e aninhadas", async () => {
@@ -330,10 +332,10 @@ describe("Marco 9 (Gen6) — Eixo A: Seleção do Fornecedor 360º TIC & ACT For
     expect(entryRes.status).toBe(0);
     const subParsed = JSON.parse(entryRes.stdout.trim());
     expect(subParsed.process_id).toBe("PROC-CLI-TIC-01");
-    expect(existsSync(join(subOutDir, "dossie_julgamento_proposta_tic.json"))).toBe(true);
-    expect(existsSync(join(subOutDir, "relatorio_julgamento_tic.json"))).toBe(true);
-    expect(existsSync(join(subOutDir, "visao_julgamento_proposta_tic.md"))).toBe(true);
-    expect(existsSync(join(subOutDir, "dossie_julgamento_tic.md"))).toBe(true);
+    expect(existsSync(join(subOutDir, "laudo_julgamento_tic.json"))).toBe(true);
+    expect(existsSync(join(subOutDir, "laudo_julgamento_tic.md"))).toBe(true);
+    expect(existsSync(join(subOutDir, "relatorio_julgamento_tic.json"))).toBe(false);
+    expect(existsSync(join(subOutDir, "dossie_julgamento_tic.md"))).toBe(false);
   }, 15000);
 
   it("deve detectar conluio entre propostas, ACT com Canva (>180d), inexequibilidade 75%/85% e compilar peças recursais Art. 165", async () => {

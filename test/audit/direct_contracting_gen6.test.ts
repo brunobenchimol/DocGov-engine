@@ -57,10 +57,12 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
     expect(opinionXml).toContain("[INVALID_EXCLUSIVITY_CERTIFICATE_BLOCK]");
     expect(opinionXml).toContain("[INEXIGIBILITY_PRICE_PROOF_INSUFFICIENT_BLOCK]");
     expect(opinionXml).not.toContain("Decisão: REJECTED");
-    expect(existsSync(join(outDir, "dossie_contratacao_direta.json"))).toBe(true);
-    expect(existsSync(join(outDir, "relatorio_contratacao_direta.json"))).toBe(true);
-    expect(existsSync(join(outDir, "visao_contratacao_direta.md"))).toBe(true);
-    expect(existsSync(join(outDir, "dossie_contratacao_direta.md"))).toBe(true);
+    expect(existsSync(join(outDir, "laudo_contratacao_direta.json"))).toBe(true);
+    expect(existsSync(join(outDir, "laudo_contratacao_direta.md"))).toBe(true);
+    expect(existsSync(join(outDir, "dossie_contratacao_direta.json"))).toBe(false);
+    expect(existsSync(join(outDir, "relatorio_contratacao_direta.json"))).toBe(false);
+    expect(existsSync(join(outDir, "visao_contratacao_direta.md"))).toBe(false);
+    expect(existsSync(join(outDir, "dossie_contratacao_direta.md"))).toBe(false);
     expect(Buffer.byteLength(serializeDirectContractingSyntheticResult(synthetic), "utf-8")).toBeLessThanOrEqual(8192);
     expect(synthetic.delivery_mode).toBe("INLINE");
     expect(synthetic.read_file_required).toBe(false);
@@ -182,10 +184,10 @@ describe("Marco 9 (Gen6) — Eixo B: Contratação Direta & Oportunidade Estatal
     expect(entryRes.status).toBe(0);
     const subParsed = JSON.parse(entryRes.stdout.trim());
     expect(subParsed.process_id).toBe("PROC-CLI-DIR-01");
-    expect(existsSync(join(subOutDir, "dossie_contratacao_direta.json"))).toBe(true);
-    expect(existsSync(join(subOutDir, "relatorio_contratacao_direta.json"))).toBe(true);
-    expect(existsSync(join(subOutDir, "visao_contratacao_direta.md"))).toBe(true);
-    expect(existsSync(join(subOutDir, "dossie_contratacao_direta.md"))).toBe(true);
+    expect(existsSync(join(subOutDir, "laudo_contratacao_direta.json"))).toBe(true);
+    expect(existsSync(join(subOutDir, "laudo_contratacao_direta.md"))).toBe(true);
+    expect(existsSync(join(subOutDir, "relatorio_contratacao_direta.json"))).toBe(false);
+    expect(existsSync(join(subOutDir, "dossie_contratacao_direta.md"))).toBe(false);
   }, 15000);
 
   it("deve detectar simulação de pesquisa de preços via metadados compartilhados e sobrepreço acima da mediana saneada na Inexigibilidade", async () => {

@@ -45,7 +45,6 @@ async function buildCompactSyntheticResult(
   dossier: BiddingProposalDossier,
   jsonPath: string,
   mdPath: string,
-  mdAliasPath: string,
   mdContent: string,
   deferWrite: boolean
 ): Promise<BiddingSyntheticResult> {
@@ -80,7 +79,6 @@ async function buildCompactSyntheticResult(
     markdownContent: mdContent,
     writeMode: "write_behind",
     deferWrite,
-    companionWrites: [{ filePath: mdAliasPath, content: mdContent }],
     compactForPointer: (synthetic, targetBytes) => {
       const minSizeOf = () => Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
       if (minSizeOf() > targetBytes && synthetic.compiled_artifacts) {
@@ -273,19 +271,15 @@ export async function evaluateBiddingProposals(
   const jsonContent = JSON.stringify(dossier, null, 2);
   const mdContent = buildDossierMarkdown(dossier);
 
-  const jsonPrimary = join(outDir, "dossie_julgamento_proposta_tic.json");
-  const jsonAlias = join(outDir, "relatorio_julgamento_tic.json");
-  const mdPrimary = join(outDir, "visao_julgamento_proposta_tic.md");
-  const mdAlias = join(outDir, "dossie_julgamento_tic.md");
+  const jsonPrimary = join(outDir, "laudo_julgamento_tic.json");
+  const mdPrimary = join(outDir, "laudo_julgamento_tic.md");
 
   writeFileSafeSync(jsonPrimary, jsonContent);
-  writeFileSafeSync(jsonAlias, jsonContent);
 
   const synthetic = await buildCompactSyntheticResult(
     dossier,
     jsonPrimary,
     mdPrimary,
-    mdAlias,
     mdContent,
     Boolean(options.deferMarkdownWrite)
   );

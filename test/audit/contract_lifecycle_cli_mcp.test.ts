@@ -49,7 +49,7 @@ describe("Tool #17 docgov_audit_contract_lifecycle — MCP & CLI", () => {
     expect(parsed.module).toBe("act_issuance");
     expect(parsed.decision).toBe("APPROVED_WITH_WARNINGS");
     expect(parsed.declarative_mode).toBe(true);
-    expect(existsSync(join(state, "contract_lifecycle_act_01.json"))).toBe(true);
+    expect(existsSync(join(state, "laudo_ciclo_vida_act_01.json"))).toBe(true);
 
     // Zero alias sem prefixo
     await expect(

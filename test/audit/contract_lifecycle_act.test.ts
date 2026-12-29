@@ -253,8 +253,8 @@ describe("contract_lifecycle — act_issuance (Regras 3.1–3.7, Ajustes TCU & L
       expect(res.synthetic.status).toBe("success");
       expect(res.synthetic.delivery_mode).toBe("INLINE");
       expect(res.synthetic.read_file_required).toBe(false);
-      expect(existsSync(join(stateDir, `contract_lifecycle_${id}.md`))).toBe(true);
-      expect(existsSync(join(stateDir, `contract_lifecycle_${id}.json`))).toBe(true);
+      expect(existsSync(join(stateDir, `laudo_ciclo_vida_${id}.md`))).toBe(true);
+      expect(existsSync(join(stateDir, `laudo_ciclo_vida_${id}.json`))).toBe(true);
     }
 
     // Força POINTER
@@ -266,8 +266,8 @@ describe("contract_lifecycle — act_issuance (Regras 3.1–3.7, Ajustes TCU & L
     expect(ptrRes.synthetic.delivery_mode).toBe("POINTER");
     expect(ptrRes.synthetic.read_file_required).toBe(true);
     expect(Buffer.byteLength(ptrRes.envelopeJson, "utf8")).toBeLessThanOrEqual(2048);
-    expect(existsSync(join(stateDir, "contract_lifecycle_act_ptr.md"))).toBe(true);
-    const saved = JSON.parse(readFileSync(join(stateDir, "contract_lifecycle_act_ptr.json"), "utf8"));
+    expect(existsSync(join(stateDir, "laudo_ciclo_vida_act_ptr.md"))).toBe(true);
+    const saved = JSON.parse(readFileSync(join(stateDir, "laudo_ciclo_vida_act_ptr.json"), "utf8"));
     expect(saved.decision).toBe("APPROVED_WITH_WARNINGS");
   });
 });

@@ -246,7 +246,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     expect(contractJson.unknown_keys).toEqual(["addendums[0].compensation_attempted"]);
 
     const diskContractReport = JSON.parse(
-      readFileSync(join(driftContractDir, "relatorio_fiscalizacao_contratual.json"), "utf-8")
+      readFileSync(join(driftContractDir, "laudo_execucao_contratual.json"), "utf-8")
     );
     expect(diskContractReport.unknown_keys).toEqual(["addendums[0].compensation_attempted"]);
     expect(diskContractReport.schema_warnings?.[0]).toContain("addendums[0].compensation_attempted");
@@ -279,7 +279,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     expect(arpJson.unknown_keys).toContain("adhesions[0].requesting_organ(string_must_be_object)");
 
     const diskArpDossier = JSON.parse(
-      readFileSync(join(driftArpDir, "dossie_governanca_arp.json"), "utf-8")
+      readFileSync(join(driftArpDir, "laudo_governanca_arp.json"), "utf-8")
     );
     expect(diskArpDossier.unknown_keys).toContain("adhesions[0].unmapped_flag");
     expect(diskArpDossier.schema_warnings?.[0]).toContain("adhesions[0].unmapped_flag");
@@ -404,7 +404,7 @@ describe("Smoke Test MCP Real via stdio (Handshake, Schemas, Tetos e Exact Copy-
     await isolatedClient.close();
     await new Promise((r) => setTimeout(r, 250));
 
-    const mdDiskPath = join(drainDir, "dossie_fiscalizacao_contratual.md");
+    const mdDiskPath = join(drainDir, "laudo_execucao_contratual.md");
     const diskContent = readFileSync(mdDiskPath, "utf-8");
     expect(Buffer.byteLength(diskContent, "utf-8")).toBeGreaterThan(0);
     expect(diskContent).toBe(payload.inline_markdown);
