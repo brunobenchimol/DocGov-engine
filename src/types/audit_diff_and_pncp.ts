@@ -20,6 +20,7 @@ export interface GenerateAuditDocxOptions {
 
 export type AuditDocumentType =
   | "AUDIT_REPORT"
+  | "COMPETITIVE_INTEL"
   | "RISK_MATRIX"
   | "COMPLIANCE_CHECKLIST"
   | "TECHNICAL_NOTE"

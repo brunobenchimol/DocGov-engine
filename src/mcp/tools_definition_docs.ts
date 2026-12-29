@@ -127,16 +127,29 @@ export const DOCS_TOOL_DEFINITIONS = [
   {
     name: "generate_audit_docx",
     description:
-      "Compila Relatório de Auditoria, Matriz de Riscos, Checklist ou Impugnação em DOCX/PDF A4 vertical (Exact Copy-Paste Error).\n" +
-      "- Quando usar: Após relatorio_auditoria.json ou peca_impugnacao.json (cases/<slug>/).\n" +
-      "- Próximo Passo: Gera parecer/peça em outputPath.",
+      "Compila JSON ou MD em DOCX/PDF A4 (Exact Copy-Paste Error).\n" +
+      "- Quando usar: JSON ou MD em cases/<slug>/.\n" +
+      "- Próximo Passo: Gera saída.",
     inputSchema: {
       type: "object",
-      required: ["auditJsonPath", "outputPath"],
+      required: ["outputPath"],
       properties: {
-        auditJsonPath: { type: "string", description: "Caminho do JSON de auditoria/peça." },
-        outputPath: { type: "string", description: "Caminho de saída do arquivo." },
-        outputFormat: { type: "string", enum: ["docx", "pdf", "both"], description: "Formato: docx, pdf ou both." },
+        auditJsonPath: { type: "string", description: "JSON legado." },
+        markdownPath: { type: "string", description: "MD exclusivo." },
+        documentType: {
+          type: "string",
+          enum: ["AUDIT_REPORT", "COMPETITIVE_INTEL"],
+          description: "Tipo do MD.",
+        },
+        processoId: { type: "string", description: "ID processo." },
+        perspective: {
+          type: "string",
+          enum: ["ATAQUE", "DEFESA"],
+          description: "Perspectiva.",
+        },
+        title: { type: "string", description: "Título capa." },
+        outputPath: { type: "string", description: "Arquivo final." },
+        outputFormat: { type: "string", enum: ["docx", "pdf", "both"], description: "docx/pdf/both." },
         metadata_hygiene: {
           type: "object",
           additionalProperties: false,

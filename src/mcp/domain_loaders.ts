@@ -180,16 +180,50 @@ async function dispatchDocsTool(
   if (toolName === "generate_audit_docx") {
     const {
       generateAuditDocx,
+      generateAuditDocxFromMarkdown,
+      validateGenerateAuditInputExclusivity,
       formatGenerateAuditDocxSyntheticResult,
       compileAttackChallengeDocx,
     } = await import("../tools/audit.ts");
-    const { auditJsonPath, outputPath, outputFormat, metadata_hygiene } = toolArgs;
+    const {
+      auditJsonPath,
+      markdownPath,
+      documentType,
+      processoId,
+      perspective,
+      title,
+      outputPath,
+      outputFormat,
+      metadata_hygiene,
+    } = toolArgs;
     assertDocxMetadataHygiene(metadata_hygiene, {
       allowCommentsPolicy: false,
       context: "generate_audit_docx.metadata_hygiene",
     });
-    const resolvedAuditJson = resolveWorkspacePath(auditJsonPath);
+    const validated = validateGenerateAuditInputExclusivity({
+      auditJsonPath,
+      markdownPath,
+      documentType,
+      processoId,
+      perspective,
+      title,
+    });
     const resolvedOutput = resolveWorkspacePath(outputPath);
+    if (validated.mode === "markdown") {
+      const resolvedMd = resolveWorkspacePath(validated.markdownPath);
+      const mdRes = await generateAuditDocxFromMarkdown(resolvedMd, resolvedOutput, {
+        documentType: validated.documentType,
+        processoId: validated.processoId,
+        perspective: validated.perspective,
+        title: validated.title,
+        outputFormat,
+        metadataHygiene: metadata_hygiene,
+      });
+      return mcpTextResponse(
+        buildSummaryMcpEnvelope(formatGenerateAuditDocxSyntheticResult(mdRes)).json
+      );
+    }
+    const resolvedAuditJson = resolveWorkspacePath(validated.auditJsonPath);
     const rawData = safeReadJsonFile(resolvedAuditJson);
     if (rawData?.document_type === "BID_CHALLENGE_REPRESENTATION") {
       const res = await compileAttackChallengeDocx(rawData, resolvedOutput, {

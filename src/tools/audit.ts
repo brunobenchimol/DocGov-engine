@@ -46,6 +46,7 @@ import {
 } from "./audit/docx_styles_and_sections.ts";
 
 export * from "./audit/tactical_compiler.ts";
+export * from "./audit/markdown_to_docx.ts";
 export async function generateAuditDocx(
   auditJsonPath: string,
   outputPath: string,
@@ -421,6 +422,12 @@ export function formatGenerateAuditDocxSyntheticResult(
       nextHint = `Ciclo de controle preventivo concluído: o checklist de conformidade em layout vertical A4 está pronto em PDF (${relPdf}) para revisão e assinatura.`;
     } else {
       nextHint = "Ciclo de controle preventivo concluído: o checklist de conformidade em layout vertical A4 (zero tabelas) está pronto em output/ para revisão e assinatura.";
+    }
+  } else if (docType === "COMPETITIVE_INTEL") {
+    if (relPdf) {
+      nextHint = `Parecer de inteligência competitiva em layout A4 pronto em PDF (${relPdf}) para revisão.`;
+    } else {
+      nextHint = `Parecer de inteligência competitiva em layout A4 pronto em DOCX (${relOutput}) para revisão.`;
     }
   } else if (docType === "TECHNICAL_NOTE" || docType === "EVOLUTION_REPORT") {
     if (relPdf) {

@@ -17,12 +17,7 @@ import {
   buildDocxTemplate,
   formatBuildDocxTemplateSyntheticResult,
 } from "../tools/build_template.ts";
-import {
-  generateAuditDocx,
-  formatGenerateAuditDocxSyntheticResult,
-  compileDefenseCounterReasoningDocx,
-  compileAttackChallengeDocx,
-} from "../tools/audit.ts";
+import { compileDefenseCounterReasoningDocx } from "../tools/audit.ts";
 import {
   processDocument,
   formatFillDocxTemplateSyntheticResult,
@@ -35,7 +30,7 @@ import {
 } from "../tools/technical_note.ts";
 import { handleConnectorsCli, handleMaintenanceCli } from "./connectors_cli.ts";
 import { handleContractsCli } from "./contracts_cli.ts";
-import { parseIncludeRadarFlag } from "./docs_cli_flags.ts";
+import { parseIncludeRadarFlag, runGenerateAuditDocxCli } from "./docs_cli_flags.ts";
 import { printCliHelp } from "./help.ts";
 import { computeStructuralDiff } from "../core/structural_diff.ts";
 import { safeReadJsonFile } from "../utils/json.ts";
@@ -224,78 +219,7 @@ export async function runCli(args: string[]) {
     args.includes("--generate-audit-docx") ||
     args.includes("--generate-audit")
   ) {
-    const auditJsonIdx = args.indexOf("--audit-json");
-    const stateIdx = args.indexOf("--state");
-    const outIdx = args.indexOf("--out");
-    const flagIdx = args.includes("--generate-audit-docx")
-      ? args.indexOf("--generate-audit-docx")
-      : args.indexOf("--generate-audit");
-
-    let auditJsonPath: string | undefined;
-    if (auditJsonIdx !== -1 && args[auditJsonIdx + 1]) {
-      auditJsonPath = args[auditJsonIdx + 1];
-    } else if (stateIdx !== -1 && args[stateIdx + 1]) {
-      auditJsonPath = args[stateIdx + 1];
-    } else if (
-      flagIdx !== -1 &&
-      args[flagIdx + 1] &&
-      !args[flagIdx + 1].startsWith("--")
-    ) {
-      auditJsonPath = args[flagIdx + 1];
-    }
-
-    const outPath = outIdx !== -1 ? args[outIdx + 1] : undefined;
-
-    if (!auditJsonPath || !outPath) {
-      console.error(
-        "Erro: Parâmetros obrigatórios para --generate-audit-docx: --audit-json e --out."
-      );
-      process.exit(1);
-    }
-
-    const formatIdx =
-      args.indexOf("--format") !== -1
-        ? args.indexOf("--format")
-        : args.indexOf("-f");
-    const explicitFormat =
-      formatIdx !== -1 && ["docx", "pdf", "both"].includes(args[formatIdx + 1])
-        ? (args[formatIdx + 1] as "docx" | "pdf" | "both")
-        : undefined;
-    const outputFormat =
-      explicitFormat || (outPath.toLowerCase().endsWith(".pdf") ? "pdf" : undefined);
-
-    try {
-      const metadataHygiene = parseCliMetadataHygieneFlags(args, {
-        allowCommentsPolicy: false,
-        context: "generate_audit_docx.metadata_hygiene",
-      });
-      const rawAudit = safeReadJsonFile(resolve(auditJsonPath));
-      if (rawAudit?.document_type === "BID_CHALLENGE_REPRESENTATION") {
-        const res = await compileAttackChallengeDocx(rawAudit, outPath, { outputFormat, metadataHygiene });
-        console.log(
-          buildSummaryMcpEnvelope({
-            status: "success",
-            engine_version: VERSION,
-            document_type: "BID_CHALLENGE_REPRESENTATION",
-            outputPath: res.outputPath,
-            ...(res.pdf_path ? { pdf_path: res.pdf_path } : {}),
-            ...(res.metadata_hygiene_profile ? { metadata_hygiene_profile: res.metadata_hygiene_profile } : {}),
-            ...(res.metadata_hygiene_total_time_minutes !== undefined ? { metadata_hygiene_total_time_minutes: res.metadata_hygiene_total_time_minutes } : {}),
-            message: res.message,
-            next_step_hint: "Peca de impugnacao compilada em output/.",
-          }).json
-        );
-        return;
-      }
-      const res = await generateAuditDocx(auditJsonPath, outPath, {
-        outputFormat,
-        metadataHygiene,
-      });
-      console.log(buildSummaryMcpEnvelope(formatGenerateAuditDocxSyntheticResult(res)).json);
-    } catch (err: any) {
-      console.error(`Erro: ${err.message}`);
-      process.exit(1);
-    }
+    await runGenerateAuditDocxCli(args);
     return;
   }
 
