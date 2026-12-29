@@ -102,6 +102,7 @@ export async function bootstrapCase(
     ".rtf",
     ".doc",
     ".md",
+    ".json",
   ]);
 
   const resolvedUploadsDir =

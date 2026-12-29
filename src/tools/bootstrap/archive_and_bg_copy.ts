@@ -231,11 +231,6 @@ export async function organizeRootFilesAndUnpackInputs(
     ".gitattributes",
     ".env",
     ".env.local",
-    "context.json",
-    "metadata.json",
-    "estado_caso.json",
-    "slots_manifest.json",
-    "relatorio_auditoria.json",
   ]);
 
   const CODE_OR_SCRIPT_EXTENSIONS = new Set([

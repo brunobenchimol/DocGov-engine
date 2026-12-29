@@ -268,8 +268,8 @@ function collectValidFileTimestamps(
 }
 
 /**
- * Deriva TotalTime (em minutos) a partir exclusivamente de `state/`, `output/` e `context.json`
- * dentro de `cases/<slug>/` (NÃO varre `inputs/` nem `templates/`).
+ * Deriva TotalTime (em minutos) a partir exclusivamente de `state/` (incluindo `state/context.json`) e `output/`
+ * dentro de `cases/<slug>/` (NÃO varre `inputs/`, `templates/` nem `context.json` na raiz).
  * Clamp determinístico: [1, 480]. Fallback fora de caso ou sem arquivos: 1 minuto.
  */
 export function resolveWorkspaceTotalTimeMinutes(
@@ -282,11 +282,6 @@ export function resolveWorkspaceTotalTimeMinutes(
 
   const targetResolved = resolve(outputPath);
   const timestamps: number[] = [];
-
-  const contextJson = join(caseRoot, "context.json");
-  if (existsSync(contextJson)) {
-    collectValidFileTimestamps(contextJson, nowMs, timestamps);
-  }
 
   for (const subDir of ["state", "output"]) {
     const dirPath = join(caseRoot, subDir);

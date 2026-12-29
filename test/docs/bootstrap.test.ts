@@ -168,7 +168,7 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
     expect(renamedItem!.type).toBe("DFD");
   });
 
-  test("deve mover documentos soltos na raiz de cases/<slug>/ para inputs/ com deduplicação automática e preservar context.json (v1.2.0)", async () => {
+  test("deve mover documentos soltos na raiz de cases/<slug>/ para inputs/ com deduplicação automática e ignorar .json solto na raiz (v2.0.11)", async () => {
     const caseDir = resolve(tempDir, "caso_com_arquivos_na_raiz");
     mkdirSync(caseDir, { recursive: true });
 
@@ -199,10 +199,10 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
       Buffer.from("PK\x03\x04-synthetic-xlsx-content")
     );
 
-    // Arquivo de metadados do sistema que DEVE permanecer na raiz
-    const contextJsonPath = resolve(caseDir, "context.json");
+    // JSON solto na raiz é ignorado por extensão (sem fallback legado nem ida para inputs/)
+    const rootJsonPath = resolve(caseDir, "context.json");
     writeFileSync(
-      contextJsonPath,
+      rootJsonPath,
       JSON.stringify({ caso_id: "caso_real_8_docs", orgao: "ORGAO_CONTRATANTE" }, null, 2),
       "utf-8"
     );
@@ -212,7 +212,8 @@ describe("Testes Unitários: bootstrap_case (Estrutura, Magic Bytes, Salvaguarda
 
     expect(res.status).toBe("success");
     expect(existsSync(resolve(caseDir, "inputs"))).toBe(true);
-    expect(existsSync(contextJsonPath)).toBe(true);
+    expect(existsSync(rootJsonPath)).toBe(true);
+    expect(existsSync(resolve(caseDir, "inputs", "context.json"))).toBe(false);
 
     // 3. Valida que todos os 8 documentos foram movidos para inputs/
     const allExpectedFiles = [

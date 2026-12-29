@@ -211,7 +211,7 @@ describe("v2.0.3 — Higienizador / Anonimizador de Metadados OpenXML (.docx)", 
     expect(instCoreXml).not.toContain("<cp:keywords");
   });
 
-  test("5. TotalTime automático varre APENAS state/, output/ e context.json com clamp [1, 480]", () => {
+  test("5. TotalTime automático varre APENAS state/ (incluindo state/context.json) e output/, ignorando context.json na raiz, com clamp [1, 480]", () => {
     const root = makeTempDir("docgov-hygiene-time-");
     const caseDir = join(root, "cases", "caso_tempo");
     const [inputsDir, templatesDir, stateDir, outputDir] = ["inputs", "templates", "state", "output"].map((s) => join(caseDir, s));
@@ -221,16 +221,25 @@ describe("v2.0.3 — Higienizador / Anonimizador de Metadados OpenXML (.docx)", 
     const oldDonor = new Date(nowMs - 10 * 24 * 60 * 60_000);
     const inputFile = join(inputsDir, "edital_antigo.pdf");
     const tplFile = join(templatesDir, "tpl_antigo.docx");
+    const rootContextFile = join(caseDir, "context.json");
+    const stateContextFile = join(stateDir, "context.json");
     const stateFile = join(stateDir, "estado_caso.json");
     const outFile = join(outputDir, "minuta.docx");
     writeFileSync(inputFile, "x");
     writeFileSync(tplFile, "x");
+    writeFileSync(rootContextFile, "{}");
     writeFileSync(stateFile, "{}");
     utimesSync(inputFile, oldDonor, oldDonor);
     utimesSync(tplFile, oldDonor, oldDonor);
+    utimesSync(rootContextFile, new Date(nowMs - 300 * 60_000), new Date(nowMs - 300 * 60_000));
     utimesSync(stateFile, new Date(nowMs - 90 * 60_000), new Date(nowMs - 90 * 60_000));
 
+    // Zero fallback legado: context.json na raiz (300 min) é ignorado
     expect(resolveWorkspaceTotalTimeMinutes(outFile, nowMs)).toBe(90);
+    // state/context.json (200 min) é considerado automaticamente
+    writeFileSync(stateContextFile, "{}");
+    utimesSync(stateContextFile, new Date(nowMs - 200 * 60_000), new Date(nowMs - 200 * 60_000));
+    expect(resolveWorkspaceTotalTimeMinutes(outFile, nowMs)).toBe(200);
     utimesSync(stateFile, new Date(nowMs - 1000 * 60_000), new Date(nowMs - 1000 * 60_000));
     expect(resolveWorkspaceTotalTimeMinutes(outFile, nowMs)).toBe(480);
     expect(resolveWorkspaceTotalTimeMinutes(join(root, "solto.docx"), nowMs)).toBe(1);
