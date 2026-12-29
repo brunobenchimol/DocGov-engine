@@ -58,7 +58,7 @@ describe("Testes Unitários v0.9.0: Reconstrução Espacial de Tabelas e Colunas
     expect(lines[0]).toBe("TERMO DE REFERÊNCIA");
   });
 
-  test("4. inspectDocx em arquivo .pdf deve gerar automaticamente state/dossie_hotspots_<stem>.md com Bloco 1 e Bloco 2 (±12 linhas)", async () => {
+  test("4. inspectDocx em arquivo .pdf deve gerar automaticamente state/radar_hotspots_<stem>.md com Bloco 1 e Bloco 2 (±12 linhas)", async () => {
     const suiteDir = resolve(process.cwd(), "cases", "_test_temp_v090_dossie");
     mkdirSync(resolve(suiteDir, "state"), { recursive: true });
 
@@ -97,21 +97,21 @@ describe("Testes Unitários v0.9.0: Reconstrução Espacial de Tabelas e Colunas
     writeFileSync(pdfPath, createSyntheticPdfBuffer(samplePages));
 
     const result = await inspectDocx(pdfPath, outJsonPath, true);
-    expect(result.dossie_hotspots_path).toBeDefined();
-    expect(existsSync(result.dossie_hotspots_path!)).toBe(true);
+    expect(result.radar_hotspots_path).toBeDefined();
+    expect(existsSync(result.radar_hotspots_path!)).toBe(true);
 
-    const dossieContent = readFileSync(result.dossie_hotspots_path!, "utf-8");
-    expect(dossieContent).toContain("# Dossiê Executivo de Hotspots: edital_dossie_teste.pdf");
+    const dossieContent = readFileSync(result.radar_hotspots_path!, "utf-8");
+    expect(dossieContent).toContain("# Radar Executivo de Hotspots: edital_dossie_teste.pdf");
     expect(dossieContent).toContain("## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação");
     expect(dossieContent).toContain("## Bloco 2: Janelas Expandidas dos Hotspots (±12 Linhas de Contexto)");
     expect(dossieContent).toContain("### Hotspot 1:");
     expect(dossieContent).toContain("*(ALVO:");
     expect(dossieContent).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
 
-    // Verifica que o payload sintético inclui dossie_hotspots_path e respeita o teto de 1024 bytes (Lei 2)
+    // Verifica que o payload sintético inclui radar_hotspots_path e respeita o teto de 1024 bytes (Lei 2)
     const synthetic = formatInspectDocxSyntheticResult(pdfPath, outJsonPath, result);
-    expect(synthetic.dossie_hotspots_path).toBeDefined();
-    expect(synthetic.dossie_hotspots_path).toContain("dossie_hotspots_edital_dossie_teste.md");
+    expect(synthetic.radar_hotspots_path).toBeDefined();
+    expect(synthetic.radar_hotspots_path).toContain("radar_hotspots_edital_dossie_teste.md");
     const byteLen = Buffer.byteLength(JSON.stringify(synthetic), "utf-8");
     expect(byteLen).toBeLessThanOrEqual(1800);
 

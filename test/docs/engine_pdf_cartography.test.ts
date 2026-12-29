@@ -84,7 +84,7 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(firstPage3.text).toBe("ANEXO II - ESPECIFICAÇÕES TÉCNICAS");
   });
 
-  test("2. inspect_doc deve processar arquivo .pdf gerando state/estrutura_<stem>.json, state/mapa_estrutural_<stem>.md (estrutural puro) e state/dossie_hotspots_<stem>.md (Radar Z1..Z14)", async () => {
+  test("2. inspect_doc deve processar arquivo .pdf gerando state/estrutura_<stem>.json, state/mapa_estrutural_<stem>.md (estrutural puro) e state/radar_hotspots_<stem>.md (Radar Z1..Z14)", async () => {
     const pdfPath = resolve(suiteDir, "edital_consolidado_orgao_a.pdf");
     const outJsonPath = resolve(
       suiteDir,
@@ -152,9 +152,9 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(auditMd).toContain("[PAG_002 | L0008]");
     expect(auditMd).toContain("[PAG_003 | L0015]");
 
-    // Verifica que o Radar Z1..Z14 vive exclusivamente em dossie_hotspots_<stem>.md
-    expect(result.dossie_hotspots_path).toBeDefined();
-    const dossieMd = readFileSync(result.dossie_hotspots_path!, "utf-8");
+    // Verifica que o Radar Z1..Z14 vive exclusivamente em radar_hotspots_<stem>.md
+    expect(result.radar_hotspots_path).toBeDefined();
+    const dossieMd = readFileSync(result.radar_hotspots_path!, "utf-8");
     expect(dossieMd).toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
     expect(dossieMd).toContain("Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO");
     expect(dossieMd).toContain("Z7_DIRECIONAMENTO_OCULTO_DATASHEET_TRAP");
@@ -210,7 +210,7 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     expect(existsSync(pdfStructurePath)).toBe(true);
     expect(existsSync(pdfAuditViewPath)).toBe(true);
 
-    // Verifica que mapa_estrutural_*.md do .docx é estrutural puro e dossie_hotspots_*.md existe com Bloco 1.3
+    // Verifica que mapa_estrutural_*.md do .docx é estrutural puro e radar_hotspots_*.md existe com Bloco 1.3
     const docxAuditViewPath = resolve(
       caseDir,
       "state",
@@ -219,7 +219,7 @@ describe("Testes Unitários e E2E v0.8.1 / v0.9.0: Suporte Nativo a PDF, Cartogr
     const docxDossiePath = resolve(
       caseDir,
       "state",
-      "dossie_hotspots_minuta_etp_orgao_b.md"
+      "radar_hotspots_minuta_etp_orgao_b.md"
     );
     expect(existsSync(docxAuditViewPath)).toBe(true);
     const docxAuditMd = readFileSync(docxAuditViewPath, "utf-8");

@@ -81,8 +81,8 @@ describe("Onda A3 — Vetor 4: Bug #2 (audit_view_formatter:350), Split 18 KB e 
     }
   });
 
-  test("3. capMarkdownArtifactToBytes garante dossie_hotspots_*.md <= 18 KB UTF-8", () => {
-    const huge = "# Dossiê de Hotspots\n\n" + "### Bloco\nLinha de contexto com acentuação e análise jurídica.\n".repeat(700);
+  test("3. capMarkdownArtifactToBytes garante radar_hotspots_*.md <= 18 KB UTF-8", () => {
+    const huge = "# Radar de Hotspots\n\n" + "### Bloco\nLinha de contexto com acentuação e análise jurídica.\n".repeat(700);
     const capped = capMarkdownArtifactToBytes(huge, HOTSPOTS_DOSSIER_MAX_BYTES);
     expect(Buffer.byteLength(capped, "utf8")).toBeLessThanOrEqual(HOTSPOTS_DOSSIER_MAX_BYTES);
     expect(capped).toContain("18 KB");

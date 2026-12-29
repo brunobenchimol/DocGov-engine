@@ -15,7 +15,7 @@ describe("Testes Unitários: Inspecao Linear de .md / .txt e Guardrail Anti-JSZi
     cleanup();
   });
 
-  test("deve inspecionar arquivo .md gerando mapa_estrutural (sem 1.3) e dossie_hotspots (com Bloco 1.3 e Bloco 2 ±12L)", async () => {
+  test("deve inspecionar arquivo .md gerando mapa_estrutural (sem 1.3) e radar_hotspots (com Bloco 1.3 e Bloco 2 ±12L)", async () => {
     const mdPath = resolve(tempDir, "minuta_edital.md");
     const outJsonPath = resolve(tempDir, "estrutura_minuta_edital.json");
 
@@ -49,10 +49,10 @@ describe("Testes Unitários: Inspecao Linear de .md / .txt e Guardrail Anti-JSZi
     expect(auditViewContent).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
     expect(auditViewContent).toContain(".user_uploaded");
 
-    expect(result.dossie_hotspots_path).toBeDefined();
-    expect(existsSync(result.dossie_hotspots_path!)).toBe(true);
-    const dossieContent = readFileSync(result.dossie_hotspots_path!, "utf-8");
-    expect(dossieContent).toContain("Dossiê Executivo de Hotspots");
+    expect(result.radar_hotspots_path).toBeDefined();
+    expect(existsSync(result.radar_hotspots_path!)).toBe(true);
+    const dossieContent = readFileSync(result.radar_hotspots_path!, "utf-8");
+    expect(dossieContent).toContain("Radar Executivo de Hotspots");
     expect(dossieContent).toContain("### Hotspot 1:");
     expect(dossieContent).toContain("*(ALVO:");
 
@@ -97,7 +97,7 @@ Exigência de certidão restritiva com índice de liquidez incompatível.
     expect(result.format).toBe("plain_text");
     expect(result.paragraphs.length).toBeGreaterThan(3);
     expect(existsSync(result.structural_map_path!)).toBe(true);
-    expect(existsSync(result.dossie_hotspots_path!)).toBe(true);
+    expect(existsSync(result.radar_hotspots_path!)).toBe(true);
   });
 
   test("deve emitir erro fail-fast instrutivo para binarios desconhecidos/corrompidos sem quebrar no JSZip", async () => {

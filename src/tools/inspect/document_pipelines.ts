@@ -103,8 +103,8 @@ export function formatInspectDocSyntheticResult(
     ? toShortDocPath(inspection.structural_map_path)
     : undefined;
 
-  const relDossiePath = inspection.dossie_hotspots_path
-    ? toShortDocPath(inspection.dossie_hotspots_path)
+  const relDossiePath = inspection.radar_hotspots_path
+    ? toShortDocPath(inspection.radar_hotspots_path)
     : undefined;
 
   const conciseMatch: TemplateMatchResult | undefined = inspection.template_match
@@ -150,7 +150,7 @@ export function formatInspectDocSyntheticResult(
             ", "
           )}). Leia mapa_estrutural_*.md ou siga para 'generate_audit_docx'.`
         : relDossiePath
-        ? "PDF inspecionado com Mapa Estrutural e Radar Z1..Z14. Leia mapa_estrutural_*.md / dossie_hotspots_*.md ou siga para 'build_docx_template' / 'generate_audit_docx'."
+        ? "PDF inspecionado com Mapa Estrutural e Radar Z1..Z14. Leia mapa_estrutural_*.md / radar_hotspots_*.md ou siga para 'build_docx_template' / 'generate_audit_docx'."
         : "PDF inspecionado com Mapa Estrutural. Leia mapa_estrutural_*.md ou siga para 'build_docx_template' / 'generate_audit_docx'."
       : inspection.doc_type === "markdown" || inspection.doc_type === "text"
       ? "Texto/MD inspecionado com Mapa Estrutural. Consulte mapa_estrutural_*.md. Minutas binárias originais em .user_uploaded têm prioridade."
@@ -210,7 +210,7 @@ export function formatInspectDocSyntheticResult(
     ...(inspection.full_content_path
       ? { full_content_path: formatCompactMcpPath(inspection.full_content_path) }
       : {}),
-    ...(relDossiePath ? { dossie_hotspots_path: relDossiePath } : {}),
+    ...(relDossiePath ? { radar_hotspots_path: relDossiePath } : {}),
     ...(inspection.budget_audit && inspection.budget_audit.has_budget_table
       ? {
           budget_audit: {

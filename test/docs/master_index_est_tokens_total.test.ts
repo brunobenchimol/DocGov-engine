@@ -173,8 +173,8 @@ describe("v2.0.10 — est_tokens_total (Tile-512 texto + mídia) e legenda em in
     expect(md).toContain("estrutura_<stem>.json");
     expect(md).toContain("mapa_estrutural_<stem>.md");
     expect(md).toContain("conteudo_integral_<stem>.md");
-    expect(md).toContain("dossie_hotspots_<stem>.md");
-    expect(md).toContain("matriz_zonas_caso.md");
+    expect(md).toContain("radar_hotspots_<stem>.md");
+    expect(md).toContain("radar_zonas_caso.md");
 
     // Linhas com mídia exibem total + breakdown compacto (txt+img) e preservam <N> assets
     expect(md).toContain("MD: 1940L, ~62400 tok (19900 txt+42500 img)) · 20 assets · OCR: 4 pág.");

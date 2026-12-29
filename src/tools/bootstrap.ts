@@ -303,7 +303,7 @@ export async function bootstrapCase(
     writeFileSafeSync(masterIndexPath, masterIndexMarkdown);
     masterIndexSizeBytes = getFileSizeBytes(masterIndexPath);
     if (built.matrixOffloadMarkdown !== undefined) {
-      matrixOffloadPath = resolve(stateDir, "matriz_zonas_caso.md");
+      matrixOffloadPath = resolve(stateDir, "radar_zonas_caso.md");
       writeFileSafeSync(matrixOffloadPath, built.matrixOffloadMarkdown);
       matrixOffloadSizeBytes = getFileSizeBytes(matrixOffloadPath);
     }

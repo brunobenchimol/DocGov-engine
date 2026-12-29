@@ -23,7 +23,7 @@ describe("Testes de Conformidade Contratual Black-Box v0.9.6 (Asserts 12 & 13)",
     cleanup();
   });
 
-  test("CORR-01: inspectDocx deve desacoplar hotspots da Linha 1 no dossie_hotspots_<stem>.md quando o hotspot real estiver na Linha 22", async () => {
+  test("CORR-01: inspectDocx deve desacoplar hotspots da Linha 1 no radar_hotspots_<stem>.md quando o hotspot real estiver na Linha 22", async () => {
     const pdfPath = resolve(tempDir, "edital_hotspot_distante.pdf");
     const jsonPath = resolve(tempDir, "state", "estrutura_edital_hotspot_distante.json");
 
@@ -69,10 +69,10 @@ describe("Testes de Conformidade Contratual Black-Box v0.9.6 (Asserts 12 & 13)",
     writeFileSync(pdfPath, createSyntheticPdfBuffer([linesPage1]));
 
     const result = await inspectDocx(pdfPath, jsonPath, true);
-    expect(result.dossie_hotspots_path).toBeDefined();
-    expect(existsSync(result.dossie_hotspots_path!)).toBe(true);
+    expect(result.radar_hotspots_path).toBeDefined();
+    expect(existsSync(result.radar_hotspots_path!)).toBe(true);
 
-    const dossieMd = readFileSync(result.dossie_hotspots_path!, "utf-8");
+    const dossieMd = readFileSync(result.radar_hotspots_path!, "utf-8");
 
     // Divide Bloco 1 e Bloco 2 para verificação cirúrgica
     const bloco2 = dossieMd.split("## Bloco 2: Janelas Expandidas dos Hotspots")[1] || "";
@@ -253,7 +253,7 @@ describe("Testes de Conformidade Contratual Black-Box v0.9.6 (Asserts 12 & 13)",
     expect(existsSync(res.inspection_path!)).toBe(true);
     expect(res.structural_map_path).toBeDefined();
     expect(existsSync(res.structural_map_path!)).toBe(true);
-    expect(existsSync(resolve(tempDir, "state", "dossie_hotspots_Documento_Exclusive.md"))).toBe(false);
+    expect(existsSync(resolve(tempDir, "state", "radar_hotspots_Documento_Exclusive.md"))).toBe(false);
 
     const synthetic = formatFillDocxTemplateSyntheticResult(res, tempDir);
     expect(synthetic.status).toBe("success");

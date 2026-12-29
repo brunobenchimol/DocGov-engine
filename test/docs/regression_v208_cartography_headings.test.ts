@@ -54,7 +54,7 @@ describe("v2.0.8 Regressão Bug C — Sumário Pontilhado, Lista de Anexos, Núm
     // Hit da pág. 2 já sob seção real recombinada
     expect(z1Hits[1].section).toBe("4. DO OBJETO E DO PREÇO MAXIMO:");
 
-    // matriz_zonas_caso.md: omite [RÓTULO] quando vazio (replica > 40 hits para acionar offload)
+    // radar_zonas_caso.md: omite [RÓTULO] quando vazio (replica > 40 hits para acionar offload)
     const manyEntries = Array.from({ length: 45 }, (_, idx) => ({
       fileName: `doc_${idx}.pdf`,
       impugnationZones: zones,

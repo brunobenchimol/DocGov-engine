@@ -309,7 +309,7 @@ describe("unpdf@^3.1.0 Multimodal Assets, 5 Page Classes & Dual PDF/DOCX Forensi
     expect(inspection.extracted_images_manifest?.[0]?.asset_id).toBe("ASSET_IMG_01");
 
     const auditMd = readFileSync(inspection.structural_map_path!, "utf-8");
-    const dossieMd = readFileSync(inspection.dossie_hotspots_path!, "utf-8");
+    const dossieMd = readFileSync(inspection.radar_hotspots_path!, "utf-8");
     expect(auditMd).toContain("[PAG_001 | ASSET_IMG_01 | tipo=HYBRID_HEADER_SCAN_TRAP");
     expect(dossieMd).toContain("[PAG_001 | ASSET_IMG_01 | tipo=HYBRID_HEADER_SCAN_TRAP");
 

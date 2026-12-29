@@ -109,7 +109,7 @@ export async function inspectCaseInputsDirectory(
           ...(compact.forensic_meta ? { forensic_meta: compact.forensic_meta } : {}),
           ...(compact.template_match ? { template_match: compact.template_match } : {}),
           ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
-          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+          ...(full.radar_hotspots_path ? { radar_hotspots_path: full.radar_hotspots_path } : {}),
           ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
           ...(full.extracted_images_manifest?.length ? { assets_extracted_count: full.extracted_images_manifest.length } : {}),
           ...telemetry,
@@ -165,8 +165,8 @@ export async function inspectCaseInputsDirectory(
             structurePath,
             ...(entrySizeBytes !== undefined ? { size_bytes: entrySizeBytes } : {}),
             ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
-            ...(full.dossie_hotspots_path
-              ? { dossie_hotspots_path: full.dossie_hotspots_path }
+            ...(full.radar_hotspots_path
+              ? { radar_hotspots_path: full.radar_hotspots_path }
               : {}),
             ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
             ...telemetry,
@@ -278,7 +278,7 @@ export async function inspectCaseInputsDirectory(
             compactStructure: compact,
             ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),
             ...(compact.structural_map_path ? { structural_map_path: compact.structural_map_path } : {}),
-            ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+            ...(full.radar_hotspots_path ? { radar_hotspots_path: full.radar_hotspots_path } : {}),
             ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
             ...telemetry,
           });
@@ -342,7 +342,7 @@ export async function inspectCaseInputsDirectory(
           outlineHeadingsCount: full.outline_headings?.length ?? 0,
           activeZonesCount,
           ...(full.structural_map_path ? { structural_map_path: full.structural_map_path } : {}),
-          ...(full.dossie_hotspots_path ? { dossie_hotspots_path: full.dossie_hotspots_path } : {}),
+          ...(full.radar_hotspots_path ? { radar_hotspots_path: full.radar_hotspots_path } : {}),
           ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
           ...telemetry,
           ...(full.forensic_meta ? { forensic_meta: full.forensic_meta } : {}),

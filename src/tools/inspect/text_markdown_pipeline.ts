@@ -113,7 +113,7 @@ export async function inspectTextOrMarkdownDocument(
 
   const emitRadar = options.includeRadar !== false;
   const auditViewPath = resolve(outDir, `mapa_estrutural_${baseStem}.md`);
-  const dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
+  const dossieHotspotsPath = resolve(outDir, `radar_hotspots_${baseStem}.md`);
 
   let transientTextAuditMd: string | undefined;
   let transientTextDossieMd: string | undefined;
@@ -194,7 +194,7 @@ export async function inspectTextOrMarkdownDocument(
           ...(transientTextFullContentPath
             ? { full_content_path: transientTextFullContentPath }
             : {}),
-          ...(emitRadar ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
+          ...(emitRadar ? { radar_hotspots_path: dossieHotspotsPath } : {}),
         }),
     cartography,
     headers: [],

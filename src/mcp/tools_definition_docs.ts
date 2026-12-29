@@ -37,9 +37,9 @@ export const DOCS_TOOL_DEFINITIONS = [
   {
     name: "inspect_doc",
     description:
-      "Engenharia reversa de .docx/.pdf/.xlsx/.csv/.md/.txt: toc_map, orçamento, structure_fingerprint, cache (created_at/Auto-Offset), mapa_estrutural_*.md, dossie_hotspots_*.md (Z1..Z14) e toc_summary.\n" +
+      "Engenharia reversa de .docx/.pdf/.xlsx/.csv/.md/.txt: toc_map, orçamento, structure_fingerprint, cache (created_at/Auto-Offset), mapa_estrutural_*.md, radar_hotspots_*.md (Z1..Z14) e toc_summary.\n" +
       "- Quando usar: Inspecionar documento ou diff.\n" +
-      "- Próximo Passo: Em EXACT/MODIFIED, chame build_docx_template; em NEW/PDF, leia o mapa/dossiê.",
+      "- Próximo Passo: Em EXACT/MODIFIED, chame build_docx_template; em NEW/PDF, leia o mapa/radar.",
     inputSchema: {
       type: "object",
       required: ["filePath"],

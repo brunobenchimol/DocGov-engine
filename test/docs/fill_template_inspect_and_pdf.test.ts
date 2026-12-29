@@ -77,7 +77,7 @@ describe("Testes Unitários: fill_docx_template (Auto-Inspeção Integrada e Exp
     expect(result.structural_map_path).toBe(expectedAuditViewPath);
     expect(existsSync(expectedInspectionPath)).toBe(true);
     expect(existsSync(expectedAuditViewPath)).toBe(true);
-    expect(existsSync(resolve(stateDir, "dossie_hotspots_ETP_Final.md"))).toBe(false);
+    expect(existsSync(resolve(stateDir, "radar_hotspots_ETP_Final.md"))).toBe(false);
 
     const auditViewContent = readFileSync(expectedAuditViewPath, "utf-8");
     expect(auditViewContent).toContain("ETP_Final.docx");
@@ -160,7 +160,7 @@ describe("Testes Unitários: fill_docx_template (Auto-Inspeção Integrada e Exp
     expect(readFileSync(expectedPdf).subarray(0, 5).toString("utf-8")).toBe("%PDF-");
     expect(resPdf.structural_map_path).toBeDefined();
     expect(existsSync(resPdf.structural_map_path!)).toBe(true);
-    expect(existsSync(resolve(stateDir, "dossie_hotspots_Documento_Final.md"))).toBe(false);
+    expect(existsSync(resolve(stateDir, "radar_hotspots_Documento_Final.md"))).toBe(false);
 
     const syntheticPdf = formatFillDocxTemplateSyntheticResult(resPdf, testCase);
     expect(syntheticPdf.status).toBe("success");

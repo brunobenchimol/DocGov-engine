@@ -149,7 +149,7 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     expect(Buffer.byteLength(jsonStr, "utf-8")).toBeLessThanOrEqual(1800);
   });
 
-  test("deve gerar o Mapa Estrutural (mapa_estrutural_<doc>.md) para turno único e dossie_hotspots_<doc>.md para DOCX (v2.0.6)", async () => {
+  test("deve gerar o Mapa Estrutural (mapa_estrutural_<doc>.md) para turno único e radar_hotspots_<doc>.md para DOCX (v2.0.6)", async () => {
     const rawDocx = resolve(tempDir, "audit_view_sample.docx");
     const outJson = resolve(tempDir, "state", "estrutura_audit_view.json");
     await createSampleRawDocx(rawDocx);
@@ -159,8 +159,8 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
     expect(insp.structural_map_path).toBeDefined();
     expect(existsSync(insp.structural_map_path!)).toBe(true);
     expect(insp.structural_map_path!).toContain("mapa_estrutural_audit_view.md");
-    expect(insp.dossie_hotspots_path).toBeDefined();
-    expect(existsSync(insp.dossie_hotspots_path!)).toBe(true);
+    expect(insp.radar_hotspots_path).toBeDefined();
+    expect(existsSync(insp.radar_hotspots_path!)).toBe(true);
 
     const mdContent = readFileSync(insp.structural_map_path!, "utf-8");
 
@@ -212,7 +212,7 @@ describe("Testes Unitários: inspect_doc (Mapeamento Estrutural, TOC, Visão Lin
         net_divergence_cents: 5000,
       },
       structural_map_path: "state/mapa_estrutural_exemplo.md",
-      dossie_hotspots_path: "state/dossie_hotspots_exemplo.md",
+      radar_hotspots_path: "state/radar_hotspots_exemplo.md",
     };
 
     const synthetic = formatInspectDocxSyntheticResult(

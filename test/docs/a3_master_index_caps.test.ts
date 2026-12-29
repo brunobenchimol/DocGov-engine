@@ -10,7 +10,7 @@ import {
   formatArchiveSavedList,
 } from "../../src/tools/bootstrap/master_index_sections.ts";
 
-describe("Onda A3 — Vetor 5: indice_mestre_caso.md <= 16 KB, matriz_zonas_caso.md e faixas PAG", () => {
+describe("Onda A3 — Vetor 5: indice_mestre_caso.md <= 16 KB, radar_zonas_caso.md e faixas PAG", () => {
   test("1. formatArchiveSavedList limita a 5 nomes + +N", () => {
     const files = Array.from({ length: 8 }, (_, i) => ({
       originalName: `arq_${i + 1}.pdf`,
@@ -41,7 +41,7 @@ describe("Onda A3 — Vetor 5: indice_mestre_caso.md <= 16 KB, matriz_zonas_caso
     expect(lines[1]).toContain("PAG_004–PAG_011");
   });
 
-  test("3. Seção 2 gera tabela compacta de 14 linhas, offload <= 40 hits ausente e > 40 hits cria matriz_zonas_caso.md", () => {
+  test("3. Seção 2 gera tabela compacta de 14 linhas, offload <= 40 hits ausente e > 40 hits cria radar_zonas_caso.md", () => {
     const makeEntry = (hitsPerZone: number): MasterIndexEntry => {
       const zones: MasterIndexEntry["impugnationZones"] = {};
       for (const z of ALL_IMPUGNATION_ZONE_IDS) {
@@ -74,11 +74,11 @@ describe("Onda A3 — Vetor 5: indice_mestre_caso.md <= 16 KB, matriz_zonas_caso
     expect(small.markdown).toContain("| Zona | Hits | Documentos | Âncoras Inline (máx. 2) |");
     expect(small.markdown).toContain("PAG_004–PAG_011");
 
-    // Caso > 40 hits: 14 zonas * 5 hits = 70 hits (com offload matriz_zonas_caso.md)
+    // Caso > 40 hits: 14 zonas * 5 hits = 70 hits (com offload radar_zonas_caso.md)
     const big = generateCaseMasterIndexWithOffload("cases/caso_grande", [makeEntry(5)]);
     expect(big.totalZoneHits).toBe(70);
     expect(big.matrixOffloadMarkdown).toBeDefined();
-    expect(big.markdown).toContain("matriz_zonas_caso.md");
+    expect(big.markdown).toContain("radar_zonas_caso.md");
     expect(Buffer.byteLength(big.markdown, "utf8")).toBeLessThanOrEqual(MASTER_INDEX_MAX_BYTES);
 
     // Exatamente 14 linhas de dados na tabela Z1..Z14

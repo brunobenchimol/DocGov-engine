@@ -62,7 +62,7 @@ export function buildBalancedRadarLines(
       out.push(...picked);
       const omitted = hits.length - picked.length;
       if (omitted > 0) {
-        out.push(`  - *(+${omitted} hit(s) — ver \`matriz_zonas_caso.md\`)*`);
+        out.push(`  - *(+${omitted} hit(s) — ver \`radar_zonas_caso.md\`)*`);
       }
     }
     out.push("");

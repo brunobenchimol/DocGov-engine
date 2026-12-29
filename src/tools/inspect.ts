@@ -445,7 +445,7 @@ export async function inspectDocx(
     }
 
     if (options.includeRadar !== false) {
-      const dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${stemNfc}.md`);
+      const dossieHotspotsPath = resolve(outDir, `radar_hotspots_${stemNfc}.md`);
       transientDossieMd = emitDocxHotspotsDossier({
         docName: docDisplayName,
         dossieHotspotsPath,
@@ -455,7 +455,7 @@ export async function inspectDocx(
         budgetAudit,
         deferMarkdownWrite: options.deferMarkdownWrite,
       });
-      rawResult.dossie_hotspots_path = dossieHotspotsPath;
+      rawResult.radar_hotspots_path = dossieHotspotsPath;
     }
   }
 

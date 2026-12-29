@@ -9,7 +9,7 @@ import type {
   PdfLineItem,
 } from "../../src/types/index.ts";
 
-describe("v2.0.8 Regressão Bug D — Orçamento Balanceado de dossie_hotspots_*.md (<= 18 KB)", () => {
+describe("v2.0.8 Regressão Bug D — Orçamento Balanceado de radar_hotspots_*.md (<= 18 KB)", () => {
   it("PDF 95 págs. com > 110 headings e 12 zonas ativas: sem duplicar Blocos 1.1/1.2, preserva todas as zonas e Bloco 2 (±12L)", () => {
     const lines: PdfLineItem[] = [];
     const pages: PdfExtractionResult["pages"] = [];
@@ -96,7 +96,7 @@ describe("v2.0.8 Regressão Bug D — Orçamento Balanceado de dossie_hotspots_*
     expect(md).toContain("mapa_estrutural_edital_grande.md");
 
     // Cabeçalhos obrigatórios e Bloco 2 preservado
-    expect(md).toContain("# Dossiê Executivo de Hotspots: edital_grande.pdf");
+    expect(md).toContain("# Radar Executivo de Hotspots: edital_grande.pdf");
     expect(md).toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
     expect(md).toContain("## Bloco 2: Janelas Expandidas dos Hotspots (±12 Linhas de Contexto)");
     expect(md).toContain("### Hotspot ");

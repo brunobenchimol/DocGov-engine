@@ -103,14 +103,14 @@ export async function buildInspectHybridEnvelope(args: {
 
   const companionWrites: CompanionWriteItem[] = [];
   const syncCompanionWrites: CompanionWriteItem[] = [];
-  if (args.inspection.dossie_hotspots_path) {
+  if (args.inspection.radar_hotspots_path) {
     let dossieMd = transient.dossieMd;
-    if (dossieMd === undefined && existsSync(args.inspection.dossie_hotspots_path)) {
-      dossieMd = readFileSync(args.inspection.dossie_hotspots_path, "utf8");
+    if (dossieMd === undefined && existsSync(args.inspection.radar_hotspots_path)) {
+      dossieMd = readFileSync(args.inspection.radar_hotspots_path, "utf8");
     }
     if (dossieMd !== undefined) {
       companionWrites.push({
-        filePath: args.inspection.dossie_hotspots_path,
+        filePath: args.inspection.radar_hotspots_path,
         content: sanitizeControlChars(dossieMd),
       });
     }
@@ -162,12 +162,12 @@ export async function buildInspectHybridEnvelope(args: {
         if (payload.structural_map_path) {
           payload.structural_map_path = toShortDocPath(payload.structural_map_path);
         }
-        if (payload.dossie_hotspots_path) {
-          payload.dossie_hotspots_path = toShortDocPath(payload.dossie_hotspots_path);
+        if (payload.radar_hotspots_path) {
+          payload.radar_hotspots_path = toShortDocPath(payload.radar_hotspots_path);
         }
       }
-      if (sizeOf() > targetBytes && payload.dossie_hotspots_path) {
-        delete payload.dossie_hotspots_path;
+      if (sizeOf() > targetBytes && payload.radar_hotspots_path) {
+        delete payload.radar_hotspots_path;
       }
       if (sizeOf() > targetBytes && payload.outputPath) {
         delete payload.outputPath;

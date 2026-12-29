@@ -145,7 +145,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(inspectTool.description).toContain("created_at");
     expect(inspectTool.description).toContain("Auto-Offset");
     expect(inspectTool.description).toContain("mapa_estrutural");
-    expect(inspectTool.description).toContain("dossie_hotspots");
+    expect(inspectTool.description).toContain("radar_hotspots");
 
     const buildTool = tools.find((t) => t.name === "build_docx_template")!;
     expect(buildTool.description).toContain("Exact Copy-Paste Error");

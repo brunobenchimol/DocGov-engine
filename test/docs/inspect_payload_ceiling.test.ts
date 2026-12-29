@@ -42,7 +42,7 @@ describe("Testes Unitários v2.0.6: Compactação Lei 2 Bimodal em inspect_doc (
       ],
       paragraphs: [{ index: 0, text: "Introdução" }, { index: 1, text: "Objeto" }],
       structural_map_path: join(caseBase, "state", "mapa_estrutural_ETP.md"),
-      dossie_hotspots_path: join(caseBase, "state", "dossie_hotspots_ETP.md"),
+      radar_hotspots_path: join(caseBase, "state", "radar_hotspots_ETP.md"),
       template_match: {
         status: "EXACT",
         similarity: 1.0,

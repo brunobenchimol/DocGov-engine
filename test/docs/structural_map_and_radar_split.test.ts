@@ -16,7 +16,7 @@ describe("v2.0.6 — Desacoplamento mapa_estrutural vs Radar Z1..Z14 & includeRa
     cleanup();
   });
 
-  test("1. inspectDocx (DOCX) com includeRadar: true gera mapa_estrutural puro + dossie_hotspots com Bloco 1.3", async () => {
+  test("1. inspectDocx (DOCX) com includeRadar: true gera mapa_estrutural puro + radar_hotspots com Bloco 1.3", async () => {
     const caseDir = resolve(tempDir, "caso_docx_radar");
     mkdirSync(resolve(caseDir, "inputs"), { recursive: true });
     mkdirSync(resolve(caseDir, "state"), { recursive: true });
@@ -26,18 +26,18 @@ describe("v2.0.6 — Desacoplamento mapa_estrutural vs Radar Z1..Z14 & includeRa
 
     const res = await inspectDocx(docxPath, jsonPath, false, { includeRadar: true });
     expect(res.structural_map_path).toBeDefined();
-    expect(res.dossie_hotspots_path).toBeDefined();
+    expect(res.radar_hotspots_path).toBeDefined();
     expect(existsSync(res.structural_map_path!)).toBe(true);
-    expect(existsSync(res.dossie_hotspots_path!)).toBe(true);
+    expect(existsSync(res.radar_hotspots_path!)).toBe(true);
 
     const mapMd = readFileSync(res.structural_map_path!, "utf-8");
-    const dossieMd = readFileSync(res.dossie_hotspots_path!, "utf-8");
+    const dossieMd = readFileSync(res.radar_hotspots_path!, "utf-8");
     expect(mapMd).toContain("## Bloco 1: Mapa Cartográfico Estrutural");
     expect(mapMd).not.toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
     expect(dossieMd).toContain("### 1.3. Radar Léxico das 14 Zonas de Impugnação");
   });
 
-  test("2. inspectDocx (PDF/DOCX) com includeRadar: false omite dossie_hotspots mas preserva impugnation_zones no JSON para --diff", async () => {
+  test("2. inspectDocx (PDF/DOCX) com includeRadar: false omite radar_hotspots mas preserva impugnation_zones no JSON para --diff", async () => {
     const caseDir = resolve(tempDir, "caso_no_radar");
     mkdirSync(resolve(caseDir, "inputs"), { recursive: true });
     mkdirSync(resolve(caseDir, "state"), { recursive: true });
@@ -62,14 +62,14 @@ describe("v2.0.6 — Desacoplamento mapa_estrutural vs Radar Z1..Z14 & includeRa
     });
 
     expect(res.structural_map_path).toBeDefined();
-    expect(res.dossie_hotspots_path).toBeUndefined();
-    expect(existsSync(resolve(caseDir, "state", "dossie_hotspots_edital_v2.md"))).toBe(false);
+    expect(res.radar_hotspots_path).toBeUndefined();
+    expect(existsSync(resolve(caseDir, "state", "radar_hotspots_edital_v2.md"))).toBe(false);
     expect(res.impugnation_zones).toBeDefined();
     expect(res.impugnation_zones!.Z1_AGRUPAMENTO_CONSORCIO_SUBCONTRATACAO.length).toBeGreaterThan(0);
     expect(res.diff_result?.zones_delta).toBeDefined();
   });
 
-  test("3. bootstrapCase com includeRadar: false omite dossie_hotspots, seção 2 e matriz_zonas_caso.md, mas popula structural_map_path", async () => {
+  test("3. bootstrapCase com includeRadar: false omite radar_hotspots, seção 2 e radar_zonas_caso.md, mas popula structural_map_path", async () => {
     const caseDir = resolve(tempDir, "caso_boot_no_radar");
     mkdirSync(resolve(caseDir, "inputs"), { recursive: true });
     const pdfPath = resolve(caseDir, "inputs", "edital_grande.pdf");
@@ -81,8 +81,8 @@ describe("v2.0.6 — Desacoplamento mapa_estrutural vs Radar Z1..Z14 & includeRa
 
     const res = await bootstrapCase(caseDir, undefined, { includeRadar: false });
     expect(res.matrix_offload_path).toBeUndefined();
-    expect(existsSync(resolve(caseDir, "state", "matriz_zonas_caso.md"))).toBe(false);
-    expect(existsSync(resolve(caseDir, "state", "dossie_hotspots_edital_grande.md"))).toBe(false);
+    expect(existsSync(resolve(caseDir, "state", "radar_zonas_caso.md"))).toBe(false);
+    expect(existsSync(resolve(caseDir, "state", "radar_hotspots_edital_grande.md"))).toBe(false);
     expect(existsSync(resolve(caseDir, "state", "mapa_estrutural_edital_grande.md"))).toBe(true);
 
     const masterMd = readFileSync(res.indice_mestre_path!, "utf-8");

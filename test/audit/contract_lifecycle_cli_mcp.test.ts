@@ -27,10 +27,10 @@ describe("Tool #17 docgov_audit_contract_lifecycle — MCP & CLI", () => {
     for (const d of tempDirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it("trava tamanho exato da variante compacta (838 B), audit=12.673 e all=24.972 chars", () => {
+  it("trava tamanho exato da variante compacta (838 B), audit=12.673 e all=24.970 chars", () => {
     expect(JSON.stringify(CONTRACT_LIFECYCLE_TOOL_DEFINITION).length).toBe(838);
     expect(JSON.stringify(AUDIT_TOOL_DEFINITIONS).length).toBe(12_673);
-    expect(JSON.stringify(getMcpToolsDefinition()).length).toBe(24_972);
+    expect(JSON.stringify(getMcpToolsDefinition()).length).toBe(24_970);
     expect(getMcpToolsDefinition().map((t) => t.name)).not.toContain("audit_contract_lifecycle");
   });
 

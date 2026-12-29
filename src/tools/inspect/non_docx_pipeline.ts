@@ -103,7 +103,7 @@ export async function inspectSpreadsheetDocument(
 
   const emitRadar = options.includeRadar !== false;
   const auditViewPath = resolve(outDir, `mapa_estrutural_${baseStem}.md`);
-  const dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
+  const dossieHotspotsPath = resolve(outDir, `radar_hotspots_${baseStem}.md`);
   const budgetAuditPath = resolve(
     outDir,
     `auditoria_orcamentaria_${baseStem}.json`
@@ -173,7 +173,7 @@ export async function inspectSpreadsheetDocument(
     ...(options.skipAuditArtifacts ? {} : {
       structural_map_path: auditViewPath,
       ...(transientFullContentPath ? { full_content_path: transientFullContentPath } : {}),
-      ...(emitRadar ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
+      ...(emitRadar ? { radar_hotspots_path: dossieHotspotsPath } : {}),
     }),
     headers: [],
     footers: [],
@@ -308,7 +308,7 @@ export async function inspectPdfDocument(
     }
 
     if (options.includeRadar !== false) {
-      dossieHotspotsPath = resolve(outDir, `dossie_hotspots_${baseStem}.md`);
+      dossieHotspotsPath = resolve(outDir, `radar_hotspots_${baseStem}.md`);
       const budgetBlock = budgetAudit.has_budget_table
         ? "\n\n" + formatBudgetAuditMarkdownBlock(budgetAudit)
         : "";
@@ -357,7 +357,7 @@ export async function inspectPdfDocument(
     toc_map,
     ...(auditViewPath ? { structural_map_path: auditViewPath } : {}),
     ...(transientPdfFullContentPath ? { full_content_path: transientPdfFullContentPath } : {}),
-    ...(dossieHotspotsPath ? { dossie_hotspots_path: dossieHotspotsPath } : {}),
+    ...(dossieHotspotsPath ? { radar_hotspots_path: dossieHotspotsPath } : {}),
     ...(extraction.scanned_pages_detected
       ? { scanned_pages_detected: extraction.scanned_pages_detected }
       : {}),

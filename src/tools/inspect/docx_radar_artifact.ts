@@ -1,6 +1,6 @@
 // ============================================================================
 // Artefato Dedicado do Radar Z1..Z14 & Hotspots para DOCX (Lei 9 <= 500L)
-// Fecha o gap onde .docx não gerava state/dossie_hotspots_<stem>.md (v2.0.6)
+// Fecha o gap onde .docx não gerava state/radar_hotspots_<stem>.md (v2.0.6)
 // ============================================================================
 
 import { generateHotspotsDossierMarkdown } from "../../core/cartography.ts";

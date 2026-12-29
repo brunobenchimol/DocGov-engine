@@ -167,7 +167,7 @@ describe("Engenharia Tabular e Ingestão Nativa de Planilhas (.xlsx e .csv) — 
     expect(row3.cells[4].text).toBe("2.000,00");
   });
 
-  it("4. inspectDoc com arquivo .csv deve auditar matematicamente e gerar mapa_estrutural e dossie_hotspots", async () => {
+  it("4. inspectDoc com arquivo .csv deve auditar matematicamente e gerar mapa_estrutural e radar_hotspots", async () => {
     const csvContent = `Item;Descrição;Qtd;Valor Unitário;Valor Total
 1;Impressora Multifuncional;2;R$ 1.500,00;R$ 3.000,00
 2;Toner Preto Extra;4;R$ 250,00;R$ 1.000,00

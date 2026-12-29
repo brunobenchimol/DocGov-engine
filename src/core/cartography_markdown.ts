@@ -137,7 +137,7 @@ export interface HotspotsDossierOptions {
 const DEFAULT_HOTSPOTS_MAX_BYTES = 18 * 1024; // 18432 B
 
 /**
- * Geração do Dossiê Executivo de Hotspots (state/dossie_hotspots_<stem>.md):
+ * Geração do Radar Executivo de Hotspots (state/radar_hotspots_<stem>.md):
  * Sem duplicar Blocos 1.1/1.2 (aponta em 1 linha para mapa_estrutural_<stem>.md),
  * reserva >= 85% dos 18 KB às 14 Zonas (cota mínima + round-robin) e janelas ±12L.
  */
@@ -153,8 +153,8 @@ export function generateHotspotsDossierMarkdown(
   const mapRef = options?.structuralMapRef ?? `mapa_estrutural_${stem}.md`;
 
   const headerLines: string[] = [
-    `# Dossiê Executivo de Hotspots: ${docName}`,
-    `> Dossiê condensado gerado por docgov-engine v${VERSION} (${extraction.pageCount} página(s), ${extraction.lineCount} linha(s), teto 18 KB).`,
+    `# Radar Executivo de Hotspots: ${docName}`,
+    `> Radar condensado gerado por docgov-engine v${VERSION} (${extraction.pageCount} página(s), ${extraction.lineCount} linha(s), teto 18 KB).`,
     `> Consolidação das 14 Zonas de Impugnação (Z1..Z14) e janelas de contexto (±12 linhas) para triagem em turno único.`,
     "",
     "## Bloco 1: Mapa Cartográfico Estrutural e Radar das 14 Zonas de Impugnação",
@@ -403,7 +403,7 @@ export function generateHotspotsDossierMarkdown(
     const omittedBlocks = mergedIntervals.length - acceptedTexts.length;
     if (omittedBlocks > 0) {
       lines.push(
-        `> *[${omittedBlocks} janela(s) adicional(is) omitida(s) para respeitar o teto de 18 KB; consulte \`${mapRef}\` ou \`matriz_zonas_caso.md\`.]*`
+        `> *[${omittedBlocks} janela(s) adicional(is) omitida(s) para respeitar o teto de 18 KB; consulte \`${mapRef}\` ou \`radar_zonas_caso.md\`.]*`
       );
       lines.push("");
     }

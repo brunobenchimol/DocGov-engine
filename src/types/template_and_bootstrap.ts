@@ -133,7 +133,7 @@ export interface BootstrapCaseInspectedDocx {
   forensic_meta?: DocumentForensicMeta;
   template_match?: TemplateMatchResult;
   structural_map_path?: string;
-  dossie_hotspots_path?: string;
+  radar_hotspots_path?: string;
   full_content_path?: string;
   full_content_line_count?: number;
   full_content_ref_bytes?: number;
@@ -149,7 +149,7 @@ export interface BootstrapCaseInspectedPdf {
   structurePath: string;
   size_bytes?: number;
   structural_map_path?: string;
-  dossie_hotspots_path?: string;
+  radar_hotspots_path?: string;
   full_content_path?: string;
   full_content_line_count?: number;
   full_content_ref_bytes?: number;
@@ -180,7 +180,7 @@ export interface BootstrapCaseInspectedText {
   outlineHeadingsCount: number;
   activeZonesCount: number;
   structural_map_path?: string;
-  dossie_hotspots_path?: string;
+  radar_hotspots_path?: string;
   full_content_path?: string;
   full_content_line_count?: number;
   full_content_ref_bytes?: number;
@@ -281,7 +281,7 @@ export interface InspectDocSyntheticResult extends McpDeliveryEnvelopeFields {
   template_match?: TemplateMatchResult;
   structural_map_path?: string;
   full_content_path?: string;
-  dossie_hotspots_path?: string;
+  radar_hotspots_path?: string;
   scanned_pages?: number[];
   hybrid_scan_pages_count?: number;
   assets_extracted_count?: number;

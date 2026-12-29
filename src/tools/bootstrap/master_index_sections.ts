@@ -113,7 +113,7 @@ export function buildZoneMatrixSections(entries: MasterIndexEntry[]): {
   ];
   if (shouldOffload) {
     compactLines.push(
-      `> 📦 **Offload Automático (${totalZoneHits} hits > ${MATRIX_OFFLOAD_HIT_THRESHOLD}):** detalhamento integral em [matriz_zonas_caso.md](matriz_zonas_caso.md).`
+      `> 📦 **Offload Automático (${totalZoneHits} hits > ${MATRIX_OFFLOAD_HIT_THRESHOLD}):** detalhamento integral em [radar_zonas_caso.md](radar_zonas_caso.md).`
     );
     compactLines.push("");
   }
@@ -146,7 +146,7 @@ export function enforceMasterIndexByteCap(
     return normalized;
   }
   const footer =
-    "\n\n> *[Índice truncado no teto de 16 KB; consulte `matriz_zonas_caso.md` e os `mapa_estrutural_*.md` individuais.]*\n";
+    "\n\n> *[Índice truncado no teto de 16 KB; consulte `radar_zonas_caso.md` e os `mapa_estrutural_*.md` individuais.]*\n";
   const budget = Math.max(0, maxBytes - Buffer.byteLength(footer, "utf8"));
   const lines = normalized.split("\n");
   const kept: string[] = [];

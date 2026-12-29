@@ -306,7 +306,7 @@ export interface DocxInspectionResult {
   template_match?: TemplateMatchResult;
   structural_map_path?: string;
   full_content_path?: string;
-  dossie_hotspots_path?: string;
+  radar_hotspots_path?: string;
   scanned_pages_detected?: number[];
   hybrid_scan_pages?: number[];
   page_inspection_summary?: PdfPageInspectionDetail[];

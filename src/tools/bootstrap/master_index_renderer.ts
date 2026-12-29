@@ -35,7 +35,7 @@ export interface MasterIndexEntry {
   volumeSummary: string;
   structureRelPath?: string;
   structuralMapRelPath?: string;
-  dossieRelPath?: string;
+  radarRelPath?: string;
   fullContentRelPath?: string;
   stateArtifactSizes?: StateArtifactSizeMap;
   activeZonesCount: number;
@@ -91,14 +91,14 @@ export function generateCaseMasterIndexWithOffload(
   lines.push(`> - \`estrutura_<stem>.json\`: árvore JSON estruturada (parágrafos, tabelas, âncoras, metadados forenses).`);
   lines.push(`> - \`mapa_estrutural_<stem>.md\`: espelho linear em Markdown com índice panorâmico e marcos \`MD:L<n>\` (teto \`18 KB\`).`);
   lines.push(`> - \`conteudo_integral_<stem>.md\`: texto integral gerado em *split* quando \`mapa_estrutural\` excede \`18 KB\`.`);
-  lines.push(`> - \`dossie_hotspots_<stem>.md\`: recortes \`Z1..Z14\` com janelas \`±12L\` (omitido se \`--no-radar\`); \`matriz_zonas_caso.md\`: *offload* da Tabela 2 quando \`> 40\` hits.`);
+  lines.push(`> - \`radar_hotspots_<stem>.md\`: recortes \`Z1..Z14\` com janelas \`±12L\` (omitido se \`--no-radar\`); \`radar_zonas_caso.md\`: *offload* da Tabela 2 quando \`> 40\` hits.`);
   lines.push("");
 
   // 1. Inventário Geral do Caso
   lines.push("## 1. Inventário de Documentos do Processo");
   lines.push("");
   lines.push(
-    "| Arquivo | Tipo | Tamanho (`size_bytes`) | Volume | Estrutura JSON | Mapa Estrutural | Dossiê de Hotspots | Conteúdo Integral | Zonas Ativas |"
+    "| Arquivo | Tipo | Tamanho (`size_bytes`) | Volume | Estrutura JSON | Mapa Estrutural | Radar de Hotspots | Conteúdo Integral | Zonas Ativas |"
   );
   lines.push(
     "| :--- | :---: | :---: | :--- | :--- | :--- | :--- | :--- | :---: |"
@@ -127,15 +127,15 @@ export function generateCaseMasterIndexWithOffload(
     }
 
     const auditLink = fmtArtifact(entry.structuralMapRelPath, sSizes?.structuralMapSizeBytes);
-    const dossieLink = includeRadar
-      ? fmtArtifact(entry.dossieRelPath, sSizes?.dossieHotspotsSizeBytes)
+    const radarLink = includeRadar
+      ? fmtArtifact(entry.radarRelPath, sSizes?.radarHotspotsSizeBytes)
       : "-";
     const fullLink = fmtArtifact(entry.fullContentRelPath, sSizes?.fullContentSizeBytes);
     const sizeCell = formatBytesCompact(entry.sizeBytes);
 
     const volumeCell = formatMasterIndexVolumeCell(entry);
     lines.push(
-      `| **${entry.fileName}**${scannedBadge} | \`.${entry.type}\` | ${sizeCell} | ${volumeCell} | ${structCol} | ${auditLink} | ${dossieLink} | ${fullLink} | ${activeZonesCol} |`
+      `| **${entry.fileName}**${scannedBadge} | \`.${entry.type}\` | ${sizeCell} | ${volumeCell} | ${structCol} | ${auditLink} | ${radarLink} | ${fullLink} | ${activeZonesCol} |`
     );
   }
   lines.push(buildMasterIndexTotalsRow(sortedEntries));
