@@ -18,7 +18,15 @@ import {
 } from "../src/mcp/tools_definition.ts";
 import { DOCS_TOOL_DEFINITIONS } from "../src/mcp/tools_definition_docs.ts";
 
-export interface VerifyOptions { rootDir: string; fast: boolean; verbose: boolean; strictGit: boolean; domains?: DomainSlug[] | null; }
+export interface VerifyOptions {
+  rootDir: string;
+  fast: boolean;
+  verbose: boolean;
+  strictGit: boolean;
+  toolsOnly: boolean;
+  breakdown: boolean;
+  domains?: DomainSlug[] | null;
+}
 export interface PathLeakHit { file: string; line: number; label: string; snippet: string; }
 export interface GateOutcome { gate: string; ok: boolean; metric: string; detail?: string; logPath?: string; }
 export interface DomainToolsBudget {
@@ -132,8 +140,46 @@ export function parseVerifyArgs(argv: string[], defaultRoot: string): VerifyOpti
     fast: argv.includes("--fast"),
     verbose: hasVerboseFlag(argv),
     strictGit: argv.includes("--strict-git"),
+    toolsOnly: argv.includes("--tools-only"),
+    breakdown: argv.includes("--breakdown"),
     domains: parseDomainFlag(argv),
   };
+}
+
+export function formatToolsListBreakdown(
+  filterDomains?: readonly DomainSlug[] | null
+): string {
+  const domainLists: ReadonlyArray<{
+    slug: "docs" | "market" | "juris" | "audit";
+    tools: readonly unknown[];
+    limit: number;
+  }> = [
+    { slug: "docs", tools: DOCS_TOOL_DEFINITIONS, limit: MCP_DOMAIN_TOOLS_LIST_MAX_CHARS.docs },
+    { slug: "market", tools: PNCP_TOOL_DEFINITIONS, limit: MCP_DOMAIN_TOOLS_LIST_MAX_CHARS.market },
+    { slug: "juris", tools: JURIS_TOOL_DEFINITIONS, limit: MCP_DOMAIN_TOOLS_LIST_MAX_CHARS.juris },
+    { slug: "audit", tools: AUDIT_TOOL_DEFINITIONS, limit: MCP_DOMAIN_TOOLS_LIST_MAX_CHARS.audit },
+  ];
+  const active =
+    filterDomains && filterDomains.length > 0
+      ? domainLists.filter((d) => filterDomains.includes(d.slug))
+      : domainLists;
+  const lines: string[] = [];
+  for (const d of active) {
+    const total = JSON.stringify(d.tools).length;
+    const pct = ((total / d.limit) * 100).toFixed(1);
+    lines.push(`[${d.slug}] ${total}/${d.limit} chars (${pct}%) — ${d.tools.length} tool(s)`);
+    const rows = d.tools
+      .map((t) => ({
+        name: String((t as { name?: string }).name ?? "?"),
+        chars: JSON.stringify(t).length,
+      }))
+      .sort((a, b) => b.chars - a.chars);
+    for (const r of rows) {
+      const share = ((r.chars / d.limit) * 100).toFixed(1);
+      lines.push(`  - ${r.name}: ${r.chars} chars (${share}% do teto ${d.slug})`);
+    }
+  }
+  return lines.join("\n");
 }
 
 function isIgnoredPath(relPath: string): boolean {
@@ -260,6 +306,21 @@ function countTmpResiduals(): number {
 }
 
 async function runVerify(opts: VerifyOptions): Promise<number> {
+  if (opts.toolsOnly) {
+    const toolsBudget = evaluateToolsListBudget();
+    const out = formatGateOutcome({
+      gate: "tools:list",
+      ok: toolsBudget.ok,
+      metric: toolsBudget.metric,
+      detail: toolsBudget.ok ? undefined : toolsBudget.violations.join("; "),
+    });
+    (toolsBudget.ok ? console.log : console.error)(out);
+    if (opts.breakdown) {
+      console.log(formatToolsListBreakdown(opts.domains ?? null));
+    }
+    return toolsBudget.ok ? 0 : 1;
+  }
+
   const spinner = createCliSpinner({ verbose: opts.verbose });
   const totalSteps = opts.fast ? 5 : 8;
   const emit = (o: GateOutcome): boolean => {

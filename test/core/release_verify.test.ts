@@ -5,6 +5,7 @@ import {
   evaluateToolsListBudget,
   formatGateOutcome,
   formatReturnTicketMarkdown,
+  formatToolsListBreakdown,
   parseVerifyArgs,
   scanAddedDiffForPathLeaks,
   scanTextForPathLeaks,
@@ -22,6 +23,25 @@ describe("scripts/release_verify.ts", () => {
     expect(def.fast).toBe(false);
     expect(def.verbose).toBe(false);
     expect(def.strictGit).toBe(false);
+    expect(def.toolsOnly).toBe(false);
+    expect(def.breakdown).toBe(false);
+
+    const budgetOpts = parseVerifyArgs(["--tools-only", "--breakdown", "--domain=docs"], "/repo");
+    expect(budgetOpts.toolsOnly).toBe(true);
+    expect(budgetOpts.breakdown).toBe(true);
+    expect(budgetOpts.domains).toEqual(["docs"]);
+  });
+
+  test("formatToolsListBreakdown detalha todas as tools por domínio e respeita filtro", () => {
+    const allBreakdown = formatToolsListBreakdown();
+    expect(allBreakdown).toContain("[docs] 7043/8000 chars");
+    expect(allBreakdown).toContain("- inspect_doc:");
+    expect(allBreakdown).toContain("[audit] 12673/16500 chars");
+    expect(allBreakdown).toContain("- docgov_audit_contract_lifecycle: 838 chars");
+
+    const docsOnly = formatToolsListBreakdown(["docs"]);
+    expect(docsOnly).toContain("[docs]");
+    expect(docsOnly).not.toContain("[audit]");
   });
 
   test("scanTextForPathLeaks detecta vazamentos locais e ignora bin/ e caminhos neutros", () => {

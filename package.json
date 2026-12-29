@@ -34,6 +34,7 @@
     "repo:probe": "bun run scripts/repo_probe.ts",
     "release:verify": "bun run scripts/release_verify.ts",
     "release:verify:fast": "bun run scripts/release_verify.ts --fast",
+    "tools:budget": "bun run scripts/release_verify.ts --tools-only",
     "release:bump": "bun run scripts/release_bump.ts",
     "dump:spec": "bun run ./src/bin.ts --dump-spec docs/especificacao_motor.md",
     "release:notes": "bun run ./scripts/extract_release_notes.ts",
