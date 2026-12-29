@@ -1,6 +1,6 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.7`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.10`).
 
 > **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E17`) e a camada cognitiva/operacional.
 
@@ -23,8 +23,8 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) | Teto de Handshake (`<= 4 KB`) & Exportador Modular v2 | Ativo | `src/constants/instructions.ts`, `src/mcp/spec_exporter.ts` |
 | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) | Normalização Universal Unicode `NFD -> NFC` na Ingestão | Ativo | `src/utils/text.ts`, `src/utils/archives.ts` |
 | [ADR-E15](ADR-E15-dual-modularity-guard.md) | Guard Duplo de Modularidade (`<= 500L` e `<= 43 KB`) | Ativo | `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts` |
-| [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) | Higienizador / Anonimizador de Metadados OpenXML (`.docx`) | Ativo | `src/utils/openxml/metadata_sanitizer.ts`, `src/utils/openxml/metadata_hygiene_contract.ts` |
-| [ADR-E17](ADR-E17-agnostic-cartography-and-panoramic-index.md) | Cartografia Agnóstica em 3 Camadas, Índice Panorâmico `18 KB` & Telemetria de Volume | Ativo | `src/utils/pdf/pdf_outline.ts`, `src/tools/inspect/docx_styles_parser.ts`, `src/core/cartography_headings.ts`, `src/tools/inspect/audit_view_index.ts` |
+| [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) | Higienizador / Anonimizador OpenXML (`.docx`, omissão de `<dc:title>` em `v2.0.10`) | Ativo | `src/utils/openxml/metadata_sanitizer.ts`, `src/utils/openxml/metadata_hygiene_contract.ts` |
+| [ADR-E17](ADR-E17-agnostic-cartography-and-panoramic-index.md) | Cartografia Agnóstica 3 Camadas, Índice Panorâmico `18 KB` & `est_tokens_total` (`Tile-512`) | Ativo | `src/utils/pdf/pdf_outline.ts`, `src/tools/inspect/docx_styles_parser.ts`, `src/core/cartography_headings.ts`, `src/tools/bootstrap/bootstrap_metrics.ts` |
 
 ## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.2`)
 

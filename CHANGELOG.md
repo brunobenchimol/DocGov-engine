@@ -6,6 +6,23 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.10] - 2026-12-29 — Moeda Única `est_tokens_total` (`Tile-512`), Compilação Direta `MD -> DOCX` & Omissão Limpa de `<dc:title>`
+
+### Added
+- **Moeda Única `est_tokens_total` (`texto + mídia`) em `indice_mestre_caso.md` (`src/tools/bootstrap/`, `ADR-E17`):** propaga `width` e `height` reais de `extracted_images_manifest` (PDF e DOCX) via `estimateImageVisionTokens()` / `estimateMediaTokensFromManifest()` usando fórmula **Tile-512** (`VISION_TILE_SIZE_PX = 512`, `VISION_MAX_LONG_EDGE_PX = 1568`, `VISION_BASE_TOKENS = 85`, `VISION_TOKENS_PER_TILE = 170`, fallback conservador `1.105 tok` para dimensões `0x0`/ilegíveis). Tabela 1 e `TOTAL CONSOLIDADO` exibem `~<N_total> tok` (com breakdown compacto `txt+img` apenas quando `est_tokens_midia > 0`), preservam `<N> assets` e incluem legenda enxuta de 5 linhas (`538 B`) explicando os artefatos de `state/` dentro do teto `<= 16.384 B`.
+- **Compilação Direta `MD -> DOCX/PDF` em `generate_audit_docx` (`src/tools/audit/markdown_to_docx*.ts`, `src/cli/docs_cli_flags.ts`):** adiciona `markdownPath` / `--markdown` em exclusividade mútua *fail-fast* com `auditJsonPath` / `--audit-json`, `documentType: "AUDIT_REPORT" | "COMPETITIVE_INTEL"` (default `"AUDIT_REPORT"`), `processoId?`, `perspective?: "ATAQUE" | "DEFESA"` (enum estrito Lei 3) e `title?`. Renderiza capa própria por tipo/perspectiva, cabeçalho/rodapé com paginação (`PAGE`/`NUMPAGES`), títulos `#..####`, listas aninhadas com *hanging indent*, citações literais em destaque, badges visuais (`BLOQUEANTE`, `ALERTA`, `RECOMENDAÇÃO`, `CONFORME`) e tabelas Markdown reais (`<w:tbl>` via `markdown_table_converter.ts`), preservando `SUMMARY < 1.024 B`, `outputFormat: "docx" | "pdf" | "both"`, `metadata_hygiene` (sem `comments_policy`) e zero `<w:tbl>` no caminho JSON legado.
+- **Regressões Sintéticas (`test/docs/`):** novas suítes `master_index_est_tokens_total.test.ts` e `audit_markdown_to_docx.test.ts`, além de asserções explícitas de omissão de `<dc:title>` em `metadata_hygiene.test.ts`.
+
+### Fixed
+- **Sanitização de `<dc:title>` (`src/utils/openxml/metadata_sanitizer.ts`, `ADR-E16`):** remove `extractExistingCoreTitle()` e `titleLine` de `buildCorePropertiesXml()`, omitindo `<dc:title>` nos perfis `clean` e `institutional` (igual a `<dc:subject>`, `<dc:description>` e `<cp:keywords>`). O renderizador direto `MD -> DOCX` também já cria `docProps/core.xml` sem `<dc:title>` nem `<dc:subject>` mesmo sem `metadata_hygiene`.
+
+### Changed
+- **Watchlist `src/cli/index.ts` reduzida (`496L -> ~420L`):** extrai o handler `--generate-audit-docx` para `src/cli/docs_cli_flags.ts`; demais watchlists (`spreadsheet.ts`, `pas_sanction_auditor.ts`, `inspect.ts`) permanecem com `0 B` de diff.
+- **Orçamento `tools/list` (`ADR-E02`):** delta controlado de **`+179 chars`** em `generate_audit_docx` (`all = 24.972 / 30.000 [17 tools] | docs = 7.045 / 8.000 [6 tools] | market = 1.553 [2] | juris = 3.704 [2] | audit = 12.673 [7]`).
+- **`ROADMAP.md` & ADRs:** `v2.0.10` marcado como `[CONCLUÍDO]`; `ADR-E02`, `ADR-E16` e `ADR-E17` atualizados; `docs/especificacao_motor.md` sincronizado via `dump:spec`.
+
+---
+
 ## [2.0.9] - 2026-12-28 — Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`)
 
 ### Fixed

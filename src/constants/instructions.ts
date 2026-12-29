@@ -16,7 +16,7 @@ export const DOCX_ENGINE_INSTRUCTIONS = `Motor MCP standalone determinístico **
 2. **inspect_doc** — Extrai cartografia (\`toc_map\`), radar de zonas, perícia forense, diff e gera \`inspecao_<doc>.json\` e \`mapa_estrutural_<doc>.md\`.
 3. **build_docx_template** — Converte \`.docx\` em template com placeholders via \`slots_manifest.json\` e cache global.
 4. **fill_docx_template** — Injeta JSON (com suporte a \`unflatten\` e \`safeReadJsonFile\`), listas multinível (\`1.1, 1.1.1\`), tabelas Markdown, comentários e PDF.
-5. **generate_audit_docx** — Compila relatório de auditoria técnica em DOCX/PDF.
+5. **generate_audit_docx** — Compila JSON legado ou MD direto (\`AUDIT_REPORT\`/\`COMPETITIVE_INTEL\`) em DOCX/PDF.
 6. **generate_technical_note_docx** — Compila Nota Técnica comparativa (Antes vs. Depois) em DOCX/PDF.
 7. **fetch_pncp** — Baixa contratação pública do PNCP e seus anexos para o caso.
 8. **search_pncp** — Busca textual multi-query de contratações no PNCP.

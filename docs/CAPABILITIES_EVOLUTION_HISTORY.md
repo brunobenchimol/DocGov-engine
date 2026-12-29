@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.9`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.10`)
 
 ---
 
@@ -10,7 +10,13 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.9`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.10`)
+
+### Patch `v2.0.10` — Moeda Única `est_tokens_total` (`Tile-512`), Compilação Direta `MD -> DOCX` & Omissão Limpa de `<dc:title>`
+- **Telemetria Unificada de Volume (`src/tools/bootstrap/`, `ADR-E17`):** propaga `width`/`height` de `extracted_images_manifest` (PDF e DOCX) via fórmula **Tile-512** (`maxLongEdge = 1568 px`, `base = 85`, `perTile = 170`, fallback `1.105 tok` para dimensões ilegíveis), exibindo `~<N_total> tok` (breakdown `txt+img` apenas quando `est_tokens_midia > 0`), preservando `<N> assets` e adicionando legenda de 5 linhas dos artefatos de `state/` (`<= 16.384 B`).
+- **Compilação Direta `MD -> DOCX/PDF` (`src/tools/audit/markdown_to_docx*.ts`, `src/cli/docs_cli_flags.ts`):** `generate_audit_docx` aceita `markdownPath` / `--markdown` em exclusividade mútua com `auditJsonPath` / `--audit-json`, `documentType: "AUDIT_REPORT" | "COMPETITIVE_INTEL"`, `perspective?: "ATAQUE" | "DEFESA"`, `processoId?` e `title?`, renderizando capa dedicada, header/footer (`PAGE`/`NUMPAGES`), listas, blockquotes, badges (`BLOQUEANTE`/`ALERTA`/`RECOMENDAÇÃO`/`CONFORME`) e tabelas Markdown reais (`<w:tbl>`), preservando `SUMMARY < 1.024 B` e zero `<w:tbl>` no modo JSON legado.
+- **Omissão Limpa de `<dc:title>` (`src/utils/openxml/metadata_sanitizer.ts`, `ADR-E16`):** remove `extractExistingCoreTitle()`, omitindo `<dc:title>` em `clean` e `institutional` (e já nascendo sem `<dc:title>`/`<dc:subject>` no renderizador MD direto).
+- **Watchlists, Testes & `tools/list`:** `src/cli/index.ts` reduzido via extração p/ `src/cli/docs_cli_flags.ts` (`0 B` nas demais watchlists); novas suítes `master_index_est_tokens_total.test.ts` e `audit_markdown_to_docx.test.ts`; delta **`+179 chars`** em `tools/list` (`all = 24.972`, `docs = 7.045`).
 
 ### Patch `v2.0.9` — Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`)
 - **Fila de Prioridade Multimodal (`src/utils/pdf/image_extractor.ts`, `docs/adr/ADR-E10-pdf-five-classes-unpdf-v3.md`):** coleta candidatos de todas as páginas elegíveis, aplica dedup cross-page (`pagesCount >= 3` em `skipped_decorative_images_count`), ordena de forma estável em Tier 1 (`FULL_PAGE_SCAN` / `HYBRID_HEADER_SCAN_TRAP`) > Tier 2 (`EMBEDDED_VISUAL_ASSET`) por página crescente, corta em `MAX_EXTRACTED_IMAGES_PER_DOC = 20` e reordena o manifesto final em ordem crescente de página antes de atribuir `asset_index`.

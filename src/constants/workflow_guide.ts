@@ -99,14 +99,14 @@ Este guia orienta agentes de IA e clientes MCP no ciclo completo de tratamento e
 - Graças à auto-inspeção integrada do \`fill_docx_template\`, o espelho estrutural \`state/mapa_estrutural_<stem>.md\` já é gerado automaticamente em \`state/\`.
 - O auditor externo pode ler o arquivo \`state/mapa_estrutural_<stem>.md\` integralmente em **1 único turno** com as coordenadas técnicas \`[P...]\` e \`[T...R...C...]\` prontas para transcrição probatória, dispensando rodar \`inspect_doc\` novamente.
 
-### Passo 5: Parecer Executivo de Auditoria (generate_audit_docx)
-- **Chamada:** \`generate_audit_docx({ auditJsonPath: "cases/<nome_caso>/state/relatorio_auditoria.json", outputPath: "cases/<nome_caso>/output/Relatorio_Auditoria_ETP.docx", outputFormat: "docx" | "pdf" | "both" })\`
+### Passo 5: Parecer Executivo de Auditoria ou Inteligência Competitiva (generate_audit_docx)
+- **Chamada JSON (legado):** \`generate_audit_docx({ auditJsonPath: "cases/<nome_caso>/state/relatorio_auditoria.json", outputPath: "cases/<nome_caso>/output/Relatorio_Auditoria_ETP.docx", outputFormat: "docx" | "pdf" | "both" })\`
+- **Chamada Markdown direta (v2.0.10):** \`generate_audit_docx({ markdownPath: "cases/<nome_caso>/state/parecer.md", documentType: "AUDIT_REPORT" | "COMPETITIVE_INTEL", perspective: "ATAQUE" | "DEFESA", processoId: "001/2026", title: "...", outputPath: "cases/<nome_caso>/output/Parecer.docx", outputFormat: "docx" | "pdf" | "both" })\`
+- **Exclusividade mútua (Lei 3):** informe exatamente UM entre \`auditJsonPath\` e \`markdownPath\` (falha rápida se ambos ou nenhum).
 - **Características:**
-  - Layout editorial vertical A4 corrido (ZERO tabelas <w:tbl>, 100% largura útil).
-  - Padrão Exact Copy-Paste Error: rejeição fail-fast estrita caso campos obrigatórios (\`processo_id\`, \`resumo_executivo\`) estejam ausentes.
-  - Sanitização de crases markdown, coordenadas técnicas e códigos de enum.
-  - Fichas verticais individualizadas com múltiplos trechos probatórios transcritos em blocos de citação recuados.
-  - Suporte a conversão direta para PDF via \`outputFormat: "docx" | "pdf" | "both"\` (v0.9.5 / v1.0.0), retornando \`pdf_path\` em envelope \`SUMMARY\` (\`read_file_required: false\`, \`< 1024 B\`).
+  - Modo JSON legado mantém layout editorial vertical A4 corrido (ZERO tabelas <w:tbl>, 100% largura útil) e Exact Copy-Paste Error.
+  - Modo Markdown direto renderiza capa dedicada por \`documentType\`, cabeçalho/rodapé com paginação (\`PAGE\`/\`NUMPAGES\`), títulos \`#..####\`, listas aninhadas, citações literais em destaque, badges (\`BLOQUEANTE\`, \`ALERTA\`, \`RECOMENDAÇÃO\`, \`CONFORME\`) e tabelas Markdown reais (\`<w:tbl>\`), nascendo sem \`<dc:title>\` nem \`<dc:subject>\`.
+  - Suporte a conversão direta para PDF via \`outputFormat: "docx" | "pdf" | "both"\`, retornando \`pdf_path\` em envelope \`SUMMARY\` (\`read_file_required: false\`, \`< 1024 B\`).
 
 ### Passo 6: Nota Técnica Comparativa Padronizada (generate_technical_note_docx)
 - **Chamada Direta:** \`generate_technical_note_docx({ noteJsonPath: "cases/<nome_caso>/state/nota_tecnica.json", outputPath: "cases/<nome_caso>/output/Nota_Tecnica_Evolucao.docx", outputFormat: "docx" | "pdf" | "both" })\`

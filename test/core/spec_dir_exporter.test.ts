@@ -160,7 +160,7 @@ describe("Exportação Modular da Especificação (--dump-spec-dir)", () => {
     expect(coreContent).not.toMatch(/^## 2\./m);
     expect(extractHeadingLevels(coreContent).slice(0, 2)).toEqual([1, 2]);
 
-    expect(coreContent).toContain("24.793");
+    expect(coreContent).toContain("24.972");
     expect(coreContent).toContain("unpdf@^3.1.0");
     expect(coreContent).toContain("P1");
     expect(coreContent).toContain("P2");
