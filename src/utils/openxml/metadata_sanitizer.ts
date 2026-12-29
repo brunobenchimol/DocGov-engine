@@ -68,26 +68,14 @@ export function generateUniqueRsidHex8(): string {
   }
 }
 
-function extractExistingCoreTitle(coreXml: string | null): string | null {
-  if (!coreXml) return null;
-  const match = coreXml.match(
-    /<(?:[A-Za-z0-9_]+:)?title(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?title>/i
-  );
-  if (!match) return null;
-  const cleaned = match[1].replace(/<[^>]+>/g, "").trim();
-  return cleaned.length > 0 ? cleaned : null;
-}
-
 function buildCorePropertiesXml(params: {
-  title: string | null;
   creator: string;
   lastModifiedBy: string;
   createdIso: string;
   modifiedIso: string;
 }): string {
-  const titleLine = params.title !== null ? `\n  <dc:title>${params.title}</dc:title>` : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${titleLine}
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <dc:creator>${escapeXmlText(params.creator)}</dc:creator>
   <cp:lastModifiedBy>${escapeXmlText(params.lastModifiedBy)}</cp:lastModifiedBy>
   <cp:revision>1</cp:revision>
@@ -241,14 +229,9 @@ export async function sanitizeDocxMetadataBuffer(
     await anonymizeDocxCommentsInZip(zip, anonAuthor, anonInitials);
   }
 
-  const existingCoreFile = zip.file("docProps/core.xml");
-  const existingCoreXml = existingCoreFile ? await existingCoreFile.async("string") : null;
-  const preservedTitle = extractExistingCoreTitle(existingCoreXml);
-
   zip.file(
     "docProps/core.xml",
     buildCorePropertiesXml({
-      title: preservedTitle,
       creator,
       lastModifiedBy: creator,
       createdIso,

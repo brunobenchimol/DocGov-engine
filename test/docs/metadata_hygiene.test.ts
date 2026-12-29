@@ -123,6 +123,7 @@ describe("v2.0.3 — Higienizador / Anonimizador de Metadados OpenXML (.docx)", 
 
     const buf = readFileSync(outPath);
     const meta = await extractDocxForensicMetaFromBuffer(buf);
+    expect(meta.title).toBeNull();
     expect(meta.author).toBeNull();
     expect(meta.last_modified_by).toBeNull();
     expect(meta.company).toBeNull();
@@ -137,6 +138,11 @@ describe("v2.0.3 — Higienizador / Anonimizador de Metadados OpenXML (.docx)", 
 
     const zip = await JSZip.loadAsync(buf);
     expect(zip.file("docProps/custom.xml")).toBeNull();
+    const coreXml = await zip.file("docProps/core.xml")!.async("string");
+    expect(coreXml).not.toContain("<dc:title");
+    expect(coreXml).not.toContain("<dc:subject");
+    expect(coreXml).not.toContain("<dc:description");
+    expect(coreXml).not.toContain("<cp:keywords");
     const appXml = await zip.file("docProps/app.xml")!.async("string");
     expect(appXml).toContain("<TotalTime>0</TotalTime>");
     expect(appXml).not.toContain("Microsoft Office Word");
@@ -189,13 +195,20 @@ describe("v2.0.3 — Higienizador / Anonimizador de Metadados OpenXML (.docx)", 
       metadataHygiene: { profile: "institutional", creator: "Equipe de Planejamento", company: "ORGAO_CONTRATANTE", total_time_minutes: 42 },
     });
 
-    const meta = await extractDocxForensicMetaFromBuffer(readFileSync(outPath));
+    const instBuf = readFileSync(outPath);
+    const meta = await extractDocxForensicMetaFromBuffer(instBuf);
+    expect(meta.title).toBeNull();
     expect(meta.author).toBe("Equipe de Planejamento");
     expect(meta.last_modified_by).toBe("Equipe de Planejamento");
     expect(meta.company).toBe("ORGAO_CONTRATANTE");
     expect(meta.creator_tool).toBeNull();
     expect(meta.template).toBeNull();
     expect(Math.round((Date.parse(meta.mod_date_iso!) - Date.parse(meta.creation_date_iso!)) / 60_000)).toBe(42);
+    const instCoreXml = await (await JSZip.loadAsync(instBuf)).file("docProps/core.xml")!.async("string");
+    expect(instCoreXml).not.toContain("<dc:title");
+    expect(instCoreXml).not.toContain("<dc:subject");
+    expect(instCoreXml).not.toContain("<dc:description");
+    expect(instCoreXml).not.toContain("<cp:keywords");
   });
 
   test("5. TotalTime automático varre APENAS state/, output/ e context.json com clamp [1, 480]", () => {
@@ -333,7 +346,8 @@ describe("v2.0.3 — Higienizador / Anonimizador de Metadados OpenXML (.docx)", 
 
     for (const f of [auditOut, noteOut, atkOut, defOut]) {
       const zip = await JSZip.loadAsync(readFileSync(f));
-      expect(zip.file("docProps/core.xml")).not.toBeNull();
+      const coreXml = await zip.file("docProps/core.xml")!.async("string");
+      expect(coreXml).not.toContain("<dc:title");
       expect(zip.file("docProps/app.xml")).not.toBeNull();
       expect(zip.file("word/settings.xml")).not.toBeNull();
       const docRels = await zip.file("word/_rels/document.xml.rels")!.async("string");
