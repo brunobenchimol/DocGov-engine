@@ -139,6 +139,8 @@ export interface BootstrapCaseInspectedDocx {
   full_content_ref_bytes?: number;
   assets_extracted_count?: number;
   est_tokens?: number;
+  est_tokens_midia?: number;
+  est_tokens_total?: number;
 }
 
 export interface BootstrapCaseInspectedPdf {
@@ -152,6 +154,8 @@ export interface BootstrapCaseInspectedPdf {
   full_content_line_count?: number;
   full_content_ref_bytes?: number;
   est_tokens?: number;
+  est_tokens_midia?: number;
+  est_tokens_total?: number;
   ocr_applied?: boolean;
   ocr_pages?: number[];
   scanned_pages_detected?: number[];

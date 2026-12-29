@@ -56,6 +56,46 @@ export function estimateTokensFromBytes(bytes: number): number {
   return Math.ceil(bytes / 3.0);
 }
 
+// Fórmula determinística Tile-512 (sem short-edge shrink; teto de aresta longa 1568 px)
+export const VISION_TILE_SIZE_PX = 512;
+export const VISION_MAX_LONG_EDGE_PX = 1568;
+export const VISION_BASE_TOKENS = 85;
+export const VISION_TOKENS_PER_TILE = 170;
+// Fallback conservador (3x2 = 6 tiles, equivalente a diagrama 1280x720) quando width/height <= 0 ou ilegíveis
+export const VISION_FALLBACK_TOKENS_UNKNOWN_DIMS =
+  VISION_BASE_TOKENS + VISION_TOKENS_PER_TILE * 6;
+
+export function estimateImageVisionTokens(width?: number, height?: number): number {
+  if (
+    typeof width !== "number" ||
+    typeof height !== "number" ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return VISION_FALLBACK_TOKENS_UNKNOWN_DIMS;
+  }
+  const maxDim = Math.max(width, height);
+  const scale = maxDim > VISION_MAX_LONG_EDGE_PX ? VISION_MAX_LONG_EDGE_PX / maxDim : 1;
+  const scaledW = Math.max(1, Math.round(width * scale));
+  const scaledH = Math.max(1, Math.round(height * scale));
+  const tilesX = Math.ceil(scaledW / VISION_TILE_SIZE_PX);
+  const tilesY = Math.ceil(scaledH / VISION_TILE_SIZE_PX);
+  return VISION_BASE_TOKENS + VISION_TOKENS_PER_TILE * tilesX * tilesY;
+}
+
+export function estimateMediaTokensFromManifest(
+  manifest?: ReadonlyArray<{ width: number; height: number }>
+): number {
+  if (!manifest || manifest.length === 0) return 0;
+  let total = 0;
+  for (const asset of manifest) {
+    total += estimateImageVisionTokens(asset?.width, asset?.height);
+  }
+  return total;
+}
+
 export interface VolumeTelemetry {
   full_content_line_count?: number;
   full_content_ref_bytes?: number;

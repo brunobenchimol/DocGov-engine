@@ -162,13 +162,33 @@ export function enforceMasterIndexByteCap(
 
 export function formatMasterIndexVolumeCell(entry: MasterIndexEntry): string {
   if (entry.status !== "inspected") return entry.volumeSummary;
+  const textTokens =
+    typeof entry.estTokens === "number" && Number.isFinite(entry.estTokens) && entry.estTokens > 0
+      ? entry.estTokens
+      : 0;
+  const mediaTokens =
+    typeof entry.estTokensMidia === "number" &&
+    Number.isFinite(entry.estTokensMidia) &&
+    entry.estTokensMidia > 0
+      ? entry.estTokensMidia
+      : 0;
+  const totalTokens =
+    typeof entry.estTokensTotal === "number" &&
+    Number.isFinite(entry.estTokensTotal) &&
+    entry.estTokensTotal > 0
+      ? entry.estTokensTotal
+      : textTokens + mediaTokens;
   const extras: string[] = [];
   if (typeof entry.fullContentLineCount === "number" && entry.fullContentLineCount > 0) {
-    const tokPart =
-      typeof entry.estTokens === "number" && entry.estTokens > 0
-        ? `, ~${entry.estTokens} tok`
-        : "";
+    let tokPart = "";
+    if (mediaTokens > 0) {
+      tokPart = `, ~${totalTokens} tok (${textTokens} txt+${mediaTokens} img)`;
+    } else if (totalTokens > 0) {
+      tokPart = `, ~${totalTokens} tok`;
+    }
     extras.push(`MD: ${entry.fullContentLineCount}L${tokPart}`);
+  } else if (mediaTokens > 0) {
+    extras.push(`~${totalTokens} tok (${textTokens} txt+${mediaTokens} img)`);
   }
   const base = extras.length > 0 ? `${entry.volumeSummary} (${extras.join("; ")})` : entry.volumeSummary;
   const badges: string[] = [];
@@ -186,6 +206,8 @@ export function buildMasterIndexTotalsRow(entries: MasterIndexEntry[]): string {
   let totalBytes = 0;
   let totalPages = 0;
   let totalMdLines = 0;
+  let totalTextTokens = 0;
+  let totalMediaTokens = 0;
   let totalTokens = 0;
   let totalAssets = 0;
   let totalOcrPages = 0;
@@ -194,7 +216,25 @@ export function buildMasterIndexTotalsRow(entries: MasterIndexEntry[]): string {
     if (typeof e.sizeBytes === "number" && Number.isFinite(e.sizeBytes)) totalBytes += e.sizeBytes;
     if (typeof e.pageCount === "number") totalPages += e.pageCount;
     if (typeof e.fullContentLineCount === "number") totalMdLines += e.fullContentLineCount;
-    if (typeof e.estTokens === "number") totalTokens += e.estTokens;
+    const textTok =
+      typeof e.estTokens === "number" && Number.isFinite(e.estTokens) && e.estTokens > 0
+        ? e.estTokens
+        : 0;
+    const mediaTok =
+      typeof e.estTokensMidia === "number" &&
+      Number.isFinite(e.estTokensMidia) &&
+      e.estTokensMidia > 0
+        ? e.estTokensMidia
+        : 0;
+    const docTotal =
+      typeof e.estTokensTotal === "number" &&
+      Number.isFinite(e.estTokensTotal) &&
+      e.estTokensTotal > 0
+        ? e.estTokensTotal
+        : textTok + mediaTok;
+    totalTextTokens += textTok;
+    totalMediaTokens += mediaTok;
+    totalTokens += docTotal;
     if (typeof e.assetsExtractedCount === "number") totalAssets += e.assetsExtractedCount;
     if (e.ocrPages && e.ocrPages.length > 0) totalOcrPages += e.ocrPages.length;
   }
@@ -202,7 +242,11 @@ export function buildMasterIndexTotalsRow(entries: MasterIndexEntry[]): string {
   const parts: string[] = [];
   if (totalPages > 0) parts.push(`${totalPages} pág.`);
   if (totalMdLines > 0) parts.push(`${totalMdLines}L MD`);
-  if (totalTokens > 0) parts.push(`~${totalTokens} tok`);
+  if (totalMediaTokens > 0) {
+    parts.push(`~${totalTokens} tok (${totalTextTokens} txt+${totalMediaTokens} img)`);
+  } else if (totalTokens > 0) {
+    parts.push(`~${totalTokens} tok`);
+  }
   if (totalAssets > 0) parts.push(`${totalAssets} assets`);
   if (totalOcrPages > 0) parts.push(`${totalOcrPages} OCR pág.`);
 

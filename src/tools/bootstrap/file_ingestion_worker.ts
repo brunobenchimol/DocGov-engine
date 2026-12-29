@@ -4,7 +4,11 @@ import JSZip from "jszip";
 import { isPdfBuffer } from "../../utils/pdf.ts";
 import { inspectDocx, compactInspectionResult } from "../inspect.ts";
 import { readTransientInspectMarkdown } from "../inspect/markdown_artifacts.ts";
-import { getFileSizeBytes, resolveDocumentVolumeTelemetry } from "./bootstrap_metrics.ts";
+import {
+  estimateMediaTokensFromManifest,
+  getFileSizeBytes,
+  resolveDocumentVolumeTelemetry,
+} from "./bootstrap_metrics.ts";
 import type {
   IngestedFileSummary,
   BootstrapCaseResult,
@@ -92,6 +96,8 @@ export async function inspectCaseInputsDirectory(
           fullContentPath: full.full_content_path,
           structuralMapPath: compact.structural_map_path,
         });
+        const estTokensMidia = estimateMediaTokensFromManifest(full.extracted_images_manifest);
+        const estTokensTotal = (telemetry.est_tokens ?? 0) + estTokensMidia;
         inspectedDocx.push({
           fileName: normalizedEntryName,
           docxPath,
@@ -107,6 +113,10 @@ export async function inspectCaseInputsDirectory(
           ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
           ...(full.extracted_images_manifest?.length ? { assets_extracted_count: full.extracted_images_manifest.length } : {}),
           ...telemetry,
+          ...(estTokensMidia > 0 ? { est_tokens_midia: estTokensMidia } : {}),
+          ...(telemetry.est_tokens !== undefined || estTokensMidia > 0
+            ? { est_tokens_total: estTokensTotal }
+            : {}),
         });
 
         const relStructure = relative(resolvedCaseDir, structurePath).replace(
@@ -143,6 +153,8 @@ export async function inspectCaseInputsDirectory(
             fullContentPath: full.full_content_path,
             structuralMapPath: full.structural_map_path,
           });
+          const estTokensMidia = estimateMediaTokensFromManifest(full.extracted_images_manifest);
+          const estTokensTotal = (telemetry.est_tokens ?? 0) + estTokensMidia;
           const activeZonesCount = Object.values(
             full.impugnation_zones || {}
           ).filter((arr) => Array.isArray(arr) && arr.length > 0).length;
@@ -158,6 +170,10 @@ export async function inspectCaseInputsDirectory(
               : {}),
             ...(full.full_content_path ? { full_content_path: full.full_content_path } : {}),
             ...telemetry,
+            ...(estTokensMidia > 0 ? { est_tokens_midia: estTokensMidia } : {}),
+            ...(telemetry.est_tokens !== undefined || estTokensMidia > 0
+              ? { est_tokens_total: estTokensTotal }
+              : {}),
             ...(full.ocr_applied ? { ocr_applied: true } : {}),
             ...(full.ocr_pages && full.ocr_pages.length > 0 ? { ocr_pages: full.ocr_pages } : {}),
             ...(full.scanned_pages_detected &&

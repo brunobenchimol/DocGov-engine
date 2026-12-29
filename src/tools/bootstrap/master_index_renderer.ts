@@ -42,6 +42,8 @@ export interface MasterIndexEntry {
   pageCount?: number;
   fullContentLineCount?: number;
   estTokens?: number;
+  estTokensMidia?: number;
+  estTokensTotal?: number;
   ocrApplied?: boolean;
   ocrPages?: number[];
   scannedPages?: number[];
@@ -84,6 +86,12 @@ export function generateCaseMasterIndexWithOffload(
       ? `> Consolidação do inventário probatório e mapa cruzado das 14 Zonas de Impugnação (Z1 a Z14) entre todos os documentos de inputs/.`
       : `> Consolidação do inventário estrutural e probatório dos documentos de inputs/ (Radar Z1..Z14 omitido por includeRadar: false).`
   );
+  lines.push("");
+  lines.push(`> **Guia dos artefatos em \`state/\`:**`);
+  lines.push(`> - \`estrutura_<stem>.json\`: árvore JSON estruturada (parágrafos, tabelas, âncoras, metadados forenses).`);
+  lines.push(`> - \`mapa_estrutural_<stem>.md\`: espelho linear em Markdown com índice panorâmico e marcos \`MD:L<n>\` (teto \`18 KB\`).`);
+  lines.push(`> - \`conteudo_integral_<stem>.md\`: texto integral gerado em *split* quando \`mapa_estrutural\` excede \`18 KB\`.`);
+  lines.push(`> - \`dossie_hotspots_<stem>.md\`: recortes \`Z1..Z14\` com janelas \`±12L\` (omitido se \`--no-radar\`); \`matriz_zonas_caso.md\`: *offload* da Tabela 2 quando \`> 40\` hits.`);
   lines.push("");
 
   // 1. Inventário Geral do Caso
