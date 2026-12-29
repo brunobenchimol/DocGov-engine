@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.10)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.11)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -24,7 +24,8 @@
 | **Patch `v2.0.8`** | `v2.0.8` | **Onda 1.5 — Saneamento Determinístico do Motor (Bugs A–F):** filtro físico de papel timbrado RGBA/XObject, OCR page-scoped (`ObjStm` guard + `TJ` coeso + sanity guard), higiene estrutural `outline_headings` & zero rótulo fantasma, orçamento balanceado `18 KB` em `dossie_hotspots`, tabelas aninhadas + mídia `word/media/*` em DOCX & `isPostCompile` em `integrity_scanner` (`0 chars` de delta em `tools/list`: `24.793`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.9`** | `v2.0.9` | **Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`)** — Tier 1 (`FULL_PAGE_SCAN` / `HYBRID_HEADER_SCAN_TRAP`) > Tier 2 (`EMBEDDED_VISUAL_ASSET`) antes do teto `20`, checagem nativa dos 4 domínios + `all` em `release:verify(:fast)` e `0 chars` de delta em `tools/list` (`24.793`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.10`** | `v2.0.10` | **Moeda Única `est_tokens_total` (`Tile-512` texto + mídia) + Legenda `state/` na Tabela 1, Compilação Direta `MD -> DOCX` em `generate_audit_docx` (`AUDIT_REPORT` + `COMPETITIVE_INTEL`) & Omissão Limpa de `<dc:title>`** — `+179 chars` em `tools/list` (`all = 24.972`, `docs = 7.045`) | `[CONCLUÍDO]` |
-| **Série `v2.0.11+`** | `v2.0.11+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
+| **Patch `v2.0.11`** | `v2.0.11` | **Higiene & Rebatismo Semântico (`state/laudo_*.{json,md}` sem aliases, `radar_hotspots_*`/`radar_zonas_caso.md`/`radar_hotspots_path`, `state/context.json` zero fallback + `PROTECTED_ROOT_FILES` `26 -> 21`, `docx_size_bytes`/`pdf_size_bytes` em `SUMMARY < 1.024 B` com poda defensiva & `bun run tools:budget`)** — `all = 24.970`, `docs = 7.043` (`-2 chars`) | `[CONCLUÍDO]` |
+| **Série `v2.0.12+`** | `v2.0.12+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
 | **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
 | **Patch `v2.1.1`** | `v2.1.1` | **Ponte Open-Data Econômico (`Assert 42`, `fetch_official_economic_indices` — `BACEN`/`IBGE`)** | `[PLANEJADO]` |
 | **Série `v2.2.x`** | `v2.2.x` | **Open Data (`fetch_supplier_integrity`, `fetch_cnpj_profile`) & Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m) — `Asserts 43–45`** | `[PLANEJADO]` |
@@ -82,11 +83,11 @@
 ### PATCH `v2.0.9` — Lockstep Onda 2 (Fila de Prioridade Multimodal `cap=20`, Gate Nativo `tools/list` `ADR-E02` & Pareamento Fan-Out `DocGov`) `[CONCLUÍDO]`
 - [x] **2.0.9:** fila determinística Tier 1 (`FULL_PAGE_SCAN` / `HYBRID_HEADER_SCAN_TRAP`) > Tier 2 (`EMBEDDED_VISUAL_ASSET`) após dedup cross-page e antes do corte `MAX_EXTRACTED_IMAGES_PER_DOC = 20` (`image_extractor.ts` + `regression_v209_image_priority.test.ts`), gate nativo fail-fast `tools:list (ADR-E02)` cobrindo os 4 domínios + `all` em `scripts/release_verify.ts` (`release:verify` e `release:verify:fast`), atualização do `ADR-E10` e interpolação `v${VERSION}` em `src/mcp/spec/header.ts`. `0 chars` de delta em `tools/list` (`all = 24.793`, `docs = 6.866`).
 
-### PATCH `v2.0.10` — Onda 3: Auditores, Playbooks & Hardening Pós-Fan-Out `[PLANEJADO]`
-- [ ] **2.0.10:** Consolidação de auditores, playbooks e hardening pós-fan-out.
+### PATCH `v2.0.11` — Higiene & Rebatismo Semântico de `state/`, `state/context.json`, `SUMMARY` & `tools:budget` `[CONCLUÍDO]`
+- [x] **2.0.11:** Padronização `state/laudo_<modulo>.{json,md}` nos 7 módulos `audit` (zero duplicatas byte-a-byte em TIC e Direta), desambiguação `radar_hotspots_<stem>.md` / `radar_zonas_caso.md` / `radar_hotspots_path` (`dossie_` exclusivo de `juris`), migração `state/context.json` (zero fallback na raiz) + limpeza `PROTECTED_ROOT_FILES` (`26 -> 21`) + `".json"` em `NON_ARCHIVE_EXTENSIONS`, telemetria `docx_size_bytes`/`pdf_size_bytes` em `SUMMARY < 1.024 B` (`DEFAULT_MCP_SUMMARY_MAX_BYTES`, `measureOutputArtifactSizes`, `enforceSummaryByteCeiling`), DX `bun run tools:budget` (`--tools-only`/`--breakdown`) e `tools/list` `-2 chars` (`docs = 7.043`, `all = 24.970`).
 
-### SÉRIE `v2.0.11+` — Realocação do Antigo Ciclo 3 (Pregoeiro & PoC) `[PLANEJADO]`
-- [ ] **2.0.11 (`Assert 39` — Pregoeiro em `audit`):**
+### SÉRIE `v2.0.12+` — Realocação do Antigo Ciclo 3 (Pregoeiro & PoC) `[PLANEJADO]`
+- [ ] **2.0.12 (`Assert 39` — Pregoeiro em `audit`):**
   - **Impedimentos Objetivos (Art. 14 Lei 14.133/2021 & Art. 38 Lei 13.303/2016):** Sanção vigente no CNPJ ou sócio majoritário, autoria de projeto (básico/executivo/TR) e vínculo funcional impeditivo.
   - **Travas Aritméticas ME/EPP (Art. 4º, §§ 1º–2º Lei 14.133/2021 & LC 123/2006):** Bloqueio quando valor estimado do lote ou soma de contratos declarados no ano-calendário exceder `R$ 4.800.000,00`.
   - **Consistência do Balanço Patrimonial (Art. 69 Lei 14.133/2021):** Equação fundamental em centavos inteiros (`number` + `Math.round`: `Ativo == Passivo + Patrimônio Líquido`) e autenticação documental (`ECD` ou Junta Comercial sem falso positivo tributário).

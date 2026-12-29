@@ -1,4 +1,4 @@
-# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.10)
+# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.11)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -48,7 +48,7 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows (4 Servidores Lógicos MCP — `v2.0.10`)
+#### Windows (4 Servidores Lógicos MCP — `v2.0.11`)
 ```json
 {
   "mcpServers": {
@@ -60,7 +60,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.10`)
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.11`)
 ```json
 {
   "mcpServers": {
@@ -72,7 +72,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-> **Topologia & Upgrade `v1.7.18 -> v2.0.10`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.10`, `bootstrap_case` unifica `est_tokens_total` (`texto + mídia` via **Tile-512** + fallback `1.105 tok`) com legenda de 5 linhas em `indice_mestre_caso.md` (`<= 16.384 B`, preservando `<N> assets`), `generate_audit_docx` ganha modo direto `MD -> DOCX/PDF` (`AUDIT_REPORT` e `COMPETITIVE_INTEL` com `perspective: "ATAQUE" | "DEFESA"`) mutuamente exclusivo a `auditJsonPath` / `--audit-json`, e `metadata_sanitizer.ts` omite `<dc:title>` nos perfis `clean` e `institutional` (além de `core.xml` nascer sem `<dc:title>` no renderizador MD). Orçamento `tools/list` (`+179 chars` em `docs`): `docs = 7.045 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 24.972 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
+> **Topologia & Upgrade `v1.7.18 -> v2.0.11`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.11`, os 7 módulos `audit` padronizam saídas PT-BR `state/laudo_<modulo>.{json,md}` (zero aliases em TIC e Contratação Direta), o prefixo `dossie_` torna-se exclusivo de `juris` (`radar_hotspots_<stem>.md`, `radar_zonas_caso.md`, `radar_hotspots_path`), `TotalTime` lê `state/context.json` sem fallback na raiz (com limpeza de `PROTECTED_ROOT_FILES` `26 → 21` e `".json"` em `NON_ARCHIVE_EXTENSIONS`), o envelope `SUMMARY < 1.024 B` emite `docx_size_bytes`/`pdf_size_bytes` (zero campos fantasma, poda defensiva Steps 1..4) e `bun run tools:budget` (`--tools-only`/`--breakdown`) expõe o orçamento instantâneo de `tools/list` (`-2 chars`): `docs = 7.043 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 24.970 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
 
 | Servidor MCP | Flag | Tools | Background Sync STJ |
 | :--- | :--- | :---: | :---: |
@@ -98,20 +98,20 @@ Depois de baixado pela primeira vez, o próprio binário consegue verificar nova
 
 ## 2. Destaques da Série `v2.0.0` — Arquitetura de 4 Domínios MCP, Compactação A3 & `unpdf@^3.1.0`
 
-A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único com **4 servidores lógicos MCP** (`--domain=docs|market|juris|audit`), entrypoint dedicado `src/bin.ts` (vs. barrel `src/index.ts`), `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`, **Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B` / `SUMMARY < 1024 B`)**, ondas/caps determinísticos em `state/` (`juris_search_wave_NN.md`, `pncp_search_wave_NN.md`, `conteudo_integral_<stem>.md`, `matriz_zonas_caso.md`), `scripts/juris_probe.ts`, `manifest.json` (`schema_version: 2`) em `--dump-spec-dir`, perfis HTTP centralizados sem versão (`src/config/user_agents.ts`), **`unpdf@^3.1.0`** com hardening em `src/utils/pdf.ts`, além de todo o legado da série `v1.7.x` (Pilares Anti-Fraude 1/5, `ENG-10`, Guard Duplo `<= 500L | <= 43 KB` e **12/12 cortes JURIS Live-First**).
+A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único com **4 servidores lógicos MCP** (`--domain=docs|market|juris|audit`), entrypoint dedicado `src/bin.ts` (vs. barrel `src/index.ts`), `ALLOWED_CROSS_DOMAIN_RUNTIME_EDGES = []`, **Lei 2 Bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B` / `SUMMARY < 1024 B`)**, ondas/caps determinísticos em `state/` (`juris_search_wave_NN.md`, `pncp_search_wave_NN.md`, `conteudo_integral_<stem>.md`, `radar_zonas_caso.md`), `scripts/juris_probe.ts`, `manifest.json` (`schema_version: 2`) em `--dump-spec-dir`, perfis HTTP centralizados sem versão (`src/config/user_agents.ts`), **`unpdf@^3.1.0`** com hardening em `src/utils/pdf.ts`, além de todo o legado da série `v1.7.x` (Pilares Anti-Fraude 1/5, `ENG-10`, Guard Duplo `<= 500L | <= 43 KB` e **12/12 cortes JURIS Live-First**).
 
 > **Memória Histórica Completa:** Para o detalhamento por versão e por geração da série `v1.7.x` e anteriores, consulte o [`CHANGELOG.md`](CHANGELOG.md) e [`docs/CAPABILITIES_EVOLUTION_HISTORY.md`](docs/CAPABILITIES_EVOLUTION_HISTORY.md).
 
 ### 🏗️ Principais Inovações da Geração 6.5 — Eixo 2 (`v1.6.6`):
 1. **16ª Ferramenta MCP `docgov_audit_engineering_works` & CLI `audit-engineering-works` (Obras e Serviços de Engenharia):**
    - **BDI Acórdão TCU nº 2.622/2013 & Súmulas 253/254:** Validação algébrica da fórmula oficial do BDI, tabela de quartis (1ºQ, Médio, 3ºQ) por tipologia de obra, exigência de BDI Diferenciado reduzido para materiais/equipamentos relevantes (Súmula TCU nº 253), bloqueio de *bis in idem* (Administração Local, Canteiro e Mobilização dentro do BDI), vedação de IRPJ/CSLL (Súmula TCU nº 254) e trava de medição proporcional da Administração Local ao avanço físico.
-   - **Curva ABC `SINAPI`/`SICRO`, CPRB Lei nº 14.973/2024, *Front-Loading* & Contratação Integrada:** Classificação ABC (Faixas A/B/C) contra medianas referenciais (Decreto nº 7.983/2013), validação da simetria tributária Com/Sem Desoneração e transição gradual da CPRB (2024–2028+), detector de *front-loading* no cronograma físico-financeiro, Matriz de Alocação de Riscos em Contratação Integrada/Semi-Integrada, integração nativa com `inexequibility_evaluator.ts` (`< 75%`, garantia adicional `< 85%`, Súmula 262 e Jogo de Planilha) e compilação de `engineering_works_audit.json`, `engineering_works_audit.md`, `laudo_pericial_obras_engenharia.docx` e `.pdf`.
+   - **Curva ABC `SINAPI`/`SICRO`, CPRB Lei nº 14.973/2024, *Front-Loading* & Contratação Integrada:** Classificação ABC (Faixas A/B/C) contra medianas referenciais (Decreto nº 7.983/2013), validação da simetria tributária Com/Sem Desoneração e transição gradual da CPRB (2024–2028+), detector de *front-loading* no cronograma físico-financeiro, Matriz de Alocação de Riscos em Contratação Integrada/Semi-Integrada, integração nativa com `inexequibility_evaluator.ts` (`< 75%`, garantia adicional `< 85%`, Súmula 262 e Jogo de Planilha) e compilação de `laudo_obras.json`, `laudo_obras.md`, `laudo_pericial_obras_engenharia.docx` e `.pdf`.
 
 ### 🚀 Principais Inovações da Geração 6.5 — Eixo 1 (`v1.6.5`):
 1. **15ª Ferramenta MCP `docgov_audit_demo_regime` & CLI `audit-demo-regime` (Regime DEMO & Laudo Pericial):**
    - **Planilha de Custos Módulos 1 a 6 em Centavos Inteiros (Anexo VII-D):** Validação determinística de salário-base vs. piso CCT, Súmula 448 TST e LTCAT (Módulo 1), 13º/Férias + CPP 20%/FGTS 8%, SAT/RAT × FAP e VT 6%/VA (Módulo 2), APT `<= 1,94%` no 1º ano e multa FGTS (Módulo 3), reposição de ausentes (Módulo 4), insumos/EPIs/depreciação (Módulo 5) e Gross-Up "por dentro" com alíquota efetiva EFD no Lucro Real (Acórdão TCU 1.214/2013) e vedação ao Simples Nacional salvo Anexo IV em limpeza/vigilância (Módulo 6).
    - **Produtividade Anexo VI-B & Decreto Federal nº 12.174/2024:** Auditoria de faixas de produtividade em $m^2$, vedação de redução salarial na transição `44h -> 40h` e verificação de reserva de vagas para mulheres vítimas de violência doméstica.
-   - **Governança de Execução & Laudo Pericial DOCX/PDF:** Expurgo de 90% do APT na 1ª prorrogação (`1,94% -> 0,194%` — Acórdão TCU 1.586/2018), Conta-Depósito Vinculada (Anexo XII: `29,50%..31,33%`) vs. Pagamento pelo Fato Gerador, memória de Repactuação Anual por CCT (Art. 135) e compilação de `demo_regime_audit.json`, `demo_regime_audit.md`, `laudo_pericial_planilha_demo.docx` e `.pdf`.
+   - **Governança de Execução & Laudo Pericial DOCX/PDF:** Expurgo de 90% do APT na 1ª prorrogação (`1,94% -> 0,194%` — Acórdão TCU 1.586/2018), Conta-Depósito Vinculada (Anexo XII: `29,50%..31,33%`) vs. Pagamento pelo Fato Gerador, memória de Repactuação Anual por CCT (Art. 135) e compilação de `laudo_demo.json`, `laudo_demo.md`, `laudo_pericial_planilha_demo.docx` e `.pdf`.
 
 ### 🚀 Principais Inovações da Geração 6 (`v1.6.0` / `v1.6.1` / `v1.6.2`):
 1. **13ª Ferramenta MCP `docgov_evaluate_bidding_proposals` & CLI `evaluate-proposals` (Fase Externa, TIC, Inexequibilidade, Conluio e Fase Recursal):**
@@ -125,7 +125,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
    - **Oportunidade de Negócio / Parceria Estratégica em Estatais:** Validação de requisitos do Art. 28, § 3º, II da Lei nº 13.303/2016 e compilação do Parecer de Instrução Processual em `.docx`/`.pdf`.
 3. **Pipeline PDF `unpdf@^3.1.0`, Ponte Multimodal `assets/` & Perícia Forense Dual `PDF/DOCX` (`v1.6.2` / `v2.0.0`):**
    - **Classificação Multimodal em 5 Classes (`inspectPages`):** Classifica cada página em `BORN_DIGITAL`, `FULL_PAGE_SCAN`, `HYBRID_HEADER_SCAN_TRAP`, `EMBEDDED_VISUAL_ASSET` ou `OCR_LAYER_EMBEDDED`, preservando 100% da compilação standalone sem dependências nativas (`@napi-rs/canvas`).
-   - **Ponte Multimodal `assets/` com Filtro Anti-Brasão SHA-256:** Extrai imagens relevantes em pure-JS, descarta logotipos/brasões decorativos (dimensão mínima e SHA-256 repetido em `>= 3` páginas), materializa até `20` PNGs em `assets/<stem>/pag_XXX_img_YY.png` e injeta âncoras `[PAG_XXX | ASSET_IMG_YY | ...]` em `mapa_estrutural_*.md` e `dossie_hotspots_*.md`.
+   - **Ponte Multimodal `assets/` com Filtro Anti-Brasão SHA-256:** Extrai imagens relevantes em pure-JS, descarta logotipos/brasões decorativos (dimensão mínima e SHA-256 repetido em `>= 3` páginas), materializa até `20` PNGs em `assets/<stem>/pag_XXX_img_YY.png` e injeta âncoras `[PAG_XXX | ASSET_IMG_YY | ...]` em `mapa_estrutural_*.md` e `radar_hotspots_*.md`.
    - **Perícia Forense Dual `PDF/DOCX` (`getMeta` + `docProps`):** Extrai metadados de autoria/criação/assinatura digital em `.pdf` e `.docx` (`docProps/core.xml` + `docProps/app.xml`), detecta manipulação por editores (`Canva`, `iLovePDF`, `Sejda`, `Smallpdf`, `CorelDRAW`, `Photoshop`, etc. — `[PDF_EDITOR_MANIPULATION_TRACE]`) e sinaliza conluio cruzado (`[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]`) no `bootstrap_case` e `indice_mestre_caso.md`.
 
 ### 🚀 Principais Inovações da Geração 5 (`v1.5.0` — `v1.5.6` — Marco 8 a Marco 8.6):
@@ -181,7 +181,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
    - Suporte nativo a `.docx`, `.pdf`, planilhas `.xlsx`/`.csv` e textos `.md`/`.txt`.
    - Cartografia em 3 camadas: `outline_headings`, `page_signals` e **Radar das 14 Zonas de Impugnação (`Z1` a `Z14`)**.
    - Agrupamento no eixo Y e reconstrução de colunas com ` | ` em PDFs, gerando coordenada de leitura `[PAG_XXX | LYYYY]`.
-   - Dossiê de Hotspots (`state/dossie_hotspots_<stem>.md`) com contexto cirúrgico de $\pm 12$ linhas nas zonas críticas.
+   - Radar de Hotspots (`state/radar_hotspots_<stem>.md`) com contexto cirúrgico de $\pm 12$ linhas nas zonas críticas.
    - Matching 1-para-N contra Cache Global (`core/registry/templates/`) e auto-reancoragem de coordenadas (Auto-Offset).
 3. **Auditoria Matemática Orçamentária & Diff Semântico:**
    - Auditoria aritmética em **centavos inteiros (`number` + `Math.round`)** de planilhas orçamentárias ($\text{Qtd} \times \text{Unit} = \text{Total}$, subtotais e total geral), integrando divergências às zonas `Z10`/`Z12` (`state/auditoria_orcamentaria_<stem>.json`).
@@ -209,7 +209,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.10`):** Inclusão mandatória do campo `"engine_version": "2.0.10"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.11`):** Inclusão mandatória do campo `"engine_version": "2.0.11"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**
@@ -243,13 +243,13 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 1. **`bootstrap_case`**
    - Cria a estrutura de diretórios do caso (`inputs/`, `state/`, `templates/`, `output/`, além de `assets/` quando houver imagens relevantes), preserva nomes legíveis ou auto-batiza anexos opacos (`media_*`), infere extensões via magic bytes, aceita `fileRenameMap`.
    - Descompacta pacotes compactados (`.zip`, `.tar`, `.tar.gz`, `.tgz`) via `libmagic msooxml` com defesa Anti-Zip Slip.
-   - Copia de forma síncrona imediata os modelos `.docx` e documentos `.pdf` de `uploadsDir` para `inputs/`, extrai seus mapas estruturais (`state/estrutura_<nome>.json`), gera a **Visão Linear de Auditoria** (`state/mapa_estrutural_<nome>.md`), o **Dossiê de Hotspots** (`state/dossie_hotspots_<nome>.md`), o relatório de **Auditoria Orçamentária** (`state/auditoria_orcamentaria_<nome>.json`, se houver tabelas de itens) e o **Índice Mestre do Caso** (`state/indice_mestre_caso.md`).
+   - Copia de forma síncrona imediata os modelos `.docx` e documentos `.pdf` de `uploadsDir` para `inputs/`, extrai seus mapas estruturais (`state/estrutura_<nome>.json`), gera a **Visão Linear de Auditoria** (`state/mapa_estrutural_<nome>.md`), o **Radar de Hotspots** (`state/radar_hotspots_<nome>.md`), o relatório de **Auditoria Orçamentária** (`state/auditoria_orcamentaria_<nome>.json`, se houver tabelas de itens) e o **Índice Mestre do Caso** (`state/indice_mestre_caso.md`).
    - **Perícia Forense Dual `PDF/DOCX` & Anti-Conluio (`v1.6.2`):** Executa inventário forense cruzado de autoria, timestamps, assinaturas digitais e editores (`Canva`, `iLovePDF`, `Sejda`, `Smallpdf`, `CorelDRAW`, `Photoshop`, etc.) em `.pdf` (`getMeta`) e `.docx` (`docProps/core.xml` + `docProps/app.xml`), sinalizando autoria compartilhada entre propostas/cotações (`[BID_RIGGING_SHARED_AUTHOR_METADATA_ALERT]` / `[PRICE_QUOTATION_SHARED_METADATA_SIMULATION_BLOCK]`).
    - Parâmetros: `caseDir` (*obrigatório*), `uploadsDir` (*opcional*), `fileRenameMap` (*opcional*).
 
 2. **`inspect_doc`**
    - Realiza a engenharia reversa de arquivos `.docx`, `.pdf`, `.xlsx`, `.csv`, `.md` ou `.txt`.
-   - **Para PDF (`unpdf@^3.1.0` & Ponte Multimodal `assets/`):** Extrai todas as páginas, classifica-as em 5 classes via `inspectPages` (`BORN_DIGITAL`, `FULL_PAGE_SCAN`, `HYBRID_HEADER_SCAN_TRAP`, `EMBEDDED_VISUAL_ASSET`, `OCR_LAYER_EMBEDDED`), numera linhas com coordenada dupla `[PAG_XXX | LYYYY]`, reconstrói colunas com ` | `, aplica filtro anti-brasão SHA-256 materializando até `20` PNGs relevantes em `assets/<stem>/pag_XXX_img_YY.png` com âncoras `[PAG_XXX | ASSET_IMG_YY | ...]`, e constrói a Cartografia Estrutural em 3 camadas e o Radar das 14 Zonas (`Z1` a `Z14`), gerando `state/estrutura_<stem>.json`, `state/mapa_estrutural_<stem>.md` e `state/dossie_hotspots_<stem>.md`.
+   - **Para PDF (`unpdf@^3.1.0` & Ponte Multimodal `assets/`):** Extrai todas as páginas, classifica-as em 5 classes via `inspectPages` (`BORN_DIGITAL`, `FULL_PAGE_SCAN`, `HYBRID_HEADER_SCAN_TRAP`, `EMBEDDED_VISUAL_ASSET`, `OCR_LAYER_EMBEDDED`), numera linhas com coordenada dupla `[PAG_XXX | LYYYY]`, reconstrói colunas com ` | `, aplica filtro anti-brasão SHA-256 materializando até `20` PNGs relevantes em `assets/<stem>/pag_XXX_img_YY.png` com âncoras `[PAG_XXX | ASSET_IMG_YY | ...]`, e constrói a Cartografia Estrutural em 3 camadas e o Radar das 14 Zonas (`Z1` a `Z14`), gerando `state/estrutura_<stem>.json`, `state/mapa_estrutural_<stem>.md` e `state/radar_hotspots_<stem>.md`.
    - **Para DOCX:** Mapeia parágrafos, tabelas, extrai metadados forenses (`docProps`), constrói `toc_map`, calcula `structure_fingerprint`, busca no Cache Global e gera `state/mapa_estrutural_<stem>.md`.
    - **Auditoria Orçamentária Automática:** Realiza checagem determinística em centavos de preços e quantitativos, alimentando o Radar Z10/Z12 e gerando `state/auditoria_orcamentaria_<stem>.json`.
    - **Diff Multi-Versão (`compareWithPath`):** Quando fornecido caminho de documento anterior/retificado, calcula as divergências textuais e estruturais com delta das 14 zonas em `state/diff_documental_<stem>.md` e `.json`.
@@ -299,12 +299,12 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 
 11. **`docgov_audit_contract_execution`**
     - Auditoria determinística e fiscalização contínua de contratos administrativos: limites de aditamento (25%/50% isolados, sem compensação mútua), batimento quadripartite (`[TR <-> Proposta <-> ARP <-> Contrato/Fatura]`) com bloqueio de aditivo direto em ARP, consensualidade em estatais, reajustes/repactuações com interregno de 12 meses, PAS Federativo (`TCU`, `TCDF`, `TCE`, `TCM`, `CEIS`/`CNEP`/`PNCP`) com dosimetria LINDB Art. 22, segregação ANS/IMR vs. multa (`0,5%`–`30%`), Seguro-Garantia, cesta de preços IN 65/2021 (`CV <= 25%`) e álea extraordinária.
-    - Grava `relatorio_fiscalizacao_contratual.json`, `dossie_fiscalizacao_contratual.md` e minutas OpenXML/PDF em disco com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
+    - Grava `laudo_execucao_contratual.json`, `laudo_execucao_contratual.md` e minutas OpenXML/PDF em disco com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `contract_json_path`, `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta), `compilation_mode`, `output_format` (*opcionais conforme fluxo*).
 
 12. **`docgov_govern_arp`**
     - Motor determinístico de governança de Ata de Registro de Preços e gestão de caronas: livro-razão com travas de 50% individual e 200% global acumulada, matriz de compatibilidade federativa/jurídica (vedação de carona ascendente e simetria 14.133 vs 13.303), condicionantes de TIC, auditoria de vigência (12+12m) e compilação nativa OpenXML DOCX/PDF de notas técnicas de adesão e estudos de vantajosidade.
-    - Grava `dossie_governanca_arp.json`, `visao_governanca_arp.md` e minutas DOCX/PDF com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
+    - Grava `laudo_governanca_arp.json`, `laudo_governanca_arp.md` e minutas DOCX/PDF com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `arp_json_path`, `workspace_dir` (CLI `--workspace-dir` / `-w`, saída direta), `compilation_mode`, `output_format` (*opcionais conforme fluxo*).
 
 13. **`docgov_evaluate_bidding_proposals`**
@@ -319,12 +319,12 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 
 15. **`docgov_audit_demo_regime`**
     - Auditoria determinística em centavos inteiros de Planilhas de Custos (`Módulos 1 a 6` do Anexo VII-D da IN SEGES nº 05/2017) e governança contratual do Regime `DEMO`: piso CCT, Súmula 448 TST, SAT/RAT × FAP, VT 6%/VA, APT `<= 1,94%`, Gross-Up, alíquota efetiva EFD no Lucro Real (Acórdão TCU 1.214/2013), vedação ao Simples Nacional Art. 17 XII LC 123/2006 (salvo Anexo IV Limpeza/Vigilância com 20% CPP), produtividade `m²` Anexo VI-B, Decreto Federal nº 12.174/2024, expurgo de 90% do APT na 1ª prorrogação (Acórdão TCU 1.586/2018), Conta-Depósito Vinculada (Anexo XII) vs. Fato Gerador e Repactuação Anual por CCT (Art. 135).
-    - Grava `demo_regime_audit.json`, `demo_regime_audit.md`, `laudo_pericial_planilha_demo.docx` e `laudo_pericial_planilha_demo.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
+    - Grava `laudo_demo.json`, `laudo_demo.md`, `laudo_pericial_planilha_demo.docx` e `laudo_pericial_planilha_demo.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `demoJsonPath` (ou `inputPath` / objeto `DemoRegimeAuditInput`), `workspaceDir` (`workspace_dir`), `outputFormat`.
 
 16. **`docgov_audit_engineering_works`**
     - Auditoria determinística de Obras e Serviços de Engenharia: quartis e fórmula algébrica do BDI (Acórdão TCU nº 2.622/2013), BDI Diferenciado para materiais/equipamentos (Súmula TCU nº 253), bloqueio de *bis in idem* de Administração Local/Canteiro/Mobilização no BDI, vedação de IRPJ/CSLL (Súmula TCU nº 254), medição proporcional da Administração Local, Curva ABC contra medianas `SINAPI`/`SICRO` (Decreto nº 7.983/2013), simetria tributária Com/Sem Desoneração CPRB (Lei nº 14.973/2024), detector de *front-loading* no cronograma, Matriz de Riscos em Contratação Integrada/Semi-Integrada e inexequibilidade `75%`/`85%` + Jogo de Planilha.
-    - Grava `engineering_works_audit.json`, `engineering_works_audit.md`, `laudo_pericial_obras_engenharia.docx` e `laudo_pericial_obras_engenharia.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
+    - Grava `laudo_obras.json`, `laudo_obras.md`, `laudo_pericial_obras_engenharia.docx` e `laudo_pericial_obras_engenharia.pdf` em `workspace_dir` com envelope bimodal (`INLINE <= 8192 B` / `POINTER <= 2048 B`, margem `<= 1800 B`).
     - Parâmetros: `engineeringJsonPath` (ou `inputPath` / objeto `EngineeringWorksAuditInput`), `workspaceDir` (`workspace_dir`), `outputFormat`.
 
 ---
@@ -413,9 +413,9 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 | *(sem argumentos)* ou `--mcp` | Inicia o servidor MCP via `stdio` (comportamento padrão). |
 | `--dump-spec [caminho.md]` | Exporta a especificação técnica integral do motor em Markdown (UTF-8). |
 | `--dump-spec-dir <diretorio>` | Exporta especificação modular *Read-on-Trigger* (`skill_spec.md` + `specs/*.md`) sob tetos estritos de leitura. |
-| `--bootstrap-case` | Cria `inputs/`, `state/`, `templates/`, `output/` em `--case-dir`, copia e inspeciona `.docx` e `.pdf` imediatamente, gerando a Cartografia, o Radar Z1..Z14, o Dossiê de Hotspots e o Índice Mestre. |
+| `--bootstrap-case` | Cria `inputs/`, `state/`, `templates/`, `output/` em `--case-dir`, copia e inspeciona `.docx` e `.pdf` imediatamente, gerando a Cartografia, o Radar Z1..Z14, o Radar de Hotspots e o Índice Mestre. |
 | `--wait` | Aguarda a conclusão da cópia dos arquivos pesados em segundo plano no `--bootstrap-case`. |
-| `--inspect <arq.docx\|.pdf>` | Extrai mapa estrutural (`state/estrutura_<stem>.json`), gera `state/mapa_estrutural_<stem>.md`, `state/dossie_hotspots_<stem>.md`, executa auditoria orçamentária e busca no Cache Global. |
+| `--inspect <arq.docx\|.pdf>` | Extrai mapa estrutural (`state/estrutura_<stem>.json`), gera `state/mapa_estrutural_<stem>.md`, `state/radar_hotspots_<stem>.md`, executa auditoria orçamentária e busca no Cache Global. |
 | `--diff <caminho>` | Compara o documento inspecionado com versão anterior/retificada gerando `state/diff_documental_<stem>.md` e `.json` (usado com `--inspect`). |
 | `--compact` | Filtra parágrafos e células vazias no `--inspect` preservando os índices originais 0-based. |
 | `--build-template` | Gera um template `.docx` parametrizado a partir de `--source`, `--manifest` e `--out`. |

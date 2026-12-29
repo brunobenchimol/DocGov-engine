@@ -6,6 +6,29 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.11] - 2026-12-29 — Higiene & Rebatismo Semântico (`laudo_*`, `radar_*`, `state/context.json`), Telemetria `SUMMARY` & `tools:budget`
+
+### Changed
+- **Padronização PT-BR nos 7 Módulos `docgov_engine_audit` (zero aliases / zero duplicatas byte-a-byte):**
+  | Módulo | Antes | Depois |
+  | :--- | :--- | :--- |
+  | `docgov_audit_contract_execution` | `relatorio_fiscalizacao_contratual.json`, `dossie_fiscalizacao_contratual.md` | `laudo_execucao_contratual.{json,md}` |
+  | `docgov_govern_arp` | `dossie_governanca_arp.json`, `visao_governanca_arp.md` | `laudo_governanca_arp.{json,md}` |
+  | `docgov_audit_contract_lifecycle` | `contract_lifecycle_<stem>.{json,md}` | `laudo_ciclo_vida_<stem>.{json,md}` |
+  | `docgov_evaluate_bidding_proposals` | `dossie_julgamento_proposta_tic.json`, `visao_julgamento_proposta_tic.md` *(+ aliases `relatorio_julgamento_tic.json`, `dossie_julgamento_tic.md`)* | `laudo_julgamento_tic.{json,md}` |
+  | `docgov_audit_direct_contracting` | `dossie_contratacao_direta.json`, `visao_contratacao_direta.md` *(+ aliases `relatorio_contratacao_direta.json`, `dossie_contratacao_direta.md`)* | `laudo_contratacao_direta.{json,md}` |
+  | `docgov_audit_demo_regime` | `demo_regime_audit.{json,md}` | `laudo_demo.{json,md}` |
+  | `docgov_audit_engineering_works` | `engineering_works_audit.{json,md}` | `laudo_obras.{json,md}` |
+- **Desambiguação do Prefixo `dossie_` (exclusivo do domínio `juris`):** `state/dossie_hotspots_<stem>.md` → `state/radar_hotspots_<stem>.md`, `state/matriz_zonas_caso.md` → `state/radar_zonas_caso.md`, chave JSON `dossie_hotspots_path` → `radar_hotspots_path`, coluna/título `Radar de Hotspots` (`master_index_renderer.ts`, `cartography_markdown.ts`), legenda de 5 linhas atualizada e `src/mcp/tools_definition_docs.ts:40,42` (`radar_hotspots_*.md` e `mapa/radar.`). `dossie_juris_<stem>.md`, `dossie_sliced_md`, `indice_mestre_caso.md`, `mapa_estrutural_<stem>.md`, `conteudo_integral_<stem>.md` e `estrutura_<stem>.json` permanecem intactos.
+- **Migração `cases/<slug>/state/context.json` (zero fallback legado) & `PROTECTED_ROOT_FILES`:** remove leitura de `join(caseRoot, "context.json")` em `metadata_hygiene_contract.ts` (o loop de `state/` já inclui `state/context.json`), remove os 5 arquivos de caso legados de `PROTECTED_ROOT_FILES` em `archive_and_bg_copy.ts` (`26 → 21`) e adiciona `".json"` em `NON_ARCHIVE_EXTENSIONS` (`bootstrap.ts`).
+- **Higiene terminológica & `tools/list` (`ADR-E02`):** remove o símbolo de parágrafo legado de `src/mcp/spec/header.ts:40` (substituído por `Seção 3.2`). Orçamento `tools/list` reduzido em `-2 chars`: `all = 24.970 / 30.000 [17 tools] | docs = 7.043 / 8.000 [6 tools] | market = 1.553 [2] | juris = 3.704 [2] | audit = 12.673 [7]`. Watchlists `src/parsers/spreadsheet.ts` (`495L`) e `src/contracts/pas_sanction_auditor.ts` (`492L`) com `0 B` de diff; `src/tools/inspect.ts` (`487L`) com `0L` e `-2 B`.
+
+### Added
+- **Telemetria Física `docx_size_bytes` / `pdf_size_bytes` em `SUMMARY < 1.024 B` (zero campos fantasma):** adiciona `measureOutputArtifactSizes()` em `src/utils/pdf_exporter.ts` (chamado pós-`finally` em `fill_docx_template`, `generate_audit_docx` JSON/MD e `generate_technical_note_docx`), `DEFAULT_MCP_SUMMARY_MAX_BYTES = 1024` em `src/config/mcp_limits.ts` e `enforceSummaryByteCeiling()` em `src/utils/mcp_hybrid_output.ts` (poda defensiva em 4 níveis corrigindo *overflow* latente de `fill_docx_template` em paths longos + `comments_unmatched` sem omitir `docx_size_bytes`/`pdf_size_bytes`). Nova suíte `test/docs/summary_artifact_sizes.test.ts`.
+- **DX `bun run tools:budget` (`scripts/release_verify.ts`):** adiciona `--tools-only` e `--breakdown` (execução `< 1s` sem testes, build ou git).
+
+---
+
 ## [2.0.10] - 2026-12-29 — Moeda Única `est_tokens_total` (`Tile-512`), Compilação Direta `MD -> DOCX` & Omissão Limpa de `<dc:title>`
 
 ### Added

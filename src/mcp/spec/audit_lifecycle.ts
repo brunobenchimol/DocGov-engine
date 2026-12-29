@@ -14,7 +14,7 @@ Fundação permanente de auditoria determinística do ciclo de vida contratual (
   - **3.5 Lastro de Evidências (Global + Multi-Item):** Quando \`evidence_items[]\` ou \`items[].evidenced_*\` forem informados, exige \`attested <= evidenced\` (\`[ACT_ISSUANCE_EVIDENCE_SHORTFALL_BLOCK]\`).
   - **3.6 Status Estruturado pela Vigência:** Deriva \`execution_status: "PARTIAL_IN_PROGRESS" | "CONCLUDED"\` comparando \`reference_date\` com \`effective_end_date\`; alerta se \`declared_execution_status\` ou \`declared_execution_text\` divergir (\`[ACT_ISSUANCE_EXECUTION_STATUS_MISMATCH_WARNING]\`).
   - **3.7 Modo Declarativo (Sem Evidências):** Executa 3.1–3.4 e 3.6 normalmente, **nunca bloqueia** por ausência de OS/medições/NFs, emite \`[ACT_ISSUANCE_DECLARATIVE_NO_EVIDENCE_WARNING]\`, retorna \`decision: "APPROVED_WITH_WARNINGS"\` e lista \`manual_check_items[]\`.
-- **Saída em Lote & Guard Recursivo \`unknown_keys\`:** Artefatos persistidos como \`contract_lifecycle_<stem>.json\` e \`contract_lifecycle_<stem>.md\` (sem colisão entre \`act_01..act_N\` no mesmo \`workspace_dir\`). Qualquer chave desconhecida em qualquer nível (incluindo \`additives[]\`, \`declared_members[]\`, \`items[]\` e \`evidence_items[]\`) falha rápido com \`unknown_keys\` e snippet canônico:
+- **Saída em Lote & Guard Recursivo \`unknown_keys\`:** Artefatos persistidos como \`laudo_ciclo_vida_<stem>.json\` e \`laudo_ciclo_vida_<stem>.md\` (sem colisão entre \`act_01..act_N\` no mesmo \`workspace_dir\`). Qualquer chave desconhecida em qualquer nível (incluindo \`additives[]\`, \`declared_members[]\`, \`items[]\` e \`evidence_items[]\`) falha rápido com \`unknown_keys\` e snippet canônico:
 
 \`\`\`json
 ${EXACT_COPY_PASTE_ACT_ISSUANCE_SNIPPET}

@@ -1,6 +1,6 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.10`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.11`).
 
 > **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E17`) e a camada cognitiva/operacional.
 
@@ -50,4 +50,11 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | `status: "CONFORME" \| "NAO_CONFORME" \| "blocked"` (`#11`–`#16`) | `status: "success" \| "error"` + **`decision`** (`APPROVED` / `APPROVED_WITH_WARNINGS` / `DILIGENCE_REQUIRED` / `REJECTED`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
 | `background_copy.status: "started" \| "active"` (MCP `bootstrap_case`) | **`"completed"`** (ou `"idle"` quando vazio; `"started"` apenas em `detachedCli`) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
 | Cortes legados `920 / 990 / 1015 B` (`bootstrap_case`) | Orçamento bimodal Lei 2 (`INLINE <= 8192 B` / `POINTER <= 1800 B` margem / `2048 B` hard) | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
-| `visao_auditoria_<stem>.md` / `audit_view_path` / `visao_auditoria_path` / `dossie_path` | **`mapa_estrutural_<stem>.md` / `structural_map_path` / `dossie_hotspots_path`** (corte limpo `v2.0.6`, zero alias) | [ADR-E04](ADR-E04-a3-anatomical-caps.md) |
+| `visao_auditoria_<stem>.md` / `audit_view_path` / `visao_auditoria_path` / `dossie_path` | **`mapa_estrutural_<stem>.md` / `structural_map_path`** (corte limpo `v2.0.6`, zero alias) | [ADR-E04](ADR-E04-a3-anatomical-caps.md) |
+| `dossie_hotspots_<stem>.md` / `dossie_hotspots_path` / `matriz_zonas_caso.md` | **`radar_hotspots_<stem>.md` / `radar_hotspots_path` / `radar_zonas_caso.md`** (`v2.0.11`; `dossie_` exclusivo de `juris`) | [ADR-E17](ADR-E17-agnostic-cartography-and-panoramic-index.md) |
+| `relatorio_fiscalizacao_contratual.*` / `dossie_fiscalizacao_contratual.md` | **`laudo_execucao_contratual.{json,md}`** (`v2.0.11`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `dossie_governanca_arp.json` / `visao_governanca_arp.md` | **`laudo_governanca_arp.{json,md}`** (`v2.0.11`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `dossie_julgamento_proposta_tic.json` / `visao_julgamento_proposta_tic.md` (+ aliases `relatorio_julgamento_tic.json`, `dossie_julgamento_tic.md`) | **`laudo_julgamento_tic.{json,md}`** (`v2.0.11`, zero aliases) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `dossie_contratacao_direta.json` / `visao_contratacao_direta.md` (+ aliases `relatorio_contratacao_direta.json`, `dossie_contratacao_direta.md`) | **`laudo_contratacao_direta.{json,md}`** (`v2.0.11`, zero aliases) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `demo_regime_audit.{json,md}` / `engineering_works_audit.{json,md}` / `contract_lifecycle_<stem>.{json,md}` | **`laudo_demo.{json,md}` / `laudo_obras.{json,md}` / `laudo_ciclo_vida_<stem>.{json,md}`** (`v2.0.11`) | [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) |
+| `cases/<slug>/context.json` (fallback raiz em `TotalTime`) | **`cases/<slug>/state/context.json`** (`v2.0.11`, zero fallback na raiz) | [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) |

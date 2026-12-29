@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.10`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.11`)
 
 ---
 
@@ -10,7 +10,14 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.10`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.11`)
+
+### Patch `v2.0.11` — Higiene & Rebatismo Semântico (`laudo_*`, `radar_*`, `state/context.json`), Telemetria `SUMMARY` & `tools:budget`
+- **Padronização `audit` (7 módulos, zero aliases):** `laudo_execucao_contratual.{json,md}`, `laudo_governanca_arp.{json,md}`, `laudo_ciclo_vida_<stem>.{json,md}`, `laudo_julgamento_tic.{json,md}`, `laudo_contratacao_direta.{json,md}`, `laudo_demo.{json,md}` e `laudo_obras.{json,md}`, eliminando as 4 duplicatas byte-a-byte em TIC e Contratação Direta.
+- **Prefixo `dossie_` exclusivo de `juris`:** renomeia `dossie_hotspots_<stem>.md` → `radar_hotspots_<stem>.md`, `matriz_zonas_caso.md` → `radar_zonas_caso.md`, `dossie_hotspots_path` → `radar_hotspots_path`, legenda de 5 linhas em `indice_mestre_caso.md` e `tools_definition_docs.ts:40,42` (`mapa/radar.`), preservando `dossie_juris_<stem>.md` e `dossie_sliced_md`.
+- **`state/context.json` & `PROTECTED_ROOT_FILES`:** remove fallback de `context.json` na raiz em `metadata_hygiene_contract.ts`, enxuga `PROTECTED_ROOT_FILES` (`26 → 21`) e adiciona `".json"` em `NON_ARCHIVE_EXTENSIONS`.
+- **`SUMMARY < 1.024 B` & `tools:budget`:** `measureOutputArtifactSizes()` (pós-`finally`, zero campos fantasma), `DEFAULT_MCP_SUMMARY_MAX_BYTES = 1024`, `enforceSummaryByteCeiling()` (poda Steps 1..4 preservando `docx_size_bytes`/`pdf_size_bytes`), `test/docs/summary_artifact_sizes.test.ts` e `bun run tools:budget` (`--tools-only`/`--breakdown`).
+- **Orçamento `tools/list` (`ADR-E02`) & Watchlists:** `all = 24.970 / 30.000 [17] | docs = 7.043 / 8.000 [6]` (`-2 chars`); `0 B` diff em `spreadsheet.ts` e `pas_sanction_auditor.ts`; `0L / -2 B` em `inspect.ts`.
 
 ### Patch `v2.0.10` — Moeda Única `est_tokens_total` (`Tile-512`), Compilação Direta `MD -> DOCX` & Omissão Limpa de `<dc:title>`
 - **Telemetria Unificada de Volume (`src/tools/bootstrap/`, `ADR-E17`):** propaga `width`/`height` de `extracted_images_manifest` (PDF e DOCX) via fórmula **Tile-512** (`maxLongEdge = 1568 px`, `base = 85`, `perTile = 170`, fallback `1.105 tok` para dimensões ilegíveis), exibindo `~<N_total> tok` (breakdown `txt+img` apenas quando `est_tokens_midia > 0`), preservando `<N> assets` e adicionando legenda de 5 linhas dos artefatos de `state/` (`<= 16.384 B`).

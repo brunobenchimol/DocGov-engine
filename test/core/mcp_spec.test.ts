@@ -224,7 +224,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(spec).toContain("structure_fingerprint");
     expect(spec).toContain("Auto-Offset");
     expect(spec).toContain("mapa_estrutural");
-    expect(spec).toContain("Dossiê de Hotspots");
+    expect(spec).toContain("Radar de Hotspots");
     expect(spec).toContain("Índice Cartográfico Mestre Unificado");
 
     expect(spec).not.toContain("Runtime e Testes Padronizados via Bun");
