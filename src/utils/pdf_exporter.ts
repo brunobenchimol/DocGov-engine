@@ -70,6 +70,26 @@ export function resolveOutputPaths(
 }
 
 /**
+ * Mede tamanhos reais em bytes dos artefatos finais existentes em disco (pós-finally).
+ * Em modo exclusivo PDF, nunca emite docx_size_bytes fantasma.
+ */
+export function measureOutputArtifactSizes(
+  outPaths: ResolvedOutputPaths,
+  pdfPath?: string
+): { docx_size_bytes?: number; pdf_size_bytes?: number } {
+  const sizes: { docx_size_bytes?: number; pdf_size_bytes?: number } = {};
+  if (!outPaths.isExclusivePdf && existsSync(outPaths.docxPath)) {
+    const st = statSync(outPaths.docxPath);
+    if (st.isFile()) sizes.docx_size_bytes = st.size;
+  }
+  if (pdfPath && existsSync(pdfPath)) {
+    const st = statSync(pdfPath);
+    if (st.isFile()) sizes.pdf_size_bytes = st.size;
+  }
+  return sizes;
+}
+
+/**
  * Remoção Assíncrona Resiliente de Arquivo (CORR-05 / v0.9.6):
  * Tolera eventuais file locks temporários do SO/antivírus através de retry com backoff.
  */

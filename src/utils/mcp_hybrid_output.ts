@@ -2,12 +2,15 @@
 // Helper Centralizado de Envelopamento Híbrido MCP/CLI (Lei 2 Bimodal — v1.7.5)
 // ============================================================================
 
+import { basename } from "node:path";
 import {
   DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES,
+  DEFAULT_MCP_SUMMARY_SAFE_MARGIN_BYTES,
   MCP_INLINE_HINT,
   MCP_POINTER_HINT,
   getMcpInlineMaxBytes,
   getMcpPointerMaxBytes,
+  getMcpSummaryMaxBytes,
 } from "../config/mcp_limits.ts";
 import { enqueueWrite } from "./fs_safe_io.ts";
 import { fitBlockingTagsToBudget, formatCompactMcpPath } from "./json.ts";
@@ -238,4 +241,70 @@ export function buildSummaryMcpEnvelope<T extends Record<string, any>>(
     json,
     delivery_mode: "SUMMARY",
   };
+}
+
+/**
+ * Aplica poda determinística em até 4 níveis para manter SUMMARY estritamente < 1024 B UTF-8,
+ * preservando docx_size_bytes e pdf_size_bytes intocáveis.
+ */
+export function enforceSummaryByteCeiling<T extends Record<string, any>>(
+  summary: T,
+  opts: {
+    shortMessage: string;
+    compactHint: string;
+    compactComments?: boolean;
+  }
+): T {
+  const maxBytes = getMcpSummaryMaxBytes();
+  const safeTarget = Math.min(DEFAULT_MCP_SUMMARY_SAFE_MARGIN_BYTES, maxBytes - 1);
+  const byteLen = () => Buffer.byteLength(JSON.stringify(summary), "utf8");
+
+  // Step 1: encurta message quando >= 900 B (mantém margem preventiva)
+  if (byteLen() >= 900 && typeof (summary as any).message === "string") {
+    (summary as any).message = opts.shortMessage;
+  }
+
+  // Step 2: compacta comments_unmatched (até 3 níveis)
+  if (
+    opts.compactComments &&
+    byteLen() >= safeTarget &&
+    Array.isArray((summary as any).comments_unmatched) &&
+    (summary as any).comments_unmatched.length > 0
+  ) {
+    const raw: string[] = (summary as any).comments_unmatched;
+    const total = raw.length;
+    const preview = raw
+      .slice(0, 3)
+      .map((item) => (item.length > 36 ? `${item.slice(0, 33)}...` : item));
+    if (total > 3) preview.push(`... (+${total - 3} no mapa_estrutural)`);
+    (summary as any).comments_unmatched = preview;
+    if (byteLen() >= safeTarget) {
+      (summary as any).comments_unmatched = [
+        `${preview[0].slice(0, 28)}...`,
+        `+${total - 1} no mapa_estrutural`,
+      ];
+    }
+    if (byteLen() >= safeTarget) {
+      (summary as any).comments_unmatched = [`+${total} no mapa_estrutural`];
+    }
+  }
+
+  // Step 3: remove paths duplicados de next_step_hint quando >= safeTarget
+  if (byteLen() >= safeTarget && typeof (summary as any).next_step_hint === "string") {
+    (summary as any).next_step_hint = opts.compactHint;
+  }
+
+  // Step 4: fallback extremo para paths Windows longos — compacta para basename mantendo tamanhos
+  if (byteLen() >= maxBytes) {
+    for (const key of ["outputPath", "pdf_path", "inspection_path", "structural_map_path"]) {
+      if (typeof (summary as any)[key] === "string") {
+        (summary as any)[key] = basename((summary as any)[key]);
+      }
+    }
+  }
+  if (byteLen() >= maxBytes && "inspection_path" in summary) {
+    delete (summary as any).inspection_path;
+  }
+
+  return summary;
 }

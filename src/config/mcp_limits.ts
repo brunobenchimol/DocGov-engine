@@ -5,6 +5,8 @@
 export const DEFAULT_MCP_INLINE_MAX_BYTES = 8192;
 export const DEFAULT_MCP_POINTER_MAX_BYTES = 2048;
 export const DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES = 1800;
+export const DEFAULT_MCP_SUMMARY_MAX_BYTES = 1024;
+export const DEFAULT_MCP_SUMMARY_SAFE_MARGIN_BYTES = 960;
 
 /**
  * Tetos ADR-E02 para o tamanho serializado de `tools/list` (`JSON.stringify(tools).length`).
@@ -53,4 +55,11 @@ export function getMcpPointerMaxBytes(): number {
     process.env.MCP_POINTER_MAX_BYTES,
     DEFAULT_MCP_POINTER_MAX_BYTES
   );
+}
+
+/**
+ * Teto canônico SUMMARY (< 1024 B UTF-8) dos compiladores binários (Lei 2).
+ */
+export function getMcpSummaryMaxBytes(): number {
+  return DEFAULT_MCP_SUMMARY_MAX_BYTES;
 }

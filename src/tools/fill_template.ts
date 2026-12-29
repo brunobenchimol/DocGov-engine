@@ -8,11 +8,15 @@ export { unflattenDotKeys, unflattenDotNotation };
 import { inspectDocx } from "./inspect.ts";
 import {
   convertDocxToPdf,
+  measureOutputArtifactSizes,
   resolveOutputPaths,
   safeUnlink,
 } from "../utils/pdf_exporter.ts";
 import { VERSION } from "../constants/index.ts";
-import { buildSummaryMcpEnvelope } from "../utils/mcp_hybrid_output.ts";
+import {
+  buildSummaryMcpEnvelope,
+  enforceSummaryByteCeiling,
+} from "../utils/mcp_hybrid_output.ts";
 import {
   assertDocGovCaseScope,
   isValidDocGovCaseScope,
@@ -337,6 +341,7 @@ export async function processDocument(
       await safeUnlink(outPaths.tempDocxPath);
     }
   }
+  const artifactSizes = measureOutputArtifactSizes(outPaths, pdfPath);
 
   let finalMessage: string;
   if (outputFormat === "pdf" && pdfPath) {
@@ -352,6 +357,7 @@ export async function processDocument(
     message: finalMessage,
     outputPath: outPaths.primaryOutputPath,
     ...(pdfPath ? { pdf_path: pdfPath } : {}),
+    ...artifactSizes,
     ...(tierUsed ? { tier_used: tierUsed } : {}),
     ...(inspectionPath ? { inspection_path: inspectionPath } : {}),
     ...(auditViewPath ? { structural_map_path: auditViewPath } : {}),
@@ -410,6 +416,12 @@ export function formatFillDocxTemplateSyntheticResult(
     engine_version: VERSION,
     outputPath: relOutput,
     ...(relPdf ? { pdf_path: relPdf } : {}),
+    ...(result.docx_size_bytes !== undefined
+      ? { docx_size_bytes: result.docx_size_bytes }
+      : {}),
+    ...(result.pdf_size_bytes !== undefined
+      ? { pdf_size_bytes: result.pdf_size_bytes }
+      : {}),
     ...(relInspection ? { inspection_path: relInspection } : {}),
     ...(relVisao ? { structural_map_path: relVisao } : {}),
     ...(result.comments_count !== undefined
@@ -429,32 +441,12 @@ export function formatFillDocxTemplateSyntheticResult(
   };
 
   const summary = buildSummaryMcpEnvelope(payload).payload;
-  if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 1000) {
-    summary.message = "Documento compilado com sucesso.";
-  }
-  if (
-    Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 1000 &&
-    Array.isArray(summary.comments_unmatched) &&
-    summary.comments_unmatched.length > 0
-  ) {
-    const totalUnmatched = summary.comments_unmatched.length;
-    const preview = summary.comments_unmatched
-      .slice(0, 3)
-      .map((item) => (item.length > 36 ? `${item.slice(0, 33)}...` : item));
-    if (totalUnmatched > 3) {
-      preview.push(`... (+${totalUnmatched - 3} no mapa_estrutural)`);
-    }
-    summary.comments_unmatched = preview;
-    if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 1000) {
-      summary.comments_unmatched = [
-        `${summary.comments_unmatched[0].slice(0, 28)}...`,
-        `+${totalUnmatched - 1} no mapa_estrutural`,
-      ];
-    }
-    if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 1000) {
-      summary.comments_unmatched = [`+${totalUnmatched} no mapa_estrutural`];
-    }
-  }
-
-  return summary;
+  const compactHint = relVisao
+    ? "Leia structural_map_path para auditar."
+    : "Execute inspect_doc antes de auditar.";
+  return enforceSummaryByteCeiling(summary, {
+    shortMessage: "Documento compilado com sucesso.",
+    compactHint,
+    compactComments: true,
+  });
 }

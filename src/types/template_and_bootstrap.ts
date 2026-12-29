@@ -344,6 +344,8 @@ export interface ProcessDocumentResult {
   message: string;
   outputPath: string;
   pdf_path?: string;
+  docx_size_bytes?: number;
+  pdf_size_bytes?: number;
   tier_used?: string;
   inspection_path?: string;
   structural_map_path?: string;
@@ -359,6 +361,8 @@ export interface FillDocxTemplateSyntheticResult extends McpDeliveryEnvelopeFiel
   engine_version: string;
   outputPath: string;
   pdf_path?: string;
+  docx_size_bytes?: number;
+  pdf_size_bytes?: number;
   inspection_path?: string;
   structural_map_path?: string;
   comments_count?: number;

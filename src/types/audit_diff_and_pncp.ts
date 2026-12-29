@@ -111,6 +111,8 @@ export interface GenerateTechnicalNoteSyntheticResult
   document_type: "TECHNICAL_NOTE";
   outputPath: string;
   pdf_path?: string;
+  docx_size_bytes?: number;
+  pdf_size_bytes?: number;
   total_changes: number;
   metadata_hygiene_profile?: MetadataHygieneProfile;
   metadata_hygiene_total_time_minutes?: number;
@@ -125,6 +127,8 @@ export interface GenerateAuditDocxSyntheticResult
   document_type?: AuditDocumentType;
   outputPath: string;
   pdf_path?: string;
+  docx_size_bytes?: number;
+  pdf_size_bytes?: number;
   metadata_hygiene_profile?: MetadataHygieneProfile;
   metadata_hygiene_total_time_minutes?: number;
   message: string;

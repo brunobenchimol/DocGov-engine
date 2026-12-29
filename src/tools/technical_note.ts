@@ -6,12 +6,16 @@ import { safeReadJsonFile } from "../utils/json.ts";
 import { validateTechnicalNoteData } from "../shared/errors/docs.ts";
 import {
   convertDocxToPdf,
+  measureOutputArtifactSizes,
   resolveOutputPaths,
   safeUnlink,
 } from "../utils/pdf_exporter.ts";
 import { sanitizeXmlString } from "../utils/xml.ts";
 import { VERSION } from "../constants/index.ts";
-import { buildSummaryMcpEnvelope } from "../utils/mcp_hybrid_output.ts";
+import {
+  buildSummaryMcpEnvelope,
+  enforceSummaryByteCeiling,
+} from "../utils/mcp_hybrid_output.ts";
 import {
   assertDocGovCaseScope,
   isValidDocGovCaseScope,
@@ -303,6 +307,7 @@ export async function generateTechnicalNoteDocx(
       await safeUnlink(outPaths.tempDocxPath);
     }
   }
+  const artifactSizes = measureOutputArtifactSizes(outPaths, pdfPath);
 
   let finalMessage: string;
   if (outputFormat === "pdf" && pdfPath) {
@@ -317,6 +322,7 @@ export async function generateTechnicalNoteDocx(
     success: true,
     outputPath: outPaths.primaryOutputPath,
     pdf_path: pdfPath,
+    ...artifactSizes,
     total_changes: totalChanges,
     ...(sanitized
       ? {
@@ -333,6 +339,8 @@ export function formatTechnicalNoteSyntheticResult(
     outputPath: string;
     message: string;
     pdf_path?: string;
+    docx_size_bytes?: number;
+    pdf_size_bytes?: number;
     total_changes: number;
     metadata_hygiene_profile?: MetadataHygieneProfile;
     metadata_hygiene_total_time_minutes?: number;
@@ -359,6 +367,12 @@ export function formatTechnicalNoteSyntheticResult(
     document_type: "TECHNICAL_NOTE",
     outputPath: relOutput,
     ...(relPdf ? { pdf_path: relPdf } : {}),
+    ...(result.docx_size_bytes !== undefined
+      ? { docx_size_bytes: result.docx_size_bytes }
+      : {}),
+    ...(result.pdf_size_bytes !== undefined
+      ? { pdf_size_bytes: result.pdf_size_bytes }
+      : {}),
     total_changes: result.total_changes,
     ...(result.metadata_hygiene_profile
       ? { metadata_hygiene_profile: result.metadata_hygiene_profile }
@@ -371,12 +385,11 @@ export function formatTechnicalNoteSyntheticResult(
   };
 
   const summary = buildSummaryMcpEnvelope(payload).payload;
-  // Garante cumprimento rigoroso da Lei 2 (SUMMARY < 1024 B UTF-8 com margem preventiva < 900 B)
-  if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 900) {
-    summary.message = "Nota Técnica gerada com sucesso.";
-  }
-
-  return summary;
+  // Garante cumprimento rigoroso da Lei 2 (SUMMARY < 1024 B UTF-8 com margem preventiva)
+  return enforceSummaryByteCeiling(summary, {
+    shortMessage: "Nota Técnica gerada com sucesso.",
+    compactHint: "Nota Técnica pronta para revisão.",
+  });
 }
 
 export function createTechnicalNoteDataFromDiff(

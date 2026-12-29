@@ -8,12 +8,16 @@ import {
 } from "../shared/errors/audit.ts";
 import {
   convertDocxToPdf,
+  measureOutputArtifactSizes,
   resolveOutputPaths,
   safeUnlink,
 } from "../utils/pdf_exporter.ts";
 import { generateTechnicalNoteDocx } from "./technical_note.ts";
 import { VERSION } from "../constants/index.ts";
-import { buildSummaryMcpEnvelope } from "../utils/mcp_hybrid_output.ts";
+import {
+  buildSummaryMcpEnvelope,
+  enforceSummaryByteCeiling,
+} from "../utils/mcp_hybrid_output.ts";
 import {
   assertDocGovCaseScope,
   isValidDocGovCaseScope,
@@ -358,6 +362,7 @@ export async function generateAuditDocx(
       await safeUnlink(outPaths.tempDocxPath);
     }
   }
+  const artifactSizes = measureOutputArtifactSizes(outPaths, pdfPath);
 
   let docTypeName = "Relatório de Auditoria";
   if (documentType === "RISK_MATRIX") {
@@ -380,6 +385,7 @@ export async function generateAuditDocx(
     outputPath: outPaths.primaryOutputPath,
     document_type: documentType,
     ...(pdfPath ? { pdf_path: pdfPath } : {}),
+    ...artifactSizes,
     ...(sanitized
       ? {
           metadata_hygiene_profile: sanitized.profile,
@@ -395,6 +401,8 @@ export function formatGenerateAuditDocxSyntheticResult(
     outputPath: string;
     message: string;
     pdf_path?: string;
+    docx_size_bytes?: number;
+    pdf_size_bytes?: number;
     document_type?: AuditDocumentType;
     metadata_hygiene_profile?: MetadataHygieneProfile;
     metadata_hygiene_total_time_minutes?: number;
@@ -454,6 +462,12 @@ export function formatGenerateAuditDocxSyntheticResult(
     ...(docType !== "AUDIT_REPORT" ? { document_type: docType } : {}),
     outputPath: relOutput,
     ...(relPdf ? { pdf_path: relPdf } : {}),
+    ...(result.docx_size_bytes !== undefined
+      ? { docx_size_bytes: result.docx_size_bytes }
+      : {}),
+    ...(result.pdf_size_bytes !== undefined
+      ? { pdf_size_bytes: result.pdf_size_bytes }
+      : {}),
     ...(result.metadata_hygiene_profile
       ? { metadata_hygiene_profile: result.metadata_hygiene_profile }
       : {}),
@@ -465,11 +479,10 @@ export function formatGenerateAuditDocxSyntheticResult(
   };
 
   const summary = buildSummaryMcpEnvelope(payload).payload;
-  if (Buffer.byteLength(JSON.stringify(summary), "utf-8") >= 900) {
-    summary.message = "Documento gerado com sucesso.";
-  }
-
-  return summary;
+  return enforceSummaryByteCeiling(summary, {
+    shortMessage: "Documento gerado com sucesso.",
+    compactHint: "Parecer pronto para revisão.",
+  });
 }
 
 export const formatAuditDocxSyntheticResult =

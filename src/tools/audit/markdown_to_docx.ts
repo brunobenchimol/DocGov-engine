@@ -18,6 +18,7 @@ import {
 } from "../../utils/paths.ts";
 import {
   convertDocxToPdf,
+  measureOutputArtifactSizes,
   resolveOutputPaths,
   safeUnlink,
 } from "../../utils/pdf_exporter.ts";
@@ -126,6 +127,8 @@ export async function generateAuditDocxFromMarkdown(
   success: boolean;
   outputPath: string;
   pdf_path?: string;
+  docx_size_bytes?: number;
+  pdf_size_bytes?: number;
   document_type: AuditMarkdownDocumentType;
   metadata_hygiene_profile?: MetadataHygieneProfile;
   metadata_hygiene_total_time_minutes?: number;
@@ -207,6 +210,7 @@ export async function generateAuditDocxFromMarkdown(
       await safeUnlink(outPaths.tempDocxPath);
     }
   }
+  const artifactSizes = measureOutputArtifactSizes(outPaths, pdfPath);
 
   const label =
     documentType === "COMPETITIVE_INTEL"
@@ -224,6 +228,7 @@ export async function generateAuditDocxFromMarkdown(
     outputPath: outPaths.primaryOutputPath,
     document_type: documentType,
     ...(pdfPath ? { pdf_path: pdfPath } : {}),
+    ...artifactSizes,
     ...(sanitized
       ? {
           metadata_hygiene_profile: sanitized.profile,
