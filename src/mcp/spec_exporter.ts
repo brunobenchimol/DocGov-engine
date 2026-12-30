@@ -203,7 +203,7 @@ export function buildSpecDomainManifest(): SpecDomainManifest {
 
 function buildSkillSpecIndexMarkdown(manifest: SpecDomainManifest): string {
   const routingRows = [
-    `| Regras transversais: Lei 2 Bimodal, domínios MCP, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), PDF \`unpdf@^3.1.0\`, forense \`PAdES/NF-e\`, jurisprudência Live-First e índice \`docs/adr/ADR-E01..E16\` | SE precisar consultar diretrizes transversais de arquitetura, parsing, OpenXML, forense ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
+    `| Regras transversais: Lei 2 Bimodal, domínios MCP, OpenXML (\`<w:numPr>\`, \`<w:tbl>\`, \`vMerge\`), PDF \`unpdf@^3.1.0\`, forense \`PAdES/NF-e\`, jurisprudência Live-First e índice \`docs/adr/ADR-E01..E17\` | SE precisar consultar diretrizes transversais de arquitetura, parsing, OpenXML, forense ou conectores além das Regras \`1..4\` -> ENTÃO LEIA | [specs/core_protocol.md](specs/core_protocol.md) |`,
     ...SPEC_DOMAIN_ROUTES.map(
       (route) =>
         `| ${route.title} | ${route.triggerCondition} | [specs/${route.fileName}](specs/${route.fileName}) |`,

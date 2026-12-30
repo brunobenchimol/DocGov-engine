@@ -396,6 +396,7 @@ describe("Testes Unitários: Autodescoberta MCP (--dump-spec, Prompts, Tools, Ba
     expect(auditGuide).toContain("demo_json_path");
     expect(auditGuide).toContain("engineering_json_path");
     expect(auditGuide).toContain("workspace_dir");
-    expect(auditGuide).toContain("diretório de saída direto");
+    expect(auditGuide).toContain("diretório de laudos direto");
+    expect(auditGuide).toContain("../output/");
   });
 });
