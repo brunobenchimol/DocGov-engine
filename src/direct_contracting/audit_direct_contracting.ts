@@ -23,6 +23,7 @@ import { resolveWorkspacePath } from "../utils/paths.ts";
 import {
   createIsolatedEphemeralDir,
   redirectInputsDirToSiblingState,
+  resolveAuditCompiledOutputDir,
 } from "../utils/ephemeral_scope.ts";
 import { evaluateDirectContractingRules } from "./direct_contracting_auditor.ts";
 import { compileDirectContractingOpinion } from "./direct_contracting_compiler.ts";
@@ -233,9 +234,10 @@ export async function auditDirectContracting(
     raw_context: raw,
   };
 
+  const compiledOutDir = resolveAuditCompiledOutputDir(outDir);
   dossier.compiled_artifacts = await compileDirectContractingOpinion(
     dossier,
-    outDir,
+    compiledOutDir,
     compilationMode,
     outputFormat
   );

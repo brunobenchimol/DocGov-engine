@@ -19,6 +19,7 @@ import { resolveWorkspacePath } from "../utils/paths.ts";
 import {
   createIsolatedEphemeralDir,
   redirectInputsDirToSiblingState,
+  resolveAuditCompiledOutputDir,
 } from "../utils/ephemeral_scope.ts";
 import { auditContractAddendums } from "./addendum_auditor.ts";
 import { matchTripartiteExecution } from "./tripartite_matcher.ts";
@@ -301,9 +302,10 @@ export async function auditContractExecution(
     rawData.format ||
     "both";
 
+  const compiledOutDir = resolveAuditCompiledOutputDir(outDir);
   const compiledArtifacts = await compileContractExecutionArtifacts(
     report,
-    outDir,
+    compiledOutDir,
     compilationMode,
     outputFormat
   );

@@ -19,6 +19,7 @@ import { resolveWorkspacePath } from "../utils/paths.ts";
 import {
   createIsolatedEphemeralDir,
   redirectInputsDirToSiblingState,
+  resolveAuditCompiledOutputDir,
 } from "../utils/ephemeral_scope.ts";
 import { calculateDemoCostSheet } from "./sheet_calculator.ts";
 import { assertDemoRegimeStrictSchema } from "./input_guard.ts";
@@ -191,11 +192,12 @@ export async function auditDemoRegime(
     },
   };
 
+  const compiledOutDir = resolveAuditCompiledOutputDir(outDir);
   const outputFormat = options.outputFormat || raw.output_format || "both";
   const compiled = await compileDemoPericialDocxAndPdf(
     output,
     raw,
-    outDir,
+    compiledOutDir,
     outputFormat
   );
   if (outputFormat !== "pdf" && compiled.docx_path) {

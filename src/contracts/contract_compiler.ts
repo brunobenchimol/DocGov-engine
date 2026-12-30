@@ -212,7 +212,7 @@ async function emitCompiledDocument(
     const converted = await convertDocxToPdf(resolvedOutput, targetPdf);
     if (converted) pdfPath = converted.pdfPath || targetPdf;
     if (outputFormat === "pdf") {
-      safeUnlink(resolvedOutput);
+      await safeUnlink(resolvedOutput);
       docxPath = undefined;
     }
   }

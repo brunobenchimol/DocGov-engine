@@ -22,6 +22,7 @@ import { resolveWorkspacePath } from "../utils/paths.ts";
 import {
   createIsolatedEphemeralDir,
   redirectInputsDirToSiblingState,
+  resolveAuditCompiledOutputDir,
 } from "../utils/ephemeral_scope.ts";
 import { evaluateBdiAcordao2622 } from "./bdi_acordao_2622_evaluator.ts";
 import { evaluateSinapiSicroAndSchedule } from "./sinapi_sicro_schedule_evaluator.ts";
@@ -272,11 +273,12 @@ export async function auditEngineeringWorks(
     },
   };
 
+  const compiledOutDir = resolveAuditCompiledOutputDir(outDir);
   const outputFormat = options.outputFormat || raw.output_format || "both";
   const compiled = await compileEngineeringPericialDocxAndPdf(
     output,
     raw,
-    outDir,
+    compiledOutDir,
     outputFormat
   );
   if (outputFormat !== "pdf" && compiled.docx_path) {

@@ -306,6 +306,37 @@ function matchesScopePattern(targetPath: string, pattern: RegExp): boolean {
   return pattern.test(normReal);
 }
 
+function extractDocGovCaseRoot(p: string): string | null {
+  const isWin = process.platform === "win32";
+  const norm = (isWin ? p.toLowerCase() : p).replace(/\\/g, "/");
+  const match = norm.match(/^(.*?(?:^|\/)cases\/[^/]+)(?:\/|$)/i);
+  return match ? match[1] : null;
+}
+
+/**
+ * Confirma que `parentDir` e `candidateDir` pertencem ao mesmo caso `cases/<slug>/`,
+ * tanto lexicamente quanto via realpath mais profundo existente (ENG-10).
+ * Protege contra `cases/state -> cases/output` e contra escape via symlink.
+ */
+export function isSameDocGovCaseSlug(parentDir: string, candidateDir: string): boolean {
+  if (!isInsideDocGovCaseDir(parentDir) || !isInsideDocGovCaseDir(candidateDir)) {
+    return false;
+  }
+  const lexParent = extractDocGovCaseRoot(parentDir);
+  const lexCandidate = extractDocGovCaseRoot(candidateDir);
+  if (!lexParent || !lexCandidate || lexParent !== lexCandidate) {
+    return false;
+  }
+  const realParent = resolveDeepestExistingRealPath(resolve(parentDir));
+  const realCandidate = resolveDeepestExistingRealPath(resolve(candidateDir));
+  if (!isInsideDocGovCaseDir(realParent) || !isInsideDocGovCaseDir(realCandidate)) {
+    return false;
+  }
+  const realParentRoot = extractDocGovCaseRoot(realParent);
+  const realCandidateRoot = extractDocGovCaseRoot(realCandidate);
+  return Boolean(realParentRoot && realCandidateRoot && realParentRoot === realCandidateRoot);
+}
+
 /**
  * Validador estrito de diretório de caso ('cases/<slug>/...') (ENG-10 v2.0.5).
  * Rejeita pastas soltas fora de 'cases/' (como 'templates/', 'fixtures/', 'work/', 'tests/'),

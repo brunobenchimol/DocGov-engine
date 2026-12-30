@@ -19,6 +19,7 @@ import { resolveWorkspacePath } from "../utils/paths.ts";
 import {
   createIsolatedEphemeralDir,
   redirectInputsDirToSiblingState,
+  resolveAuditCompiledOutputDir,
 } from "../utils/ephemeral_scope.ts";
 import { computeArpLedger } from "./ledger_engine.ts";
 import { evaluateArpCompatibility } from "./compatibility_matrix.ts";
@@ -130,31 +131,33 @@ export async function governArpExecution(
   };
 
   const dossierJsonPath = join(outDir, "laudo_governanca_arp.json");
-  writeFileSafeSync(dossierJsonPath, JSON.stringify(dossier, null, 2));
-
-  const visaoMd = generateArpVisionMarkdown(dossier);
   const visaoMdPath = join(outDir, "laudo_governanca_arp.md");
 
-  // Compilação opcional DOCX/PDF
+  // Compilação opcional DOCX/PDF (auto-roteada para ../output/ quando outDir termina em state/)
+  const compiledOutDir = resolveAuditCompiledOutputDir(outDir);
   let compiledDocxPath: string | undefined;
   let compiledPdfPath: string | undefined;
   const outFormat = options.outputFormat || options.format || rawData.output_format || rawData.outputFormat || rawData.format || "both";
 
   if (rawMode === "ARP_ADHESION_GRANT_NOTE") {
-    const docxOut = join(outDir, "Nota_Tecnica_Anuencia_ou_Negativa_Adesao_ARP.docx");
+    const docxOut = join(compiledOutDir, "Nota_Tecnica_Anuencia_ou_Negativa_Adesao_ARP.docx");
     const compRes = await compileArpAdhesionGrantNote(dossier, docxOut, { outputFormat: outFormat });
     compiledDocxPath = compRes.docx_path;
     compiledPdfPath = compRes.pdf_path;
     if (compiledDocxPath) compilation.docx_path = compiledDocxPath;
     if (compiledPdfPath) compilation.pdf_path = compiledPdfPath;
   } else if (rawMode === "ARP_ADVANTAGE_STUDY") {
-    const docxOut = join(outDir, "Estudo_Tecnico_Vantajosidade_Adesao_ARP.docx");
+    const docxOut = join(compiledOutDir, "Estudo_Tecnico_Vantajosidade_Adesao_ARP.docx");
     const compRes = await compileArpAdvantageStudy(dossier, docxOut, { outputFormat: outFormat });
     compiledDocxPath = compRes.docx_path;
     compiledPdfPath = compRes.pdf_path;
     if (compiledDocxPath) compilation.docx_path = compiledDocxPath;
     if (compiledPdfPath) compilation.pdf_path = compiledPdfPath;
   }
+
+  // Persiste o JSON após a compilação para registrar compilation.docx_path/pdf_path reais em disco
+  writeFileSafeSync(dossierJsonPath, JSON.stringify(dossier, null, 2));
+  const visaoMd = generateArpVisionMarkdown(dossier);
 
   const synthetic = await buildCompactArpSyntheticResult(
     {

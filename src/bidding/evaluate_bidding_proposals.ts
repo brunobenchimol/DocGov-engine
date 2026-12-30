@@ -19,6 +19,7 @@ import { resolveWorkspacePath } from "../utils/paths.ts";
 import {
   createIsolatedEphemeralDir,
   redirectInputsDirToSiblingState,
+  resolveAuditCompiledOutputDir,
 } from "../utils/ephemeral_scope.ts";
 import { evaluateIctExecutionAndExequibility } from "./ict_execution_models.ts";
 import { evaluateQualification } from "./qualification_evaluator.ts";
@@ -261,9 +262,10 @@ export async function evaluateBiddingProposals(
     raw_context: raw,
   };
 
+  const compiledOutDir = resolveAuditCompiledOutputDir(outDir);
   dossier.compiled_artifacts = await compileBiddingArtifacts(
     dossier,
-    outDir,
+    compiledOutDir,
     compilationMode,
     outputFormat
   );

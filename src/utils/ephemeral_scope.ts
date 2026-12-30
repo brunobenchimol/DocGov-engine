@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   isInsideDocGovCaseDir,
+  isSameDocGovCaseSlug,
   isValidDocGovCaseScope,
   isValidInspectExplicitOutputScope,
   resolveWorkspacePath,
@@ -205,6 +206,31 @@ export function redirectInputsDirToSiblingState(
   }
 
   return resolve(caseBaseDir, "state");
+}
+
+/**
+ * Auto-roteamento determinístico (P0-3) para os 6 compiladores de `docgov_engine_audit`:
+ * - Normaliza via `path.resolve(outDir)` (blinda contra barras finais `/` ou `\` e caixa no Windows);
+ * - Quando `basename(resolved).toLowerCase() === "state"`, direciona `.docx`/`.pdf` para
+ *   o diretório irmão `../output/` sem criá-lo antecipadamente (criação sob demanda pelos compiladores);
+ * - Sob `cases/<slug>/`, valida via `isSameDocGovCaseSlug(parentDir, siblingOutput)` (ENG-10)
+ *   para bloquear `cases/state -> cases/output` e escape por symlink;
+ * - Fora de `state/`, preserva gravação standalone no mesmo `outDir`.
+ */
+export function resolveAuditCompiledOutputDir(outDir: string): string {
+  const resolved = resolve(outDir);
+  if (basename(resolved).toLowerCase() !== "state") {
+    return resolved;
+  }
+  const parentDir = dirname(resolved);
+  if (parentDir === resolved || dirname(parentDir) === parentDir) {
+    return resolved;
+  }
+  const siblingOutput = resolve(resolved, "..", "output");
+  if (isInsideDocGovCaseDir(resolved)) {
+    return isSameDocGovCaseSlug(parentDir, siblingOutput) ? siblingOutput : resolved;
+  }
+  return siblingOutput;
 }
 
 /**
