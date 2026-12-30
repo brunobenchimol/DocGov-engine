@@ -307,6 +307,12 @@ export interface DocxInspectionResult {
   structural_map_path?: string;
   full_content_path?: string;
   radar_hotspots_path?: string;
+  source_size_bytes?: number;
+  cartography?: {
+    outline_headings: OutlineHeadingItem[];
+    page_signals: PageSignalItem[];
+    impugnation_zones: ImpugnationZonesMap;
+  };
   scanned_pages_detected?: number[];
   hybrid_scan_pages?: number[];
   page_inspection_summary?: PdfPageInspectionDetail[];

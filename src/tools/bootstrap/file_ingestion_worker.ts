@@ -2,6 +2,7 @@ import { readFileSync, existsSync, readdirSync, renameSync, statSync } from "nod
 import { resolve, relative, extname } from "node:path";
 import JSZip from "jszip";
 import { isPdfBuffer } from "../../utils/pdf.ts";
+import { writeFileSafeSync } from "../../utils/fs_safe_io.ts";
 import { inspectDocx, compactInspectionResult } from "../inspect.ts";
 import { readTransientInspectMarkdown } from "../inspect/markdown_artifacts.ts";
 import {
@@ -41,6 +42,13 @@ export interface InspectCaseInputsOutput {
     size: number;
     size_bytes?: number;
   }>;
+}
+
+function persistSourceSizeBytes(structurePath: string, sizeBytes?: number): void {
+  if (sizeBytes === undefined || !existsSync(structurePath)) return;
+  const parsed = JSON.parse(readFileSync(structurePath, "utf-8"));
+  parsed.source_size_bytes = sizeBytes;
+  writeFileSafeSync(structurePath, JSON.stringify(parsed, null, 2));
 }
 
 export async function inspectCaseInputsDirectory(
@@ -88,6 +96,7 @@ export async function inspectCaseInputsDirectory(
         const base = normalizedEntryName.replace(/\.docx$/i, "").normalize("NFC");
         const structurePath = resolve(stateDir, `estrutura_${base}.json`);
         const full = await inspectDocx(docxPath, structurePath, false, { includeRadar });
+        persistSourceSizeBytes(structurePath, entrySizeBytes);
         const compact = compactInspectionResult(full);
         const transient = readTransientInspectMarkdown(full);
         const telemetry = resolveDocumentVolumeTelemetry({
@@ -146,6 +155,7 @@ export async function inspectCaseInputsDirectory(
           const base = normalizedEntryName.replace(/\.pdf$/i, "").normalize("NFC");
           const structurePath = resolve(stateDir, `estrutura_${base}.json`);
           const full = await inspectDocx(pdfPath, structurePath, true, { includeRadar });
+          persistSourceSizeBytes(structurePath, entrySizeBytes);
           const transient = readTransientInspectMarkdown(full);
           const telemetry = resolveDocumentVolumeTelemetry({
             transientFullContentMd: transient.fullContentMd,
@@ -260,6 +270,7 @@ export async function inspectCaseInputsDirectory(
           const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
           const structurePath = resolve(stateDir, `estrutura_${base}.json`);
           const full = await inspectDocx(sheetPath, structurePath, false, { includeRadar });
+          persistSourceSizeBytes(structurePath, entrySizeBytes);
           const compact = compactInspectionResult(full);
           const transient = readTransientInspectMarkdown(full);
           const telemetry = resolveDocumentVolumeTelemetry({
@@ -321,6 +332,7 @@ export async function inspectCaseInputsDirectory(
         const base = normalizedEntryName.slice(0, -ext.length).normalize("NFC");
         const structurePath = resolve(stateDir, `estrutura_${base}.json`);
         const full = await inspectDocx(entryFullPath, structurePath, false, { includeRadar });
+        persistSourceSizeBytes(structurePath, entrySizeBytes);
         const transient = readTransientInspectMarkdown(full);
         const telemetry = resolveDocumentVolumeTelemetry({
           transientFullContentMd: transient.fullContentMd,

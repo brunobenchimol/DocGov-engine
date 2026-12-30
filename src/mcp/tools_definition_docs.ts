@@ -30,6 +30,10 @@ export const DOCS_TOOL_DEFINITIONS = [
           type: "boolean",
           description: "Emite Radar Z1..Z14 (padrão: true).",
         },
+        radarOnly: {
+          type: "boolean",
+          description: "Só regenera radar/índice de estrutura_*.json.",
+        },
       },
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

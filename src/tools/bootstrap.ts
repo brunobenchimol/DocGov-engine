@@ -40,6 +40,7 @@ import { buildMasterIndexEntries } from "./bootstrap/master_index_entries.ts";
 import {
   getFileSizeBytes,
 } from "./bootstrap/bootstrap_metrics.ts";
+import { runBootstrapRadarOnly } from "./bootstrap/radar_only.ts";
 
 export {
   activeBackgroundCopies,
@@ -71,6 +72,9 @@ export async function bootstrapCase(
     throw new Error(
       `Tentativa de inicializar caso na raiz de repositório de desenvolvimento abortada por segurança: '${resolvedCaseDir}' contém marcadores de código-fonte/repositório Git (.git, core/skills). O 'caseDir' deve apontar para uma pasta de caso específica (ex.: 'cases/<nome_do_caso>').`
     );
+  }
+  if (options.radarOnly) {
+    return runBootstrapRadarOnly(resolvedCaseDir, uploadsDir, options);
   }
   const inputsDir = resolve(resolvedCaseDir, "inputs");
   const stateDir = resolve(resolvedCaseDir, "state");

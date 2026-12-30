@@ -34,7 +34,7 @@ describe("scripts/release_verify.ts", () => {
 
   test("formatToolsListBreakdown detalha todas as tools por domínio e respeita filtro", () => {
     const allBreakdown = formatToolsListBreakdown();
-    expect(allBreakdown).toContain("[docs] 7043/8000 chars");
+    expect(allBreakdown).toContain("[docs] 7136/8000 chars");
     expect(allBreakdown).toContain("- inspect_doc:");
     expect(allBreakdown).toContain("[audit] 12673/16500 chars");
     expect(allBreakdown).toContain("- docgov_audit_contract_lifecycle: 838 chars");

@@ -23,6 +23,13 @@ export function parseIncludeRadarFlag(args: readonly string[]): boolean | undefi
   return undefined;
 }
 
+export function parseRadarOnlyFlag(args: readonly string[]): boolean | undefined {
+  if (args.includes("--radar-only")) {
+    return true;
+  }
+  return undefined;
+}
+
 function readFlagValue(args: readonly string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
   if (idx === -1 || !args[idx + 1] || args[idx + 1].startsWith("--")) {

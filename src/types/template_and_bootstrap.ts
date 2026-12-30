@@ -120,6 +120,7 @@ export interface BootstrapCaseOptions {
   waitBackground?: boolean;
   detachedCli?: boolean;
   includeRadar?: boolean;
+  radarOnly?: boolean;
 }
 
 export interface BootstrapCaseInspectedDocx {

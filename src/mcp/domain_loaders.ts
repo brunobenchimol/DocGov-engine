@@ -88,17 +88,16 @@ async function dispatchDocsTool(
       bootstrapCase,
       buildBootstrapCaseHybridEnvelope,
     } = await import("../tools/bootstrap.ts");
-    const { caseDir, uploadsDir, fileRenameMap, includeRadar } = toolArgs as {
+    const { caseDir, uploadsDir, fileRenameMap, includeRadar, radarOnly } = toolArgs as {
       caseDir: string;
       uploadsDir?: string;
       fileRenameMap?: Record<string, string>;
-      includeRadar?: boolean;
+      includeRadar?: boolean; radarOnly?: boolean;
     };
     const resolvedCaseDir = resolveWorkspacePath(caseDir);
     const resolvedUploadsDir = uploadsDir ? resolveWorkspacePath(uploadsDir) : undefined;
     const res = await bootstrapCase(resolvedCaseDir, resolvedUploadsDir, {
-      fileRenameMap,
-      includeRadar,
+      fileRenameMap, includeRadar, radarOnly,
     });
     const envelope = await buildBootstrapCaseHybridEnvelope(res, resolvedCaseDir);
     return mcpTextResponse(envelope.json);
