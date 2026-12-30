@@ -20,6 +20,7 @@ import {
   getEphemeralRootDir,
   isNamedEphemeralSubdir,
   maybeCleanupStaleEphemeralDirs,
+  redirectOutputDirToSiblingState,
 } from "../../src/utils/ephemeral_scope.ts";
 import { DEFAULT_MCP_POINTER_SAFE_MARGIN_BYTES } from "../../src/config/mcp_limits.ts";
 import { formatCompactMcpPath } from "../../src/utils/json.ts";
@@ -425,5 +426,56 @@ describe("Blindagem ENG-10, Escopos Efêmeros, inputs/ e Sweep >= 72h (v1.7.4)",
     expect(readdirSync(tplDir)).toEqual(["ACT_Padrao_Institucional.docx"]);
     expect(dirname(resInCase.structural_map_path!)).toBe(resolve(caseStateDir));
     expect(existsSync(validOut)).toBe(true);
+  });
+
+  test("8. Bug A (v2.0.13): inspect_doc em cases/<slug>/output/ grava derivados em ../state/ e protege contra escape", async () => {
+    const fakeRepoRoot = makeTempRoot("buga_v2013");
+    const caseDir = join(fakeRepoRoot, "cases", "caso_saida");
+    const outputDir = join(caseDir, "output");
+    const subOutputDir = join(outputDir, "sub");
+    const stateDir = join(caseDir, "state");
+    mkdirSync(subOutputDir, { recursive: true });
+    // state/ não existe inicialmente: deve ser criado automaticamente
+    expect(existsSync(stateDir)).toBe(false);
+
+    const outDocx = join(outputDir, "peca.docx");
+    const subMd = join(subOutputDir, "nota.md");
+    await createSampleRawDocx(outDocx);
+    writeFileSync(subMd, "# Nota\nConteudo em output/sub.\n", "utf-8");
+
+    const resDocx = await inspectDocx(outDocx);
+    expect(existsSync(stateDir)).toBe(true);
+    expect(dirname(resDocx.structural_map_path!)).toBe(resolve(stateDir));
+    expect(readdirSync(outputDir).sort()).toEqual(["peca.docx", "sub"]);
+
+    const resMd = await inspectDocx(subMd);
+    expect(dirname(resMd.structural_map_path!)).toBe(resolve(stateDir));
+    expect(readdirSync(subOutputDir)).toEqual(["nota.md"]);
+
+    // Casos degenerados e fora de cases/<slug>/output/
+    const degenDir = join(fakeRepoRoot, "cases", "output");
+    const nestedInState = join(stateDir, "output");
+    const otherCaseState = join(fakeRepoRoot, "cases", "outro_caso", "state");
+    const escCaseOut = join(fakeRepoRoot, "cases", "caso_symlink", "output");
+    mkdirSync(degenDir, { recursive: true });
+    mkdirSync(nestedInState, { recursive: true });
+    mkdirSync(otherCaseState, { recursive: true });
+    mkdirSync(escCaseOut, { recursive: true });
+    expect(redirectOutputDirToSiblingState(join(degenDir, "x.docx"))).toBeNull();
+    expect(redirectOutputDirToSiblingState(join(nestedInState, "x.docx"))).toBeNull();
+    expect(redirectOutputDirToSiblingState(join(fakeRepoRoot, "output", "x.docx"))).toBeNull();
+
+    // Symlink escape: cases/caso_symlink/state -> cases/outro_caso/state
+    const symState = join(fakeRepoRoot, "cases", "caso_symlink", "state");
+    let createdLink = false;
+    try {
+      symlinkSync(otherCaseState, symState, "dir");
+      createdLink = true;
+    } catch {
+      createdLink = false;
+    }
+    if (createdLink) {
+      expect(redirectOutputDirToSiblingState(join(escCaseOut, "x.docx"))).toBeNull();
+    }
   });
 });

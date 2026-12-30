@@ -209,6 +209,38 @@ export function redirectInputsDirToSiblingState(
 }
 
 /**
+ * Auto-roteamento espelho do P0-3 para `inspect_doc`: redireciona `cases/<slug>/output/`
+ * (ou subpasta) para `../state/` (criando-o se ausente), validando via `isSameDocGovCaseSlug`.
+ */
+export function redirectOutputDirToSiblingState(
+  sourceFilePath: string
+): string | null {
+  if (!sourceFilePath) return null;
+  const resolved = resolve(sourceFilePath);
+  if (!isInsideDocGovCaseDir(resolved)) return null;
+  const normDir = dirname(resolved).replace(/\\/g, "/");
+  const segments = normDir.split("/").filter(Boolean);
+  let lastOutputIdx = -1;
+  for (let i = segments.length - 1; i >= 0; i--) {
+    if (segments[i].toLowerCase() === "output") {
+      lastOutputIdx = i;
+      break;
+    }
+  }
+  if (lastOutputIdx < 2 || segments[lastOutputIdx - 2].toLowerCase() !== "cases") {
+    return null;
+  }
+  const prefixParts = segments.slice(0, lastOutputIdx);
+  const caseBaseDir = /^[a-zA-Z]:$/.test(segments[0])
+    ? (prefixParts.length === 1 ? `${prefixParts[0]}/` : prefixParts.join("/"))
+    : (normDir.startsWith("/") ? `/${prefixParts.join("/")}` : prefixParts.join("/"));
+  const candidateState = resolve(caseBaseDir, "state");
+  if (!isSameDocGovCaseSlug(caseBaseDir, candidateState)) return null;
+  if (!existsSync(candidateState)) mkdirSync(candidateState, { recursive: true });
+  return candidateState;
+}
+
+/**
  * Auto-roteamento determinístico (P0-3) para os 6 compiladores de `docgov_engine_audit`:
  * - Normaliza via `path.resolve(outDir)` (blinda contra barras finais `/` ou `\` e caixa no Windows);
  * - Quando `basename(resolved).toLowerCase() === "state"`, direciona `.docx`/`.pdf` para
@@ -346,7 +378,9 @@ export function resolveInspectOutputDir(params: {
   }
 
   if (inScope && isInsideDocGovCaseDir(resolvedSource)) {
-    const redirected = redirectInputsDirToSiblingState(resolvedSource);
+    const redirected =
+      redirectInputsDirToSiblingState(resolvedSource) ??
+      redirectOutputDirToSiblingState(resolvedSource);
     return {
       outDir: redirected ?? dirname(resolvedSource),
       targetOutputPath: undefined,
