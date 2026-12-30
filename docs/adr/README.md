@@ -1,6 +1,6 @@
 # Registro de Decisões Arquiteturais (ADRs) — `docgov-engine`
 
-Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.11`).
+Catálogo canônico das decisões arquiteturais e invariantes vivas do motor standalone `docgov-engine` (`v2.0.12`).
 
 > **Índice Mestre Cross-Repo:** consulte `DocGov/docs/adr/README.md` (no repositório irmão `DocGov`) para a visão integrada entre o motor determinístico (`ADR-E01..E17`) e a camada cognitiva/operacional.
 
@@ -11,8 +11,8 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) | Lei 2 Bimodal (`INLINE` / `POINTER` `P1/P2/P3` / `SUMMARY`) | Ativo | `src/config/mcp_limits.ts`, `src/utils/mcp_hybrid_output.ts` |
 | [ADR-E02](ADR-E02-mcp-domain-isolation-and-all-server.md) | Isolamento de 4 Domínios MCP, Tetos por Domínio (`all <= 30.000`) & `docgov_engine_all` | Ativo | `src/bin.ts`, `src/config/mcp_limits.ts`, `src/mcp/server.ts`, `scripts/domain_manifest.ts` |
 | [ADR-E03](ADR-E03-path-jail-eng10-and-ephemeral-scope.md) | Path Jail (`ENG-10`) & Escopos Efêmeros Isolados | Ativo | `src/utils/paths.ts`, `src/utils/workspace_paths.ts` |
-| [ADR-E04](ADR-E04-a3-anatomical-caps.md) | Caps Anatômicos A3 em `state/` | Ativo | `src/tools/inspect/audit_view_split.ts`, `src/tools/juris/anatomical_markdown.ts` |
-| [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) | Lei 3, `unknown_keys` & Equalização Gen5/Gen6 | Ativo | `src/contracts/gen5_contract_errors.ts`, `src/utils/forensics/gen6_contract_guard.ts` |
+| [ADR-E04](ADR-E04-a3-anatomical-caps.md) | Caps Anatômicos A3 em `state/` & Hidratação `radarOnly` | Ativo | `src/tools/inspect/audit_view_split.ts`, `src/tools/bootstrap/radar_only.ts`, `src/tools/juris/anatomical_markdown.ts` |
+| [ADR-E05](ADR-E05-lei3-strict-schemas-and-equalization.md) | Lei 3, `unknown_keys`, Equalização Gen5/Gen6 & Auto-Roteamento `state/ -> ../output/` | Ativo | `src/contracts/gen5_contract_errors.ts`, `src/utils/forensics/gen6_contract_guard.ts`, `src/utils/ephemeral_scope.ts` |
 | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) | Guardrails Estruturais OpenXML (`<w:tc>`, `vMerge`, Guarda `C2`) | Ativo | `src/tools/openxml/markdown_table_converter.ts`, `src/tools/openxml/table_slot_builder.ts` |
 | [ADR-E07](ADR-E07-post-compilation-integrity-scanners.md) | Scanners de Integridade Pós-Compilação | Ativo | `src/tools/inspect/integrity_scanner.ts` |
 | [ADR-E08](ADR-E08-placeholder-highlight-default.md) | Destaque Padrão de Placeholders (`highlightPlaceholders: true`) | Ativo | `src/tools/openxml/docx_comments_injector.ts`, `src/tools/openxml/rich_text_highlight.ts` |
@@ -23,18 +23,18 @@ Catálogo canônico das decisões arquiteturais e invariantes vivas do motor sta
 | [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) | Teto de Handshake (`<= 4 KB`) & Exportador Modular v2 | Ativo | `src/constants/instructions.ts`, `src/mcp/spec_exporter.ts` |
 | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) | Normalização Universal Unicode `NFD -> NFC` na Ingestão | Ativo | `src/utils/text.ts`, `src/utils/archives.ts` |
 | [ADR-E15](ADR-E15-dual-modularity-guard.md) | Guard Duplo de Modularidade (`<= 500L` e `<= 43 KB`) | Ativo | `scripts/check_lines.ts`, `scripts/check_lines_helpers.ts` |
-| [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) | Higienizador / Anonimizador OpenXML (`.docx`, omissão de `<dc:title>` em `v2.0.10`) | Ativo | `src/utils/openxml/metadata_sanitizer.ts`, `src/utils/openxml/metadata_hygiene_contract.ts` |
-| [ADR-E17](ADR-E17-agnostic-cartography-and-panoramic-index.md) | Cartografia Agnóstica 3 Camadas, Índice Panorâmico `18 KB` & `est_tokens_total` (`Tile-512`) | Ativo | `src/utils/pdf/pdf_outline.ts`, `src/tools/inspect/docx_styles_parser.ts`, `src/core/cartography_headings.ts`, `src/tools/bootstrap/bootstrap_metrics.ts` |
+| [ADR-E16](ADR-E16-openxml-metadata-hygiene.md) | Higienizador / Anonimizador OpenXML (`.docx`, omissão de `<dc:title>` em `v2.0.10`, `state/context.json` em `v2.0.11`) | Ativo | `src/utils/openxml/metadata_sanitizer.ts`, `src/utils/openxml/metadata_hygiene_contract.ts` |
+| [ADR-E17](ADR-E17-agnostic-cartography-and-panoramic-index.md) | Cartografia Agnóstica 3 Camadas, Índice Panorâmico `18 KB`, `est_tokens_total` (`Tile-512`) & `radarOnly` / `source_size_bytes` | Ativo | `src/utils/pdf/pdf_outline.ts`, `src/tools/inspect/docx_styles_parser.ts`, `src/core/cartography_headings.ts`, `src/tools/bootstrap/bootstrap_metrics.ts`, `src/tools/bootstrap/radar_only.ts` |
 
-## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.2`)
+## Tabela De-Para do Motor (Termos Legados → Contratos Atuais `v2.0.12`)
 
-| Termo / Referência Legada | Contrato / Referência Atual (`v2.0.2`) | ADR |
+| Termo / Referência Legada | Contrato / Referência Atual (`v2.0.12`) | ADR |
 | :--- | :--- | :---: |
 | `Itens 5..33` (`core_protocol.md`) | Seções semânticas organizadas por domínio técnico | [ADR-E13](ADR-E13-handshake-cap-and-spec-exporter-v2.md) |
-| `ENG-01..08`, `ENG-11..16` (códigos soltos) | Contratos descritos em `specs/core_protocol.md` e `ADR-E01..E15` | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
+| `ENG-01..08`, `ENG-11..16` (códigos soltos) | Contratos descritos em `specs/core_protocol.md` e `ADR-E01..E17` | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
 | `ENG-09` | Normalização Unicode `NFD -> NFC` na ingestão | [ADR-E14](ADR-E14-unicode-nfc-ingestion.md) |
 | `ENG-10` | Path Jail (`cases/<slug>/`) & escopo efêmero `%TEMP%/docgov_ephemeral_inspect/` | [ADR-E03](ADR-E03-path-jail-eng10-and-ephemeral-scope.md) |
-| `Leis 4, 5, 6, 8, 9` (numeração antiga em prose de specs) | Estatuto atual de 9 Leis (`AGENTS.md`) + `ADR-E01..E15` | [ADR-E15](ADR-E15-dual-modularity-guard.md) |
+| `Leis 4, 5, 6, 8, 9` (numeração antiga em prose de specs) | Estatuto atual de 9 Leis (`AGENTS.md`) + `ADR-E01..E17` | [ADR-E15](ADR-E15-dual-modularity-guard.md) |
 | `Tier 1 / Tier 2` (conversão DOCX→PDF) | `Word COM (primário)` / `Pure-JS (fallback)` | [ADR-E06](ADR-E06-openxml-structural-guardrails.md) |
 | `Tier 1 / Tier 2 / Tier 3` (poda `POINTER`) | Prioridade explícita **`P1` (intocável) / `P2` (compactável) / `P3` (podável)** | [ADR-E01](ADR-E01-lei2-bimodal-pointer-budget.md) |
 | `BigInt` (em descrições de auditoria orçamentária/DEMO) | Centavos inteiros e *basis points* via `number` + `Math.round` | [ADR-E09](ADR-E09-integer-cents-arithmetic.md) |

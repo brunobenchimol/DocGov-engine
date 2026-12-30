@@ -6,6 +6,22 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.12] - 2026-12-30 — Estabilização: Auto-Roteamento `state/ -> ../output/` (`P0-3`), `radarOnly: true` + `source_size_bytes` (`P1-1`) & Higiene CLI/Specs/ADRs
+
+### Added
+- **Auto-roteamento determinístico `P0-3` (`src/utils/paths.ts`, `src/utils/ephemeral_scope.ts`):** `isSameDocGovCaseSlug(parentDir, candidateDir)` (anti-`cases/state -> cases/output` e anti-symlink via realpath) e `resolveAuditCompiledOutputDir(outDir)` aplicados nos 6 módulos compiladores de `docgov_engine_audit` (`audit_contract_execution`, `govern_arp`, `evaluate_bidding_proposals`, `audit_direct_contracting`, `demo_costs/audit_runner`, `engineering/engineering_works_auditor`), mantendo `laudo_*.{json,md}` em `state/` e gravando peças `.docx`/`.pdf` sob demanda em `../output/` (zero criação antecipada em `NONE`; fallback standalone fora de `state/`; `output_dir`/`outputDir`/`--output-dir` seguem banidos pela Lei 3 com `0` chars de delta em `audit = 12.673`). Nova suíte `test/audit/compiled_output_routing.test.ts`.
+- **Hidratação cirúrgica `radarOnly: true` / `--radar-only` + `source_size_bytes` (`P1-1`):** novo módulo `src/tools/bootstrap/radar_only.ts` (short-circuit em `bootstrap.ts` antes de criar `inputs/`/`templates/`/`output/`) suportando `PDF`, `DOCX`, `XLSX/CSV` e `MD/TXT` (`json.cartography`) exclusivamente a partir de `state/estrutura_*.json`, regenerando `radar_hotspots_<stem>.md` (`±12L`), `radar_zonas_caso.md` (`> 40` hits; remove resíduo obsoleto se `<= 40`) e `indice_mestre_caso.md` (`<= 16.384 B`, preservando `est_tokens_total` `Tile-512`, `assets`, `OCR`, `source_size_bytes` e legenda de 5 linhas). `persistSourceSizeBytes()` em `src/tools/bootstrap/file_ingestion_worker.ts` grava `source_size_bytes` para os 4 formatos com `0L` em `inspect.ts` e `spreadsheet.ts` (fallback leve `statSync` para casos legados). Fail-fast contra `{ radarOnly: true, includeRadar: false }`, `uploadsDir` e ausência de `estrutura_*.json`. Nova suíte `test/docs/bootstrap_radar_only.test.ts`.
+
+### Fixed
+- **Ordem de gravação em `src/arp/govern_arp.ts`:** move `writeFileSafeSync(dossierJsonPath, ...)` para após a compilação para registrar `compilation.docx_path` / `pdf_path` reais em `../output/` dentro de `laudo_governanca_arp.json`.
+- **Cleanup assíncrono em `src/contracts/contract_compiler.ts:215`:** adiciona `await` em `safeUnlink(resolvedOutput)` no modo exclusivo `pdf`.
+- **Higiene de CLI, Specs, ADRs & Terminologia:** remove typo `outputs/ -> output/` em `src/constants/instructions.ts:12`; remove flags legadas rejeitadas e corrige enums de `govern-arp` + `--radar-only` em `src/cli/help.ts`; corrige `ADR-E01..E16 -> ADR-E01..E17` em `src/mcp/spec_exporter.ts:206`; esclarece `fill_docx_template` direto com `ACT_Padrao_Institucional.docx` (`P1-7`) em `src/mcp/spec/audit_lifecycle.ts`; rotula `relatorio_auditoria.json` (`auditJsonPath`) como legado em `src/mcp/spec/docx.ts`; documenta `P0-3` em `audit_gen5.ts`/`audit_gen6.ts`/`workflow_guide.ts`; atualiza `README.md` (`L388–406` + `#17`) e `ADRs E02/E04/E05/E17/README`; remove as 5 ocorrências estruturais do símbolo de parágrafo em `ROADMAP.md` (`L23, L77, L78`) e `ADR-E17` (`L4, L10`).
+
+### Changed
+- **Orçamento `tools/list` (`ADR-E02`):** `radarOnly` adiciona `+93 chars` em `bootstrap_case` (`891 -> 984`): `all = 25.063 / 30.000 [17 tools] | docs = 7.136 / 8.000 [6] | market = 1.553 / 4.000 [2] | juris = 3.704 / 4.500 [2] | audit = 12.673 / 16.500 [7]`. Watchlists com `0L` adicionadas (`spreadsheet.ts` `494L`, `pas_sanction_auditor.ts` `491L`, `inspect.ts` `486L`, `inspect.test.ts` `497L`, `domain_loaders.ts` `488L`).
+
+---
+
 ## [2.0.11] - 2026-12-29 — Higiene & Rebatismo Semântico (`laudo_*`, `radar_*`, `state/context.json`), Telemetria `SUMMARY` & `tools:budget`
 
 ### Changed

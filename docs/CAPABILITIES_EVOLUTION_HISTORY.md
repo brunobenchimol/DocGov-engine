@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.11`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.12`)
 
 ---
 
@@ -10,7 +10,12 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.11`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.12`)
+
+### Patch `v2.0.12` — Estabilização: Auto-Roteamento `state/ -> ../output/` (`P0-3`), `radarOnly` + `source_size_bytes` (`P1-1`) & Higiene CLI/Specs/ADRs
+- **Auto-roteamento `P0-3` (`audit`):** `isSameDocGovCaseSlug` (`src/utils/paths.ts`) e `resolveAuditCompiledOutputDir` (`src/utils/ephemeral_scope.ts`) nos 6 compiladores (laudos em `state/`, peças `.docx`/`.pdf` em `../output/` sob demanda e sob `ENG-10`, fallback standalone fora de `state/`), fix de ordem de gravação em `govern_arp.ts`, `await safeUnlink` em `contract_compiler.ts` e suíte `test/audit/compiled_output_routing.test.ts` (`0` delta em `audit = 12.673`).
+- **`radarOnly: true` & `source_size_bytes` (`P1-1`):** `src/tools/bootstrap/radar_only.ts` (`--radar-only`) re-hidrata `radar_hotspots_<stem>.md`, `radar_zonas_caso.md` (`> 40` hits; remove obsoleto se `<= 40`) e `indice_mestre_caso.md` (`<= 16.384 B`, preservando `est_tokens_total` `Tile-512`, `assets`, `OCR`, `source_size_bytes` e legenda) nos 4 formatos (`PDF`, `DOCX`, `XLSX/CSV`, `MD/TXT`) sem reabrir `inputs/`, com `persistSourceSizeBytes()` em `file_ingestion_worker.ts` (`0L` em `inspect.ts` e `spreadsheet.ts`) e fail-fast estrito.
+- **Higiene & `tools/list` (`ADR-E02`):** `instructions.ts:12` (`outputs/ -> output/`), `help.ts`, `spec_exporter.ts:206` (`ADR-E01..E17`), `spec/audit_lifecycle.ts` (`P1-7`), `spec/docx.ts` (`auditJsonPath` legado), `spec/audit_gen5.ts`/`audit_gen6.ts`, `workflow_guide.ts`, `README.md` (`L388–406` + `#17`), `ADRs E02/E04/E05/E17/README` e limpeza dos 5 símbolos de parágrafo estruturais em `ROADMAP.md` e `ADR-E17`. Orçamento: `all = 25.063 / 30.000 [17] | docs = 7.136 / 8.000 [6] | audit = 12.673 / 16.500 [7]` (`+93 chars`).
 
 ### Patch `v2.0.11` — Higiene & Rebatismo Semântico (`laudo_*`, `radar_*`, `state/context.json`), Telemetria `SUMMARY` & `tools:budget`
 - **Padronização `audit` (7 módulos, zero aliases):** `laudo_execucao_contratual.{json,md}`, `laudo_governanca_arp.{json,md}`, `laudo_ciclo_vida_<stem>.{json,md}`, `laudo_julgamento_tic.{json,md}`, `laudo_contratacao_direta.{json,md}`, `laudo_demo.{json,md}` e `laudo_obras.{json,md}`, eliminando as 4 duplicatas byte-a-byte em TIC e Contratação Direta.

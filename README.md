@@ -1,4 +1,4 @@
-# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.11)
+# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.12)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -48,7 +48,7 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows (4 Servidores Lógicos MCP — `v2.0.11`)
+#### Windows (4 Servidores Lógicos MCP — `v2.0.12`)
 ```json
 {
   "mcpServers": {
@@ -60,7 +60,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.11`)
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.12`)
 ```json
 {
   "mcpServers": {
@@ -72,7 +72,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-> **Topologia & Upgrade `v1.7.18 -> v2.0.11`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.11`, os 7 módulos `audit` padronizam saídas PT-BR `state/laudo_<modulo>.{json,md}` (zero aliases em TIC e Contratação Direta), o prefixo `dossie_` torna-se exclusivo de `juris` (`radar_hotspots_<stem>.md`, `radar_zonas_caso.md`, `radar_hotspots_path`), `TotalTime` lê `state/context.json` sem fallback na raiz (com limpeza de `PROTECTED_ROOT_FILES` `26 → 21` e `".json"` em `NON_ARCHIVE_EXTENSIONS`), o envelope `SUMMARY < 1.024 B` emite `docx_size_bytes`/`pdf_size_bytes` (zero campos fantasma, poda defensiva Steps 1..4) e `bun run tools:budget` (`--tools-only`/`--breakdown`) expõe o orçamento instantâneo de `tools/list` (`-2 chars`): `docs = 7.043 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 24.970 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
+> **Topologia & Upgrade `v1.7.18 -> v2.0.12`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.12`, os 6 compiladores de `audit` auto-roteiam peças `.docx`/`.pdf` de `cases/<slug>/state` para `../output/` sob `ENG-10` (`P0-3`, zero delta em `audit`), `bootstrap_case` ganha `radarOnly: true` (`--radar-only`) + `source_size_bytes` persistido em `state/estrutura_<stem>.json` (`P1-1`), e `help.ts`/specs/ADRs foram higienizados (`ADR-E01..E17`, `P1-7`). Orçamento `tools/list`: `docs = 7.136 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 25.063 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
 
 | Servidor MCP | Flag | Tools | Background Sync STJ |
 | :--- | :--- | :---: | :---: |
@@ -209,7 +209,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.11`):** Inclusão mandatória do campo `"engine_version": "2.0.11"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.12`):** Inclusão mandatória do campo `"engine_version": "2.0.12"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**
@@ -386,22 +386,25 @@ Ao ser executado **sem argumentos** (ou com `--mcp`), o binário inicia um servi
 ./docgov-engine --force-update
 
 # 11. Auditar Execução Contratual, PAS Federativo, ANS/IMR e Cesta IN 65/2021 (Geração 5)
-./docgov-engine audit-contract --contract-json state/contrato_execucao.json --type FULL --mode BOTH --format both --output-dir state/
+./docgov-engine audit-contract --contract-json state/contrato_execucao.json --workspace-dir state/ --mode BOTH --format both
 
 # 12. Governar Ata de Registro de Preços, Caronas e Vantajosidade (Geração 5)
-./docgov-engine govern-arp --arp-json state/arp_registro.json --mode ARP_ADHESION_GRANT_NOTE --format both --output-dir state/
+./docgov-engine govern-arp --arp-json state/arp_registro.json --workspace-dir state/ --mode ARP_ADHESION_GRANT_NOTE --format both
 
 # 13. Avaliar Propostas de Licitação, TIC, Inexequibilidade, Conluio e Recursos (Geração 6)
-./docgov-engine evaluate-proposals --bidding-json state/licitacao_propostas.json --stance DEFENSE --mode PROPOSAL_JUDGMENT_OPINION --format both --output-dir state/
+./docgov-engine evaluate-proposals --bidding-json state/licitacao_propostas.json --workspace-dir state/ --stance DEFENSE --mode PROPOSAL_JUDGMENT_OPINION --format both
 
 # 14. Auditar Contratação Direta — Dispensa, Inexigibilidade e Parcerias Estatais (Geração 6)
-./docgov-engine audit-direct-contracting --direct-json state/contratacao_direta.json --mode DIRECT_CONTRACTING_OPINION --format both --output-dir state/
+./docgov-engine audit-direct-contracting --direct-json state/contratacao_direta.json --workspace-dir state/ --mode DIRECT_CONTRACTING_OPINION --format both
 
 # 15. Auditar Planilha de Custos e Execução Contratual em Regime DEMO (Geração 6.5 — Eixo 1)
-./docgov-engine audit-demo-regime --input state/demo_regime_input.json --workspace state/ --format both
+./docgov-engine audit-demo-regime --input state/demo_regime_input.json --workspace-dir state/ --format both
 
 # 16. Auditar Obras e Serviços de Engenharia — BDI 2.622/2013, SINAPI/SICRO, CPRB e Cronograma (Geração 6.5 — Eixo 2)
-./docgov-engine audit-engineering-works --input state/engineering_works_input.json --workspace state/ --format both
+./docgov-engine audit-engineering-works --input state/engineering_works_input.json --workspace-dir state/ --format both
+
+# 17. Auditar Ciclo de Vida Contratual — ACT (Fundação Permanente)
+./docgov-engine audit-contract-lifecycle --input state/act_01.json --workspace-dir state/ --module act_issuance
 
 # Verificar a versão instalada e exibir ajuda
 ./docgov-engine -v
