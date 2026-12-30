@@ -159,11 +159,21 @@ function pSimpleTable(headers: string[], rows: string[][]): string {
 
 function buildFederativeAndDosimetryXmlSections(report: ContractAuditReport): string[] {
   const parts: string[] = [];
+  const is13303 = isLei13303Regime(report.legal_regime);
 
-  parts.push(pHeading("Quadro de Enquadramento Jurisdicional e Federativo (Remessa CEIS / CNEP / PNCP)", 3));
+  parts.push(
+    pHeading(
+      is13303
+        ? "Quadro de Enquadramento Jurisdicional e Federativo (Remessa CEIS / CNEP)"
+        : "Quadro de Enquadramento Jurisdicional e Federativo (Remessa CEIS / CNEP / PNCP)",
+      3
+    )
+  );
   parts.push(
     pBody(
-      "Enquadramento federativo e jurisdicional quanto ao alcance territorial da sanção, à competência legal da autoridade signatária, à existência de parecer jurídico conclusivo e à remessa obrigatória aos cadastros de controle externo (CEIS, CNEP, PNCP e Corte de Contas competente)."
+      is13303
+        ? "Enquadramento federativo e jurisdicional quanto ao alcance da sanção, à competência legal da autoridade signatária, à existência de parecer jurídico conclusivo e à remessa obrigatória aos cadastros de controle externo (CEIS, CNEP e Corte de Contas competente)."
+        : "Enquadramento federativo e jurisdicional quanto ao alcance territorial da sanção, à competência legal da autoridade signatária, à existência de parecer jurídico conclusivo e à remessa obrigatória aos cadastros de controle externo (CEIS, CNEP, PNCP e Corte de Contas competente)."
     )
   );
   parts.push(
@@ -175,13 +185,17 @@ function buildFederativeAndDosimetryXmlSections(report: ContractAuditReport): st
 
   parts.push(
     pHeading(
-      "Quadro de Calibragem Jurisprudencial da Dosimetria (Art. 156, § 1º da Lei nº 14.133/2021 e Art. 22, §§ 2º e 3º da LINDB)",
+      is13303
+        ? "Quadro de Calibragem Jurisprudencial da Dosimetria (Art. 83 da Lei nº 13.303/2016 e Art. 22, §§ 2º e 3º da LINDB)"
+        : "Quadro de Calibragem Jurisprudencial da Dosimetria (Art. 156, § 1º da Lei nº 14.133/2021 e Art. 22, §§ 2º e 3º da LINDB)",
       3
     )
   );
   parts.push(
     pBody(
-      "Análise de calibragem e proporcionalidade da sanção proposta à luz dos precedentes da Corte de Contas competente e dos vetores previstos no Art. 22, §§ 2º e 3º da LINDB e no Art. 156, § 1º da Lei nº 14.133/2021 (natureza e gravidade da infração, danos comprovados, antecedentes do contratado, atenuantes e agravantes comprovadas)."
+      is13303
+        ? "Análise de calibragem e proporcionalidade da sanção proposta à luz dos precedentes da Corte de Contas competente e dos vetores previstos no Art. 22, §§ 2º e 3º da LINDB e no Art. 83 da Lei nº 13.303/2016 (natureza e gravidade da infração, danos comprovados, antecedentes do contratado, atenuantes e agravantes comprovadas)."
+        : "Análise de calibragem e proporcionalidade da sanção proposta à luz dos precedentes da Corte de Contas competente e dos vetores previstos no Art. 22, §§ 2º e 3º da LINDB e no Art. 156, § 1º da Lei nº 14.133/2021 (natureza e gravidade da infração, danos comprovados, antecedentes do contratado, atenuantes e agravantes comprovadas)."
     )
   );
   parts.push(
@@ -347,8 +361,9 @@ export async function compileSanctionDosimetryOpinionDocx(
         p.remuneratory_glosa_value !== undefined
           ? ` | Glosa estritamente remuneratória apurada em R$ ${p.remuneratory_glosa_value.toFixed(2)}`
           : "";
+      const rowIs13303 = isLei13303Regime(p.federative_adequacy?.legal_regime || report.legal_regime);
       const contradInfo = p.contradictory_15_days_ok
-        ? "Contraditório prévio de 15 dias úteis observado"
+        ? `Contraditório prévio de ${rowIs13303 ? "10" : "15"} dias úteis observado`
         : "Contraditório prévio violado (exige regularização)";
       const insurerInfo = p.insurer_notification_ok
         ? "Comunicação à seguradora regular ou dispensável"
@@ -373,7 +388,14 @@ export async function compileSanctionDosimetryOpinionDocx(
     });
   }
 
-  parts.push(pHeading("2. Enquadramento Jurisdicional e Calibragem da Dosimetria (LINDB Art. 22 e Art. 156)", 2));
+  parts.push(
+    pHeading(
+      is13303
+        ? "2. Enquadramento Jurisdicional e Calibragem da Dosimetria (LINDB Art. 22 e Art. 83 da Lei nº 13.303/2016)"
+        : "2. Enquadramento Jurisdicional e Calibragem da Dosimetria (LINDB Art. 22 e Art. 156)",
+      2
+    )
+  );
   parts.push(...buildFederativeAndDosimetryXmlSections(report));
 
   parts.push(pHeading("3. Conclusão, Enquadramento Jurídico e Determinações de Saneamento", 2));

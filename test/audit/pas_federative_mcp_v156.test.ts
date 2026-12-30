@@ -237,7 +237,9 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     expect(notifXml).toContain("Prestação de Serviços");
     expect(notifXml).toContain("IMPEDIMENTO TÉCNICO-JURÍDICO IDENTIFICADO");
     expect(notifXml).toContain("Ordenador de Despesa");
-    expect(notifXml).toContain("(Ref. de Auditoria:");
+    expect(notifXml).not.toContain("(Ref. de Auditoria:");
+    expect(notifXml).not.toMatch(/\[(?:PAS|CONTRACT|SURETY|SLA|MULTA|PRICE|EXTRAORDINARY)_/);
+    expect(notifXml).not.toContain("Art. 156, § 6º");
     expect(notifXml).not.toContain("ÓBICE DETECTADO:");
     expect(notifXml).not.toContain("APONTAMENTO CRÍTICO:");
     expect(notifXml).not.toContain("Autoridade: N/A");
@@ -260,6 +262,11 @@ describe("Fiscalização Contratual Gen5.6 — Integração MCP, DOCX/PDF e Alia
     expect(opinionPdfText).toContain("2. Enquadramento Jurisdicional");
     expect(opinionPdfText).toContain("3. Conclus");
     expect(opinionPdfText).not.toMatch(/\bPROPORCIONAL\b/);
+    expect(opinionPdfText).not.toMatch(/\[(?:PAS|CONTRACT|SURETY|SLA|MULTA|PRICE|EXTRAORDINARY)_/);
+    expect(opinionPdfText).not.toContain("Art. 156, § 6º");
+    expect(opinionXml).not.toMatch(/\[(?:PAS|CONTRACT|SURETY|SLA|MULTA|PRICE|EXTRAORDINARY)_/);
+    expect(opinionXml).not.toContain("Art. 156, § 6º");
+    expect(notifPdfText).not.toMatch(/\[(?:PAS|CONTRACT|SURETY|SLA|MULTA|PRICE|EXTRAORDINARY)_/);
   }, 20000);
 
   it("Aliases Naturais dos Agentes (price_basket objeto, precedent_fines_pct, sla_glosa_misclassified, defense_business_days, register_pncp, garantia e reequilibrio): todas as tags disparam de primeira", async () => {

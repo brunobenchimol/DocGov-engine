@@ -333,10 +333,11 @@ export function auditPasSanctionsAndGuarantees(
       itemAny.defense_days_type ?? itemAny.defenseDaysType ?? itemAny.tipo_prazo_defesa ??
       inAny.defense_days_type ?? inAny.tipo_prazo_defesa ?? ""
     ).toUpperCase();
+    const minDefenseBusinessDays = itemIsLei13303 ? 10 : 15;
     const isCalendarDaysViolation =
       (defDaysType === "CALENDAR" || defDaysType === "CORRIDOS" || defDaysType === "DIAS_CORRIDOS") &&
       defDays !== undefined &&
-      defDays <= 15;
+      defDays <= minDefenseBusinessDays;
 
     const isPureRemuneratoryGlosa = Boolean(
       sla &&
@@ -353,14 +354,17 @@ export function auditPasSanctionsAndGuarantees(
       if (
         openedFormalPas === false ||
         priorNotifSent === false ||
-        (defDays !== undefined && defDays < 15) ||
+        (defDays !== undefined && defDays < minDefenseBusinessDays) ||
         isCalendarDaysViolation
       ) {
         contradictory15DaysOk = false;
         blockingTagsSet.add("[PAS_CONTRADICTORY_15_DAYS_VIOLATION_BLOCK]");
         itemHasViolation = true;
+        const legalDefRef = itemIsLei13303
+          ? "Art. 83, § 2º da Lei 13.303/2016"
+          : "Arts. 157 e 158 da Lei 14.133/2021";
         reasons.push(
-          "Violação do contraditório prévio ou concessão de prazo inferior a 15 dias úteis (Arts. 157 e 158 da Lei 14.133/2021)"
+          `Violação do contraditório prévio ou concessão de prazo inferior a ${minDefenseBusinessDays} dias úteis (${legalDefRef})`
         );
       }
     }

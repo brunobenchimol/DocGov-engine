@@ -380,14 +380,18 @@ function generateDossierMarkdown(report: ContractAuditReport): string {
           : "")
     );
     report.pas_sanctions_analysis.processes.forEach((p) => {
+      const isRow13303 = (p.federative_adequacy?.legal_regime || report.legal_regime || "").toUpperCase().includes("13303");
+      const regLabel = !p.federative_adequacy?.registries_ok
+        ? "OMISSÃO"
+        : p.federative_adequacy.registries_commanded.length > 0 ? "OK" : "NÃO_INFORMADO";
       const fedInfo = p.federative_adequacy
-        ? ` | Esfera=${p.federative_adequacy.sphere} | Corte=${p.federative_adequacy.competent_audit_court} | EscopoOK=${p.federative_adequacy.territorial_scope_ok ? "OK" : "BLOQ"} | Cadastros=${p.federative_adequacy.registries_ok ? "OK" : "OMISSÃO"}`
+        ? ` | Esfera=${p.federative_adequacy.sphere} | Corte=${p.federative_adequacy.competent_audit_court} | EscopoOK=${p.federative_adequacy.territorial_scope_ok ? "OK" : "BLOQ"} | Cadastros=${regLabel}`
         : "";
       const calInfo = p.dosimetry_calibration
-        ? ` | CalibragemLINDB=${p.dosimetry_calibration.calibrated_with_precedents && p.dosimetry_calibration.lindb_art22_vectors_weighed ? "OK" : "PENDENTE"} | Proporcional=${p.dosimetry_calibration.proportionality_ok ? "OK" : "OUTLIER"}`
+        ? ` | CalibragemLINDB=${p.dosimetry_calibration.calibrated_with_precedents && p.dosimetry_calibration.lindb_art22_vectors_weighed ? "OK" : "PENDENTE"} | Proporcional=${p.dosimetry_calibration.outlier_detected ? "OUTLIER" : p.dosimetry_calibration.proportionality_ok ? "OK" : "PENDENTE"}`
         : "";
       lines.push(
-        `- **${p.process_id}:** Sugestão=\`${p.recommended_sanction}\` (${p.recommended_scope}) | Multa=${p.fine_pct !== undefined ? `${p.fine_pct}%` : "N/A"} | Contraditório 15d=${p.contradictory_15_days_ok ? "OK" : "VIOLADO"} | Seguradora=${p.insurer_notification_ok ? "OK" : "PENDENTE"}${fedInfo}${calInfo}${p.justification ? ` | ${p.justification}` : ""}`
+        `- **${p.process_id}:** Sugestão=\`${p.recommended_sanction}\` (${p.recommended_scope}) | Multa=${p.fine_pct !== undefined ? `${p.fine_pct}%` : "N/A"} | Contraditório ${isRow13303 ? "10d" : "15d"}=${p.contradictory_15_days_ok ? "OK" : "VIOLADO"} | Seguradora=${p.insurer_notification_ok ? "OK" : "PENDENTE"}${fedInfo}${calInfo}${p.justification ? ` | ${p.justification}` : ""}`
       );
     });
   }
