@@ -1,4 +1,4 @@
-# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.12)
+# <img src="docs/assets/logo.png" alt="DocGov" width="52" align="absmiddle" /> docgov-engine — Motor Standalone Determinístico & Servidor MCP (v2.0.13)
 
 [![Continuous Integration](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/ci.yml)
 [![Live API Contract Smoke Tests](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml/badge.svg)](https://github.com/brunobenchimol/DocGov-engine/actions/workflows/live_api_smoke.yml)
@@ -48,7 +48,7 @@ chmod +x docgov-engine
 
 Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou similar):
 
-#### Windows (4 Servidores Lógicos MCP — `v2.0.12`)
+#### Windows (4 Servidores Lógicos MCP — `v2.0.13`)
 ```json
 {
   "mcpServers": {
@@ -60,7 +60,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.12`)
+#### Linux / WSL (4 Servidores Lógicos MCP — `v2.0.13`)
 ```json
 {
   "mcpServers": {
@@ -72,7 +72,7 @@ Adicione ao seu arquivo de configuração MCP (`claude_desktop_config.json` ou s
 }
 ```
 
-> **Topologia & Upgrade `v1.7.18 -> v2.0.12`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.12`, os 6 compiladores de `audit` auto-roteiam peças `.docx`/`.pdf` de `cases/<slug>/state` para `../output/` sob `ENG-10` (`P0-3`, zero delta em `audit`), `bootstrap_case` ganha `radarOnly: true` (`--radar-only`) + `source_size_bytes` persistido em `state/estrutura_<stem>.json` (`P1-1`), e `help.ts`/specs/ADRs foram higienizados (`ADR-E01..E17`, `P1-7`). Orçamento `tools/list`: `docs = 7.136 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 25.063 / 30.000` chars. As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
+> **Topologia & Upgrade `v1.7.18 -> v2.0.13`:** Um único binário por OS expõe os 4 servidores lógicos via `--domain=docs|market|juris|audit` (`serverInfo.name` = `docgov_engine_<slug>`; sem a flag usa fallback `--domain=all` -> `docgov_engine_all` com as **17 ferramentas**). Em `v2.0.13`, `inspect_doc` redireciona derivados de `cases/<slug>/output/` para `../state/` (`0L` em `inspect.ts`), e o PAS aplica prazo de `10 dias úteis` em `LEI_13303`, zero vazamento de tokens internos no `.docx`/`.pdf`, `Art. 156, § 6º` restrito a `INIDONEIDADE`/`LEI_14133` e paridade MD (`OUTLIER`/`PENDENTE`, `NÃO_INFORMADO`). Orçamento `tools/list`: `docs = 7.136 / 8.000`, `market = 1.553 / 4.000`, `juris = 3.704 / 4.500`, `audit = 12.673 / 16.500`, `all = 25.063 / 30.000` chars (`0` delta). As tags `v2.0.0` (`main @ e1dc0d0`) e `v1.7.18` (`main @ 9ee84d5`) permanecem intactas como rollback.
 
 | Servidor MCP | Flag | Tools | Background Sync STJ |
 | :--- | :--- | :---: | :---: |
@@ -209,7 +209,7 @@ A versão **`v2.0.0`** consolida o *Clean Cut* arquitetural em binário único c
 
 O servidor MCP é **100% autodescritivo, autoexplicativo e dotado de inteligência estrutural nativa**:
 
-1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.12`):** Inclusão mandatória do campo `"engine_version": "2.0.12"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
+1. **Rastreabilidade de Versão em Todos os Retornos (`v2.0.13`):** Inclusão mandatória do campo `"engine_version": "2.0.13"` na raiz do payload JSON retornado por todas as **17 ferramentas MCP** e comandos CLI equivalentes.
 2. **Lei 2 Bimodal — MCP Híbrido `<= 8 KB` / `POINTER <= 2048 B` (margem `<= 1800 B`) / `SUMMARY < 1 KB`:** Envelopes até `MCP_INLINE_MAX_BYTES` (`8192 B` UTF-8) entregam `inline_markdown` integral (`read_file_required: false`); acima de `8192 B` persistem tudo sincronamente em disco (inclusive `companionWrites`) e retornam ponteiro compacto `<= 2048 B` (margem `<= 1800 B`). Compiladores binários retornam `SUMMARY < 1 KB`.
 3. **Resiliência de Diretórios e Zero ENOENT:** Criação recursiva de pastas (`mkdirSync(..., { recursive: true })`) em todas as ferramentas que gravam arquivos (`build_docx_template`, `fill_docx_template`, `generate_audit_docx`, `inspect_doc`, `bootstrap_case`, `fetch_pncp`, `fetch_juris`).
 4. **Motor Híbrido de Lista Multinível Nativa:**

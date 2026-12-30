@@ -6,6 +6,19 @@ O formato é baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2.0.13] - 2026-12-30 — Micro-Patch Expresso: Roteamento `inspect_doc` `output/ -> ../state/` & Saneamento PAS (`LEI_13303` 10d, Zero Tags em Prosa, Paridade MD)
+
+### Fixed
+- **Roteamento `inspect_doc` em `cases/<slug>/output/` -> `../state/` (`src/utils/ephemeral_scope.ts`):** adiciona `redirectOutputDirToSiblingState()` (espelho do `P0-3`, reusando `isSameDocGovCaseSlug` de `src/utils/paths.ts` para bloquear `cases/output` degenerado, `state/output` e escape por symlink) e o acopla em `resolveInspectOutputDir()`, criando `../state/` se ausente sem poluir `output/` nos 4 formatos (DOCX, PDF, XLSX/CSV, MD/TXT) via CLI `--inspect` ou MCP `inspect_doc`. `src/tools/inspect.ts` (`486L`) e `test/docs/inspect.test.ts` (`497L`) mantidos com `0L` de alteração. Novo teste em `test/core/ephemeral_scope_hardening.test.ts`.
+- **Prazo de contraditório por regime no PAS (`src/contracts/pas_sanction_auditor.ts`, `src/contracts/contract_compiler.ts`):** aplica piso mínimo de **10 dias úteis** quando `regime === "LEI_13303"` (`Art. 83, § 2º da Lei nº 13.303/2016`) e preserva **15 dias úteis** em `LEI_14133` (`Arts. 157 e 158`), ajustando também `isCalendarDaysViolation` e textos dos cabeçalhos/linhas compiladas.
+- **Zero vazamento de tokens internos em `.docx`/`.pdf` (`src/contracts/contract_humanizer.ts`, `src/contracts/contract_compiler.ts`):** remove `(Ref. de Auditoria: ${tag})` de todos os 13 cases e do `default` em `describeBlockingTagLegalProse()`, impedindo vazamento de `[PAS_*]`, `[CONTRACT_*]`, `[SURETY_*]`, `[SLA_*]`, `[MULTA_*]`, `[PRICE_*]` e `[EXTRAORDINARY_*]` nas peças compiladas. Atualiza `test/audit/pas_federative_mcp_v156.test.ts:240` com asserção negativa.
+- **Remissão legal `Art. 156, § 6º` e paridade MD × JSON (`src/contracts/contract_humanizer.ts`, `src/contracts/audit_contract_execution.ts`):** restringe `(Obrigatório no Art. 156, § 6º)` apenas a `INIDONEIDADE`/`DEBARMENT` sob `LEI_14133` (nunca em `MULTA` ou `LEI_13303`); no MD, exibe `Proporcional=OUTLIER` exclusivamente quando `outlier_detected === true` (distinguindo de `PENDENTE`), rótulo dinâmico `Contraditório 10d`/`15d` por regime e `Cadastros=NÃO_INFORMADO` / `"Não informado"` quando `registries_commanded` está ausente (`undefined`, Opção A preservada em `pas_federative_dosimetry.ts`). Novos testes em `test/audit/pas_federative_v156.test.ts`.
+
+### Changed
+- **Orçamento `tools/list` (`ADR-E02`):** **`0` chars de delta** (`all = 25.063 / 30.000 [17 tools] | docs = 7.136 / 8.000 [6] | market = 1.553 / 4.000 [2] | juris = 3.704 / 4.500 [2] | audit = 12.673 / 16.500 [7]`). Watchlists: `inspect.ts` (`486L`), `pas_sanction_auditor.ts` (`495L <= 500L`).
+
+---
+
 ## [2.0.12] - 2026-12-30 — Estabilização: Auto-Roteamento `state/ -> ../output/` (`P0-3`), `radarOnly: true` + `source_size_bytes` (`P1-1`) & Higiene CLI/Specs/ADRs
 
 ### Added

@@ -1,4 +1,4 @@
-# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.12`)
+# Memória Evolutiva Executiva — `docgov-engine` (`v0.1` a `v2.0.13`)
 
 ---
 
@@ -10,7 +10,12 @@ Este documento constitui a **Radiografia Histórica e Funcional Cumulativa** do 
 
 ---
 
-## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.12`)
+## 2. Radiografia Evolutiva das Gerações (`v0.1` a `v2.0.13`)
+
+### Patch `v2.0.13` — Micro-Patch Expresso: `inspect_doc` `output/ -> ../state/` & Saneamento PAS (`LEI_13303` 10d, Zero Tags em Prosa, Paridade MD)
+- **Bug A (`src/utils/ephemeral_scope.ts`):** `redirectOutputDirToSiblingState()` espelho do `P0-3` (reusando `isSameDocGovCaseSlug`, criando `../state/` se ausente, bloqueando `cases/output`, `state/output` e symlink escape) conectado a `resolveInspectOutputDir()` com `0L` em `src/tools/inspect.ts` (`486L`) e `test/docs/inspect.test.ts` (`497L`).
+- **Bug B (`pas_sanction_auditor.ts`, `contract_humanizer.ts`, `contract_compiler.ts`, `audit_contract_execution.ts`):** prazo mínimo de `10 dias úteis` em `LEI_13303` (`Art. 83, § 2º`) e `15 dias úteis` em `LEI_14133`; remoção de `(Ref. de Auditoria: ${tag})` eliminando vazamento de tokens internos no `.docx`/`.pdf` (`pas_federative_mcp_v156.test.ts:240` invertido); `Art. 156, § 6º` restrito a `INIDONEIDADE`/`DEBARMENT` sob `LEI_14133`; MD distingue `Proporcional=OUTLIER` vs `PENDENTE`, `Contraditório 10d`/`15d` e `Cadastros=NÃO_INFORMADO` / `"Não informado"` (Opção A em `pas_federative_dosimetry.ts`).
+- **Orçamento `tools/list` (`ADR-E02`):** `0` chars de delta (`docs = 7.136`, `audit = 12.673`, `all = 25.063`).
 
 ### Patch `v2.0.12` — Estabilização: Auto-Roteamento `state/ -> ../output/` (`P0-3`), `radarOnly` + `source_size_bytes` (`P1-1`) & Higiene CLI/Specs/ADRs
 - **Auto-roteamento `P0-3` (`audit`):** `isSameDocGovCaseSlug` (`src/utils/paths.ts`) e `resolveAuditCompiledOutputDir` (`src/utils/ephemeral_scope.ts`) nos 6 compiladores (laudos em `state/`, peças `.docx`/`.pdf` em `../output/` sob demanda e sob `ENG-10`, fallback standalone fora de `state/`), fix de ordem de gravação em `govern_arp.ts`, `await safeUnlink` em `contract_compiler.ts` e suíte `test/audit/compiled_output_routing.test.ts` (`0` delta em `audit = 12.673`).

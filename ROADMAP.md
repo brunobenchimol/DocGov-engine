@@ -1,4 +1,4 @@
-# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.12)
+# 🗺️ ROADMAP OFICIAL — `docgov-engine` (v2.0.13)
 
 > **Memória Histórica:** Marcos concluídos de `v1.0.0` a `v1.7.16` foram consolidados em [`docs/ROADMAP_ARCHIVE.md`](docs/ROADMAP_ARCHIVE.md) e no [`CHANGELOG.md`](CHANGELOG.md).
 > **Propósito & Natureza Standalone:** Fonte da verdade sobre o planejamento ativo do motor, operável de forma autônoma via CLI ou MCP (`--domain=all|docs|market|juris|audit`).
@@ -26,7 +26,8 @@
 | **Patch `v2.0.10`** | `v2.0.10` | **Moeda Única `est_tokens_total` (`Tile-512` texto + mídia) + Legenda `state/` na Tabela 1, Compilação Direta `MD -> DOCX` em `generate_audit_docx` (`AUDIT_REPORT` + `COMPETITIVE_INTEL`) & Omissão Limpa de `<dc:title>`** — `+179 chars` em `tools/list` (`all = 24.972`, `docs = 7.045`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.11`** | `v2.0.11` | **Higiene & Rebatismo Semântico (`state/laudo_*.{json,md}` sem aliases, `radar_hotspots_*`/`radar_zonas_caso.md`/`radar_hotspots_path`, `state/context.json` zero fallback + `PROTECTED_ROOT_FILES` `26 -> 21`, `docx_size_bytes`/`pdf_size_bytes` em `SUMMARY < 1.024 B` com poda defensiva & `bun run tools:budget`)** — `all = 24.970`, `docs = 7.043` (`-2 chars`) | `[CONCLUÍDO]` |
 | **Patch `v2.0.12`** | `v2.0.12` | **Estabilização: Auto-Roteamento `state/ -> ../output/` nos 6 compiladores (`P0-3`, `0` delta em `audit`), `radarOnly: true` + `source_size_bytes` (`P1-1`), Higiene CLI/Specs/ADRs (`P1-7`, `ADR-E01..E17`)** — `docs = 7.136`, `all = 25.063` (`+93 chars`) | `[CONCLUÍDO]` |
-| **Série `v2.0.13+`** | `v2.0.13+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
+| **Patch `v2.0.13`** | `v2.0.13` | **Micro-Patch Expresso: Roteamento `inspect_doc` em `cases/<slug>/output/` -> `../state/` (`0L` em `inspect.ts`), PAS `LEI_13303` 10d úteis, zero vazamento de tokens internos no `.docx`/`.pdf`, remissão `Art. 156, § 6º` restrita & paridade MD (`OUTLIER`/`PENDENTE`, `NÃO_INFORMADO`)** — `0` delta em `tools/list` (`all = 25.063`) | `[CONCLUÍDO]` |
+| **Série `v2.0.14+`** | `v2.0.14+` *(antigo Ciclo 3)* | **Travas Legais Binárias do Pregoeiro (`Assert 39`, `audit`) & Prova de Conceito `PoC` Dual-Mode (`Assert 40`, `audit`)** | `[PLANEJADO]` |
 | **Minor `v2.1.0`** | `v2.1.0` | **Ciclo de Vida Contratual Consolidado (`Assert 41`, `src/contract_lifecycle/` 100% puro de pós-contratação: `act_issuance`, `closure_trd`, `mutability_readjustment`, reajuste)** — `SICX` alocado em `#14` (contratação direta) e `PCA` em planejamento | `[PLANEJADO]` |
 | **Patch `v2.1.1`** | `v2.1.1` | **Ponte Open-Data Econômico (`Assert 42`, `fetch_official_economic_indices` — `BACEN`/`IBGE`)** | `[PLANEJADO]` |
 | **Série `v2.2.x`** | `v2.2.x` | **Open Data (`fetch_supplier_integrity`, `fetch_cnpj_profile`) & Expansão `market` (`CATMAT/CATSER` + Preços Homologados 12m) — `Asserts 43–45`** | `[PLANEJADO]` |
